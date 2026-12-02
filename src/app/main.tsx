@@ -1,5 +1,6 @@
 import '../theme/base.css';
 import './app.css';
+import '../topics/topics.css';
 import { render } from 'preact';
 import { Store } from '../db/store';
 import { loadTitles } from '../pages/titles';

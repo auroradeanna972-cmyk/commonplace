@@ -7,7 +7,8 @@ import { shortDate, type PageItem } from '../db/model';
 import { PageEditor, type EditorChange } from './Editor';
 import { snippetAround } from './links';
 import { refHref } from './refNode';
-import { titleFor } from './titles';
+import { titleEntry, titleFor } from './titles';
+import { createTopic, TopicChips, TopicPicker } from '../topics/TopicPicker';
 
 const SAVE_AFTER_MS = 400;
 
@@ -25,21 +26,25 @@ export function PageBody({ page, day, autofocus }: Props) {
   const store = useStore();
   const id = useRef(page?.id);
   const creating = useRef<Promise<string> | null>(null);
-  const pending = useRef<{ change?: EditorChange; title?: string }>({});
+  const pending = useRef<{ change?: EditorChange; title?: string; topics?: string[] }>({});
   const timer = useRef<number | undefined>(undefined);
   const [title, setTitle] = useState(page?.title ?? '');
+  const [topics, setTopics] = useState<string[]>(page?.topics ?? []);
+  const topicsRef = useRef(topics);
+  topicsRef.current = topics;
   const [saved, setSaved] = useState<number | null>(page?.updated ?? null);
 
   if (!id.current && page) id.current = page.id;
 
   const flush = async () => {
     window.clearTimeout(timer.current);
-    const { change, title: t } = pending.current;
+    const { change, title: t, topics: tp } = pending.current;
     pending.current = {};
-    if (!change && t === undefined) return;
+    if (!change && t === undefined && !tp) return;
     const fields: Partial<PageItem> = {};
     if (change) Object.assign(fields, { doc: change.doc, text: change.text, links: change.links });
     if (t !== undefined) fields.title = t;
+    if (tp) fields.topics = tp;
     if (!id.current) {
       if (!creating.current) {
         creating.current = store
@@ -55,7 +60,12 @@ export function PageBody({ page, day, autofocus }: Props) {
     setSaved(after.updated);
   };
 
-  const queue = (part: { change?: EditorChange; title?: string }) => {
+  const setPageTopics = (next: string[]) => {
+    setTopics(next);
+    queue({ topics: next });
+  };
+
+  const queue = (part: { change?: EditorChange; title?: string; topics?: string[] }) => {
     pending.current = { ...pending.current, ...part };
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => void flush(), SAVE_AFTER_MS);
@@ -89,12 +99,25 @@ export function PageBody({ page, day, autofocus }: Props) {
           }}
         />
       )}
+      <div class="topic-row" aria-label="Topics">
+        <TopicChips ids={topics} onRemove={(rid) => setPageTopics(topics.filter((x) => x !== rid))} removeLabel="Remove topic" />
+        <TopicPicker label="+ Topic" exclude={topics} onPick={(tid) => setPageTopics([...topics, tid])} create={(t) => createTopic(store, t)} />
+      </div>
       <PageEditor
         doc={page?.doc ?? null}
         label="Page text"
-        placeholder={day ? 'Write anything. Type [[ to link to a page.' : 'Start writing. Type [[ to link to another page.'}
+        placeholder={day ? 'Write anything. Type [[ to link a page, # for a topic.' : 'Start writing. Type [[ to link a page, # for a topic.'}
         autofocus={autofocus}
-        onChange={(change) => queue({ change })}
+        onChange={(change) => {
+          // A topic typed with # in the text joins the page's topics.
+          const added = change.links.filter((l) => titleEntry(l)?.kind === 'topic' && !topicsRef.current.includes(l));
+          if (added.length) {
+            const next = [...topicsRef.current, ...added];
+            setTopics(next);
+            queue({ change, topics: next });
+          } else queue({ change });
+        }}
+        createTopic={(t) => createTopic(store, t)}
         createPage={createPage}
         open={(target) => {
           void flush();

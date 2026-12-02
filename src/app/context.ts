@@ -12,16 +12,21 @@ export function useStore(): Store {
   return s;
 }
 
+function sameDeps(a: unknown[], b: unknown[]): boolean {
+  return a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
+}
+
 /**
  * Runs `load` now and again whenever anything is saved, keeping the last result.
- * `deps` restart it (for example a different page id).
+ * `deps` restart it (for example a different page id). A result loaded for other
+ * deps is never returned, so a screen can't show one page's data under another's id.
  */
 export function useLive<T>(load: (store: Store) => Promise<T>, deps: unknown[]): T | undefined {
   const store = useStore();
-  const [value, setValue] = useState<T>();
+  const [state, setState] = useState<{ deps: unknown[]; value: T } | null>(null);
   useEffect(() => {
     let alive = true;
-    const run = () => load(store).then((v) => alive && setValue(() => v));
+    const run = () => load(store).then((value) => alive && setState({ deps, value }));
     void run();
     const off = store.subscribe(() => void run());
     return () => {
@@ -29,5 +34,5 @@ export function useLive<T>(load: (store: Store) => Promise<T>, deps: unknown[]):
       off();
     };
   }, deps);
-  return value;
+  return state && sameDeps(state.deps, deps) ? state.value : undefined;
 }

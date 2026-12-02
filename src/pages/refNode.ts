@@ -7,11 +7,13 @@ import Suggestion, { type SuggestionKeyDownProps, type SuggestionProps } from '@
 import { hasExactTitle, matchTitles } from './links';
 import { linkables, onTitles, titleEntry, type TitleEntry } from './titles';
 
-export type RefChoice = { type: 'existing'; entry: TitleEntry } | { type: 'new'; title: string };
+export type RefChoice = { type: 'existing'; entry: TitleEntry } | { type: 'new'; title: string; kind: 'page' | 'topic' };
 
 export interface RefOptions {
   /** Make a new page with this title and return its id. */
   createPage: (title: string) => Promise<string>;
+  /** Make a new topic with this title and return its id. */
+  createTopic: (title: string) => Promise<string>;
   /** Open a link. */
   open: (id: string) => void;
 }
@@ -33,6 +35,7 @@ function paint(dom: HTMLAnchorElement, id: string, label: string) {
 }
 
 const KEY = new PluginKey('refSuggest');
+const TOPIC_KEY = new PluginKey('topicSuggest');
 
 export const RefNode = Node.create<RefOptions>({
   name: 'ref',
@@ -42,7 +45,7 @@ export const RefNode = Node.create<RefOptions>({
   selectable: true,
 
   addOptions() {
-    return { createPage: async () => '', open: () => {} };
+    return { createPage: async () => '', createTopic: async () => '', open: () => {} };
   },
 
   addAttributes() {
@@ -91,23 +94,27 @@ export const RefNode = Node.create<RefOptions>({
 
   addProseMirrorPlugins() {
     const options = this.options;
-    return [
+    const suggest = (key: PluginKey, char: string, kind: 'page' | 'topic' | null, allowedPrefixes: string[] | null) =>
       Suggestion<RefChoice, RefChoice>({
-        pluginKey: KEY,
+        pluginKey: key,
         editor: this.editor,
-        char: '[[',
+        char,
         allowSpaces: true,
-        allowedPrefixes: null,
+        allowedPrefixes,
         items: ({ query }) => {
-          const all = linkables();
+          const all = linkables().filter((e) => !kind || e.kind === kind);
           const found: RefChoice[] = matchTitles(query, all, 7).map((entry) => ({ type: 'existing', entry: entry as TitleEntry }));
           const title = query.replace(/\]+$/, '').trim();
-          if (title && !hasExactTitle(title, all)) found.push({ type: 'new', title });
+          if (title && !hasExactTitle(title, all)) found.push({ type: 'new', title, kind: kind ?? 'page' });
           return found;
         },
         command: ({ editor, range, props }) => void insertRef(editor, range, props, options),
         render: () => suggestionPopup(),
-      }),
+      });
+    return [
+      // [[ links to any page or topic; # picks a topic (after a space or at a line start).
+      suggest(KEY, '[[', null, null),
+      suggest(TOPIC_KEY, '#', 'topic', [' ']),
     ];
   },
 });
@@ -122,7 +129,7 @@ async function insertRef(editor: Editor, range: Range, choice: RefChoice, option
     // Take the typed text out first, so nothing is left behind while the page is made.
     editor.chain().focus().deleteRange(range).run();
     range = { from: range.from, to: range.from };
-    id = await options.createPage(choice.title);
+    id = choice.kind === 'topic' ? await options.createTopic(choice.title) : await options.createPage(choice.title);
     label = choice.title;
   }
   // Swallow a closing ]] typed out of habit.
@@ -164,7 +171,7 @@ function suggestionPopup() {
       const kind = document.createElement('span');
       kind.className = 'suggest-kind';
       if (item.type === 'new') {
-        name.textContent = `New page: ${item.title}`;
+        name.textContent = `${item.kind === 'topic' ? 'New topic' : 'New page'}: ${item.title}`;
         kind.textContent = '';
       } else {
         name.textContent = item.entry.title;

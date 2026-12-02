@@ -21,6 +21,7 @@ interface Props {
   placeholder: string;
   onChange: (change: EditorChange) => void;
   createPage: (title: string) => Promise<string>;
+  createTopic: (title: string) => Promise<string>;
   open: (id: string) => void;
   autofocus?: boolean;
   label: string;
@@ -45,6 +46,7 @@ export function PageEditor(props: Props) {
         Placeholder.configure({ placeholder: props.placeholder }),
         RefNode.configure({
           createPage: (t) => latest.current.createPage(t),
+          createTopic: (t) => latest.current.createTopic(t),
           open: (id) => latest.current.open(id),
         }),
       ],

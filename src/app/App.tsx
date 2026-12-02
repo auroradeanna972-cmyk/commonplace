@@ -6,6 +6,7 @@ import { SettingsScreen } from './screens/Settings';
 import { TodayScreen } from './screens/Today';
 import { TopicsScreen } from './screens/Topics';
 import { SearchScreen } from './screens/Search';
+import { Jump, openJump } from '../topics/Jump';
 
 interface NavItem {
   label: string;
@@ -75,6 +76,11 @@ export function App() {
           <img src="./icon.svg" alt="" width={28} height={28} />
           Commonplace
         </a>
+        <button type="button" class="jump-button" onClick={openJump}>
+          <Icon name="search" size={18} />
+          <span>Jump to…</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
         {MAIN.map((i) => (
           <NavLink key={i.label} item={i} current={route} />
         ))}
@@ -90,6 +96,8 @@ export function App() {
       <main class="screen" id="main">
         <Screen route={route} />
       </main>
+
+      <Jump />
 
       <nav class="bottombar" aria-label="Sections">
         <NavLink item={MAIN[0]} current={route} />

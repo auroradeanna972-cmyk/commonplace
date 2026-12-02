@@ -1,17 +1,12 @@
-// Topics: filled in by slice 1c.
+// Topics: A to Z, one topic, or the contents page.
 
+import { ContentsPage } from '../../topics/ContentsPage';
+import { TopicPage } from '../../topics/TopicPage';
+import { TopicsHome } from '../../topics/TopicsHome';
 import type { Route } from '../router';
 
-export function TopicsScreen(_: { route: Extract<Route, { name: 'topics' | 'topic' | 'contents' }> }) {
-  return (
-    <div class="page-wrap">
-      <header class="screen-head">
-        <h1>Topics</h1>
-      </header>
-      <div class="card empty">
-        <h2>No topics yet</h2>
-        <p>Topics can sit under several parents, so there's never one path to remember. They arrive after Today's page.</p>
-      </div>
-    </div>
-  );
+export function TopicsScreen({ route }: { route: Extract<Route, { name: 'topics' | 'topic' | 'contents' }> }) {
+  if (route.name === 'topic') return <TopicPage id={route.id} />;
+  if (route.name === 'contents') return <ContentsPage />;
+  return <TopicsHome />;
 }
