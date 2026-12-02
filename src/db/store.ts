@@ -44,6 +44,14 @@ function sameContent(a: Item, b: Item): boolean {
 
 export class Store {
   private listeners = new Set<Listener>();
+  /** Saves run one after another, so a change never works from an out-of-date copy. */
+  private queue: Promise<unknown> = Promise.resolve();
+
+  private serial<T>(fn: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(fn, fn);
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
 
   private constructor(
     private readonly db: IDBDatabase,
@@ -122,7 +130,11 @@ export class Store {
   }
 
   /** Save an item: stamps `updated`, works out its refs and queues it for sync. */
-  async put<T extends Item>(item: T): Promise<T> {
+  put<T extends Item>(item: T): Promise<T> {
+    return this.serial(() => this.putNow(item));
+  }
+
+  private async putNow<T extends Item>(item: T): Promise<T> {
     const prev = await this.get(item.id);
     // Never step backwards in time, even if the clock was changed.
     const t = Math.max(this.now(), (prev?.updated ?? 0) + 1);
@@ -137,16 +149,20 @@ export class Store {
   }
 
   /** Change some fields of an item. */
-  async update<K extends Kind>(id: string, change: Partial<Omit<ItemOf<K>, 'id' | 'kind' | 'created'>>): Promise<ItemOf<K>> {
-    const prev = await this.get<K>(id);
-    if (!prev) throw new Error(`No item ${id}`);
-    return this.put({ ...prev, ...change } as ItemOf<K>);
+  update<K extends Kind>(id: string, change: Partial<Omit<ItemOf<K>, 'id' | 'kind' | 'created'>>): Promise<ItemOf<K>> {
+    return this.serial(async () => {
+      const prev = await this.get<K>(id);
+      if (!prev) throw new Error(`No item ${id}`);
+      return this.putNow({ ...prev, ...change } as ItemOf<K>);
+    });
   }
 
   /** Delete: kept as a marker so the deletion reaches other devices. */
-  async remove(id: string): Promise<void> {
-    const prev = await this.get(id);
-    if (prev && !prev.deleted) await this.put({ ...prev, deleted: true });
+  remove(id: string): Promise<void> {
+    return this.serial(async () => {
+      const prev = await this.get(id);
+      if (prev && !prev.deleted) await this.putNow({ ...prev, deleted: true });
+    });
   }
 
   // ---- for sync ----

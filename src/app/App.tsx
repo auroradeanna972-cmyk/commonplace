@@ -1,11 +1,12 @@
 // The app shell: a left rail on the Surface, a bottom bar on the phone, and the screen.
 
 import { Icon, type IconName } from './icons';
-import { href, useRoute, type Route } from './router';
+import { href, useRoute, useSection, type Route } from './router';
 import { SettingsScreen } from './screens/Settings';
 import { TodayScreen } from './screens/Today';
 import { TopicsScreen } from './screens/Topics';
 import { SearchScreen } from './screens/Search';
+import { NotebooksScreen } from '../notebooks/NotebooksScreen';
 import { Jump, openJump } from '../topics/Jump';
 
 interface NavItem {
@@ -17,12 +18,12 @@ interface NavItem {
 
 const MAIN: NavItem[] = [
   { label: 'Today', icon: 'today', route: { name: 'today' }, match: ['today', 'day', 'page'] },
+  { label: 'Notebooks', icon: 'notebooks', route: { name: 'notebooks' }, match: ['notebooks', 'notebook'] },
   { label: 'Topics', icon: 'topics', route: { name: 'topics' }, match: ['topics', 'topic', 'contents'] },
   { label: 'Search', icon: 'search', route: { name: 'search', q: '' }, match: ['search'] },
 ];
 
 const LATER: NavItem[] = [
-  { label: 'Notebooks', icon: 'notebooks', match: [] },
   { label: 'Library', icon: 'library', match: [] },
   { label: 'Films and TV', icon: 'films', match: [] },
   { label: 'Boards', icon: 'boards', match: [] },
@@ -32,6 +33,7 @@ const LATER: NavItem[] = [
 const SETTINGS: NavItem = { label: 'Settings', icon: 'settings', route: { name: 'settings' }, match: ['settings'] };
 
 function NavLink({ item, current }: { item: NavItem; current: Route }) {
+  const section = useSection();
   if (!item.route) {
     return (
       <span class="nav-link" aria-disabled="true">
@@ -41,7 +43,7 @@ function NavLink({ item, current }: { item: NavItem; current: Route }) {
       </span>
     );
   }
-  const active = item.match.includes(current.name);
+  const active = item.match.includes(section ?? current.name);
   return (
     <a class="nav-link" href={href(item.route)} aria-current={active ? 'page' : undefined}>
       <Icon name={item.icon} />
@@ -56,6 +58,9 @@ function Screen({ route }: { route: Route }) {
     case 'day':
     case 'page':
       return <TodayScreen route={route} />;
+    case 'notebooks':
+    case 'notebook':
+      return <NotebooksScreen route={route} />;
     case 'topics':
     case 'topic':
     case 'contents':
@@ -106,6 +111,7 @@ export function App() {
           <Icon name="plus" size={26} />
         </a>
         <NavLink item={MAIN[2]} current={route} />
+        <NavLink item={MAIN[3]} current={route} />
         <NavLink item={SETTINGS} current={route} />
       </nav>
     </div>

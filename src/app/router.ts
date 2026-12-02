@@ -6,6 +6,8 @@ export type Route =
   | { name: 'today' }
   | { name: 'day'; day: string }
   | { name: 'page'; id: string }
+  | { name: 'notebooks' }
+  | { name: 'notebook'; id: string }
   | { name: 'topics' }
   | { name: 'topic'; id: string }
   | { name: 'contents' }
@@ -20,6 +22,10 @@ export function parseRoute(hash: string): Route {
       return /^\d{4}-\d{2}-\d{2}$/.test(arg ?? '') ? { name: 'day', day: arg } : { name: 'today' };
     case 'page':
       return arg ? { name: 'page', id: arg } : { name: 'today' };
+    case 'notebooks':
+      return { name: 'notebooks' };
+    case 'notebook':
+      return arg ? { name: 'notebook', id: arg } : { name: 'notebooks' };
     case 'topics':
       return { name: 'topics' };
     case 'topic':
@@ -43,6 +49,8 @@ export function href(route: Route): string {
       return `#/page/${encodeURIComponent(route.id)}`;
     case 'topic':
       return `#/topic/${encodeURIComponent(route.id)}`;
+    case 'notebook':
+      return `#/notebook/${encodeURIComponent(route.id)}`;
     case 'search':
       return route.q ? `#/search?q=${encodeURIComponent(route.q)}` : '#/search';
     default:
@@ -65,4 +73,24 @@ export function useRoute(): Route {
     return () => window.removeEventListener('hashchange', on);
   }, []);
   return route;
+}
+
+// A screen can say which section it belongs to when its address doesn't (a page
+// in a notebook has a page address, but belongs to Notebooks).
+let section: Route['name'] | null = null;
+const sectionListeners = new Set<() => void>();
+
+export function setSection(name: Route['name'] | null): void {
+  section = name;
+  sectionListeners.forEach((fn) => fn());
+}
+
+export function useSection(): Route['name'] | null {
+  const [s, set] = useState(section);
+  useEffect(() => {
+    const on = () => set(section);
+    sectionListeners.add(on);
+    return () => void sectionListeners.delete(on);
+  }, []);
+  return s;
 }

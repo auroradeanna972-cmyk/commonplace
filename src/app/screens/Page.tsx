@@ -4,6 +4,7 @@ import { useState } from 'preact/hooks';
 import { MentionedIn, PageBody } from '../../pages/PageBody';
 import { useLive, useStore } from '../context';
 import { go } from '../router';
+import { NotebookPageScreen } from '../../notebooks/NotebookPage';
 
 export function PageScreen({ id }: { id: string }) {
   const store = useStore();
@@ -28,6 +29,8 @@ export function PageScreen({ id }: { id: string }) {
     go({ name: 'day', day: page.day }, true);
     return null;
   }
+
+  if (page.notebook) return <NotebookPageScreen page={page} />;
 
   return (
     <div class="page-wrap">

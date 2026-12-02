@@ -25,7 +25,7 @@ function DayScreen({ day }: { day: string }) {
   const recent = useLive(async (s) => {
     const pages = await s.all('page');
     return {
-      pages: pages.filter((p) => !p.day).sort((a, b) => b.updated - a.updated).slice(0, 8),
+      pages: pages.filter((p) => !p.day && !p.notebook).sort((a, b) => b.updated - a.updated).slice(0, 8),
       days: pages.filter((p) => p.day && p.day !== day && p.text.trim()).sort((a, b) => (b.day! > a.day! ? 1 : -1)).slice(0, 7),
     };
   }, [day]);

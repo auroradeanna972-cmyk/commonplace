@@ -20,7 +20,7 @@ export function titleFor(item: Item): string {
 }
 
 function put(item: Item) {
-  if (item.kind === 'contents') return;
+  if (item.kind === 'contents' || item.kind === 'notebook') return; // not linkable (yet)
   entries.set(item.id, {
     id: item.id,
     kind: item.kind,

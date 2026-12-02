@@ -3,7 +3,8 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useLive, useStore } from '../app/context';
-import { shortDate, type PageItem } from '../db/model';
+import { shortDate, type PageItem, type PageSize, type Paper } from '../db/model';
+import { SHEET } from '../notebooks/notebooks';
 import { PageEditor, type EditorChange } from './Editor';
 import { snippetAround } from './links';
 import { refHref } from './refNode';
@@ -20,9 +21,12 @@ interface Props {
   page: PageItem | undefined;
   day?: string; // for a day page not written yet
   autofocus?: boolean;
+  /** Notebook pages: drawn as paper at a real size. */
+  sheet?: { paper: Paper; size: PageSize };
+  titlePlaceholder?: string;
 }
 
-export function PageBody({ page, day, autofocus }: Props) {
+export function PageBody({ page, day, autofocus, sheet, titlePlaceholder }: Props) {
   const store = useStore();
   const id = useRef(page?.id);
   const creating = useRef<Promise<string> | null>(null);
@@ -106,12 +110,15 @@ export function PageBody({ page, day, autofocus }: Props) {
   const createPage = async (t: string) => (await store.create('page', { title: t, day: null, doc: null, text: '', topics: [], links: [] })).id;
 
   return (
-    <article class="sheet">
+    <article
+      class={sheet ? `sheet paper paper-${sheet.paper} size-${sheet.size}` : 'sheet'}
+      style={sheet ? { width: `${SHEET[sheet.size].width}px`, minHeight: SHEET[sheet.size].height ? `${SHEET[sheet.size].height}px` : undefined } : undefined}
+    >
       {!day && !page?.day && (
         <input
           class="title-input"
           value={title}
-          placeholder="Untitled"
+          placeholder={titlePlaceholder ?? 'Untitled'}
           aria-label="Page title"
           onInput={(e) => {
             const t = (e.target as HTMLInputElement).value;

@@ -1,0 +1,122 @@
+/* Notebooks: shelf, paper and the page strip. Values come from the tokens. */
+
+.back-link { color: var(--color-muted); text-decoration: none; }
+.back-link:hover { color: var(--color-accent); }
+
+/* Shelf */
+.shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-5); }
+.cover {
+  display: flex; flex-direction: column; aspect-ratio: 3 / 4; padding: var(--space-5) var(--space-3) var(--space-3) var(--space-5);
+  background: var(--c); border-radius: 4px var(--radius) var(--radius) 4px; text-decoration: none;
+  box-shadow: inset 10px 0 0 rgba(0, 0, 0, 0.12), var(--shadow-low);
+  transition: transform 0.12s ease;
+}
+.cover:hover { transform: translateY(-2px); }
+.cover:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.cover-label { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) var(--space-3); background: var(--color-surface); border-radius: 8px; }
+.cover-title { font-weight: 700; color: var(--color-ink); line-height: 20px; overflow-wrap: anywhere; }
+
+/* The form */
+.nb-form { display: flex; flex-direction: column; gap: var(--space-4); }
+.nb-form h2 { margin: 0; }
+.choice { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.choice .field { width: 100%; }
+.swatches { display: flex; gap: var(--space-3); }
+.swatch { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--c); cursor: pointer; padding: 0; }
+.swatch[aria-checked='true'] { box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 5px var(--color-ink); }
+.nb-danger { border-top: 1px solid var(--color-border); padding-top: var(--space-4); }
+
+/* Notebook page layout */
+.nb-wrap { max-width: 1120px; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-9); display: flex; flex-direction: column; gap: var(--space-4); }
+.nb-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-3); }
+.nb-title { display: flex; align-items: center; gap: var(--space-3); margin: 0; }
+.nb-mark { width: 14px; height: 28px; border-radius: 3px; background: var(--c); flex: none; }
+.nb-count { align-self: center; min-width: 84px; text-align: center; }
+.is-off { opacity: 0.35; pointer-events: none; }
+.nb-body { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.nb-main { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.nb-tools { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.nb-tools .choice { flex-direction: row; align-items: center; gap: var(--space-2); }
+.nb-paper-area { width: 100%; }
+.nb-zoom { width: fit-content; margin: 0 auto; }
+
+/* Page strip */
+.nb-strip { position: sticky; top: var(--space-4); max-height: calc(100vh - 32px); overflow-y: auto; }
+.nb-strip ol { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: var(--space-3); }
+.nb-strip a, .strip-add {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: var(--radius);
+  text-decoration: none; color: var(--color-ink-soft); font-size: var(--font-caption-size); font-weight: 500;
+}
+.nb-strip a:hover { background: var(--color-surface-sunken); }
+.nb-strip a[aria-current='page'] { background: var(--color-accent-tint); color: var(--color-accent-strong); font-weight: 600; }
+.nb-strip a[aria-current='page'] .thumb { border-color: var(--color-accent); }
+.nb-strip li[draggable] { cursor: grab; }
+.nb-strip li.drop-ok a { outline: 2px dashed var(--color-border-strong); outline-offset: 2px; }
+.thumb {
+  display: grid; place-items: center; width: 56px; aspect-ratio: 210 / 297; border: 1px solid var(--color-border); border-radius: 4px;
+  font-size: 15px; font-weight: 700; color: var(--color-ink-soft); background-color: var(--color-paper);
+}
+.thumb-endless { aspect-ratio: 210 / 340; }
+.strip-title { max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip-add { width: 100%; border: 1px dashed var(--color-border-strong); background: none; cursor: pointer; min-height: 64px; justify-content: center; font: inherit; font-size: var(--font-caption-size); }
+.strip-add:hover { color: var(--color-accent); border-color: var(--color-accent); }
+
+/* Paper. A sheet is laid out at a fixed size (A4 794 px wide) on every device and
+   shrunk to fit, so text sits in the same place everywhere. Lines are 8 mm (32 px)
+   apart and text lines up with them; squares and dots are 5 mm. */
+.sheet.paper {
+  --rule: 32px; --sq: 18.9px;
+  padding: var(--rule) 56px var(--rule) 72px; gap: 0; border-radius: 6px; box-shadow: var(--shadow-low);
+  background-color: var(--color-paper); background-origin: border-box;
+}
+.paper-lined {
+  background-image:
+    linear-gradient(to right, transparent 55px, var(--color-paper-margin) 55px, var(--color-paper-margin) 57px, transparent 57px),
+    linear-gradient(to bottom, transparent calc(var(--rule, 32px) - 1px), var(--color-paper-line) calc(var(--rule, 32px) - 1px));
+  background-size: 100% 100%, 100% var(--rule, 32px);
+  background-repeat: no-repeat, repeat;
+}
+.paper-squared {
+  background-image:
+    linear-gradient(to right, var(--color-paper-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-paper-grid) 1px, transparent 1px);
+  background-size: var(--sq, 18.9px) var(--sq, 18.9px);
+}
+.paper-dotted {
+  background-image: radial-gradient(circle at 1px 1px, var(--color-paper-dot) 1.2px, transparent 1.6px);
+  background-size: var(--sq, 18.9px) var(--sq, 18.9px);
+}
+.thumb.paper-lined { background-size: 100% 100%, 100% 6px; }
+.thumb.paper-squared, .thumb.paper-dotted { background-size: 5px 5px; }
+
+/* Text on paper keeps to the 32 px rule */
+.sheet.paper .title-input { height: calc(var(--rule) * 2); line-height: calc(var(--rule) * 2); font-size: 30px; }
+.sheet.paper .topic-row { min-height: var(--rule); }
+.sheet.paper .topic-row .chip, .sheet.paper .topic-chip a { min-height: 28px; }
+.sheet.paper .editor { flex: 1; display: flex; flex-direction: column; }
+.sheet.paper .editor .prose { flex: 1; min-height: calc(var(--rule) * 6); line-height: var(--rule); font-size: 17px; }
+.sheet.paper .prose > * + * { margin-top: 0; }
+.sheet.paper .prose li + li { margin-top: 0; }
+.sheet.paper .prose h1, .sheet.paper .prose h2, .sheet.paper .prose h3 { line-height: var(--rule); margin: 0; }
+.sheet.paper .prose h1 { font-size: 26px; }
+.sheet.paper .prose h2 { font-size: 21px; }
+.sheet.paper .saved { line-height: var(--rule); }
+.sheet.paper.size-a5 { padding: var(--rule) 32px var(--rule) 48px; }
+.sheet.paper.size-a5.paper-lined { background-image:
+    linear-gradient(to right, transparent 35px, var(--color-paper-margin) 35px, var(--color-paper-margin) 37px, transparent 37px),
+    linear-gradient(to bottom, transparent calc(var(--rule) - 1px), var(--color-paper-line) calc(var(--rule) - 1px)); }
+@media (max-width: 719px) {
+  .sheet.paper { padding: var(--rule) 56px var(--rule) 72px; } /* the same on every device; the sheet is shrunk instead */
+  .sheet.paper.size-a5 { padding: var(--rule) 32px var(--rule) 48px; }
+  .sheet.paper .title-input { font-size: 30px; line-height: calc(var(--rule) * 2); }
+}
+
+/* Phone and narrow windows: the strip runs along the top */
+@media (max-width: 899px) {
+  .nb-wrap { padding: var(--space-4) var(--space-3) var(--space-7); }
+  .nb-body { grid-template-columns: minmax(0, 1fr); }
+  .nb-strip { position: static; max-height: none; overflow-x: auto; }
+  .nb-strip ol { flex-direction: row; }
+  .thumb { width: 40px; font-size: 13px; }
+  .strip-add { width: 64px; min-height: 0; height: 100%; }
+}

@@ -98,3 +98,13 @@ describe('model helpers', () => {
     expect(dayTitle('2026-12-02')).toBe('Wednesday 2 Dec 2026');
   });
 });
+
+describe('changes made at the same moment', () => {
+  it('keeps both when two changes to one item overlap', async () => {
+    const store = await Store.open({ factory: new IDBFactory() });
+    const p = await store.create('page', { title: '', day: null, doc: null, text: '', topics: [], links: [] });
+    await Promise.all([store.update<'page'>(p.id, { paper: 'squared' }), store.update<'page'>(p.id, { size: 'a5' }), store.update<'page'>(p.id, { title: 'Both' })]);
+    const after = await store.get<'page'>(p.id);
+    expect([after?.paper, after?.size, after?.title]).toEqual(['squared', 'a5', 'Both']);
+  });
+});

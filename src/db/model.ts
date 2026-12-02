@@ -2,7 +2,11 @@
 // Every item has created / updated stamps and a deleted marker (kept so sync can
 // pass deletions on), plus `refs`: every id it points at, for "Mentioned in".
 
-export type Kind = 'page' | 'topic' | 'contents';
+export type Kind = 'page' | 'topic' | 'contents' | 'notebook';
+
+export type Paper = 'blank' | 'lined' | 'squared' | 'dotted';
+export type PageSize = 'a4' | 'a5' | 'endless';
+export type CoverColour = 'violet' | 'apricot' | 'sage' | 'rose' | 'sky';
 
 export interface Base {
   id: string;
@@ -23,6 +27,20 @@ export interface PageItem extends Base {
   text: string; // plain text, for search
   topics: string[]; // topic ids
   links: string[]; // ids linked from the text
+  // Notebook pages only (left out on older pages and loose pages):
+  notebook?: string | null; // notebook id
+  order?: number; // position in the notebook; any number, smaller comes first
+  paper?: Paper | null; // null = the notebook's default
+  size?: PageSize | null; // null = the notebook's default
+}
+
+/** A notebook: a cover, default paper and size. Its pages point at it. */
+export interface NotebookItem extends Base {
+  kind: 'notebook';
+  title: string;
+  cover: CoverColour;
+  paper: Paper;
+  size: PageSize;
 }
 
 /** A topic: a page that can sit under several parents, with other names. */
@@ -48,7 +66,7 @@ export interface ContentsItem extends Base {
   chapters: Chapter[];
 }
 
-export type Item = PageItem | TopicItem | ContentsItem;
+export type Item = PageItem | TopicItem | ContentsItem | NotebookItem;
 export type ItemOf<K extends Kind> = Extract<Item, { kind: K }>;
 
 /** Fields a caller provides when creating an item. */
@@ -62,10 +80,11 @@ export function refsOf(item: Item): string[] {
   if (item.kind === 'page') {
     item.links.forEach((r) => out.add(r));
     item.topics.forEach((r) => out.add(r));
+    if (item.notebook) out.add(item.notebook);
   } else if (item.kind === 'topic') {
     item.links.forEach((r) => out.add(r));
     item.parents.forEach((r) => out.add(r));
-  } else {
+  } else if (item.kind === 'contents') {
     item.chapters.forEach((c) => c.topics.forEach((r) => out.add(r)));
   }
   out.delete(item.id);
