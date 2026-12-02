@@ -2,6 +2,7 @@
 
 import { dayKey, dayTitle, shortDate, type PageItem } from '../../db/model';
 import { MentionedIn, PageBody } from '../../pages/PageBody';
+import { BackupNudge } from '../../backup/BackupCard';
 import { useLive, useStore } from '../context';
 import { Icon } from '../icons';
 import { go, type Route } from '../router';
@@ -68,6 +69,8 @@ function DayScreen({ day }: { day: string }) {
         </div>
         <PageList items={recent?.pages ?? []} empty="Pages you make, or link to with [[, show here." />
       </section>
+
+      <BackupNudge />
 
       {!!recent?.days.length && (
         <section class="card">

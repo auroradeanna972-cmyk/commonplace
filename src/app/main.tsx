@@ -8,6 +8,7 @@ import { applyTokens } from '../theme/tokens';
 import { App } from './App';
 import { StoreContext } from './context';
 import { setUpStorage } from './storage';
+import { quietBackup } from '../backup/backup';
 
 applyTokens();
 
@@ -23,6 +24,7 @@ Store.open()
       root,
     );
     void setUpStorage();
+    void quietBackup(store);
   })
   .catch((err: unknown) => {
     root.innerHTML = '';
