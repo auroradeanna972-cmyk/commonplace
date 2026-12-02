@@ -1,0 +1,233 @@
+// The `ref` node: a link to a page or topic, typed with [[. It shows the target's
+// current title, so renaming a page renames every link to it.
+
+import { Node, mergeAttributes, type Editor, type Range } from '@tiptap/core';
+import { PluginKey } from '@tiptap/pm/state';
+import Suggestion, { type SuggestionKeyDownProps, type SuggestionProps } from '@tiptap/suggestion';
+import { hasExactTitle, matchTitles } from './links';
+import { linkables, onTitles, titleEntry, type TitleEntry } from './titles';
+
+export type RefChoice = { type: 'existing'; entry: TitleEntry } | { type: 'new'; title: string };
+
+export interface RefOptions {
+  /** Make a new page with this title and return its id. */
+  createPage: (title: string) => Promise<string>;
+  /** Open a link. */
+  open: (id: string) => void;
+}
+
+export function refHref(id: string): string {
+  const e = titleEntry(id);
+  if (e?.kind === 'topic') return `#/topic/${encodeURIComponent(id)}`;
+  if (e?.day) return `#/day/${e.day}`;
+  return `#/page/${encodeURIComponent(id)}`;
+}
+
+function paint(dom: HTMLAnchorElement, id: string, label: string) {
+  const e = titleEntry(id);
+  dom.textContent = e ? e.title : label;
+  dom.href = refHref(id);
+  dom.classList.toggle('ref-topic', e?.kind === 'topic');
+  dom.classList.toggle('ref-gone', !e || e.deleted);
+  dom.title = !e || e.deleted ? 'This page was deleted' : '';
+}
+
+const KEY = new PluginKey('refSuggest');
+
+export const RefNode = Node.create<RefOptions>({
+  name: 'ref',
+  group: 'inline',
+  inline: true,
+  atom: true,
+  selectable: true,
+
+  addOptions() {
+    return { createPage: async () => '', open: () => {} };
+  },
+
+  addAttributes() {
+    return {
+      id: { default: null, parseHTML: (el) => el.getAttribute('data-ref') },
+      label: { default: '', parseHTML: (el) => el.textContent ?? '' },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'a[data-ref]' }];
+  },
+
+  renderHTML({ node, HTMLAttributes }) {
+    return ['a', mergeAttributes(HTMLAttributes, { 'data-ref': node.attrs.id, class: 'ref', href: refHref(node.attrs.id) }), node.attrs.label];
+  },
+
+  renderText({ node }) {
+    return titleEntry(node.attrs.id)?.title ?? node.attrs.label;
+  },
+
+  addNodeView() {
+    return ({ node }) => {
+      const dom = document.createElement('a');
+      dom.className = 'ref';
+      dom.contentEditable = 'false';
+      let current = node;
+      paint(dom, current.attrs.id, current.attrs.label);
+      const off = onTitles(() => paint(dom, current.attrs.id, current.attrs.label));
+      dom.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.options.open(current.attrs.id);
+      });
+      return {
+        dom,
+        update: (next) => {
+          if (next.type !== current.type) return false;
+          current = next;
+          paint(dom, current.attrs.id, current.attrs.label);
+          return true;
+        },
+        destroy: off,
+      };
+    };
+  },
+
+  addProseMirrorPlugins() {
+    const options = this.options;
+    return [
+      Suggestion<RefChoice, RefChoice>({
+        pluginKey: KEY,
+        editor: this.editor,
+        char: '[[',
+        allowSpaces: true,
+        allowedPrefixes: null,
+        items: ({ query }) => {
+          const all = linkables();
+          const found: RefChoice[] = matchTitles(query, all, 7).map((entry) => ({ type: 'existing', entry: entry as TitleEntry }));
+          const title = query.replace(/\]+$/, '').trim();
+          if (title && !hasExactTitle(title, all)) found.push({ type: 'new', title });
+          return found;
+        },
+        command: ({ editor, range, props }) => void insertRef(editor, range, props, options),
+        render: () => suggestionPopup(),
+      }),
+    ];
+  },
+});
+
+async function insertRef(editor: Editor, range: Range, choice: RefChoice, options: RefOptions) {
+  let id: string;
+  let label: string;
+  if (choice.type === 'existing') {
+    id = choice.entry.id;
+    label = choice.entry.title;
+  } else {
+    // Take the typed text out first, so nothing is left behind while the page is made.
+    editor.chain().focus().deleteRange(range).run();
+    range = { from: range.from, to: range.from };
+    id = await options.createPage(choice.title);
+    label = choice.title;
+  }
+  // Swallow a closing ]] typed out of habit.
+  const after = editor.state.doc.textBetween(range.to, Math.min(range.to + 2, editor.state.doc.content.size), '');
+  const to = after.startsWith(']]') ? range.to + 2 : range.to;
+  editor
+    .chain()
+    .focus()
+    .insertContentAt({ from: range.from, to }, [
+      { type: 'ref', attrs: { id, label } },
+      { type: 'text', text: ' ' },
+    ])
+    .run();
+}
+
+/** The list that appears under [[ : arrow keys, Enter or Tab to pick, Escape to close. */
+function suggestionPopup() {
+  let el: HTMLDivElement | null = null;
+  let props: SuggestionProps<RefChoice, RefChoice> | null = null;
+  let selected = 0;
+
+  const draw = () => {
+    if (!el || !props) return;
+    const items = props.items;
+    el.innerHTML = '';
+    if (!items.length) {
+      const p = document.createElement('p');
+      p.className = 'suggest-empty';
+      p.textContent = 'Type a title to link to';
+      el.append(p);
+    }
+    items.forEach((item, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'suggest-item';
+      b.setAttribute('role', 'option');
+      b.setAttribute('aria-selected', String(i === selected));
+      const name = document.createElement('span');
+      const kind = document.createElement('span');
+      kind.className = 'suggest-kind';
+      if (item.type === 'new') {
+        name.textContent = `New page: ${item.title}`;
+        kind.textContent = '';
+      } else {
+        name.textContent = item.entry.title;
+        kind.textContent = item.entry.kind === 'topic' ? 'Topic' : item.entry.day ? 'Day' : 'Page';
+      }
+      b.append(name, kind);
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => props?.command(item));
+      el!.append(b);
+    });
+    const rect = props.clientRect?.();
+    if (rect) {
+      const below = rect.bottom + 6;
+      const tooLow = below + el.offsetHeight > window.innerHeight - 8;
+      el.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - el.offsetWidth - 8))}px`;
+      el.style.top = `${tooLow ? Math.max(8, rect.top - el.offsetHeight - 6) : below}px`;
+    }
+  };
+
+  return {
+    onStart(p: SuggestionProps<RefChoice, RefChoice>) {
+      props = p;
+      selected = 0;
+      el = document.createElement('div');
+      el.className = 'suggest';
+      el.setAttribute('role', 'listbox');
+      el.setAttribute('aria-label', 'Link to');
+      document.body.append(el);
+      draw();
+    },
+    onUpdate(p: SuggestionProps<RefChoice, RefChoice>) {
+      props = p;
+      selected = Math.min(selected, Math.max(0, p.items.length - 1));
+      draw();
+    },
+    onKeyDown({ event }: SuggestionKeyDownProps) {
+      if (!props) return false;
+      const n = props.items.length;
+      if (event.key === 'ArrowDown' && n) {
+        selected = (selected + 1) % n;
+        draw();
+        return true;
+      }
+      if (event.key === 'ArrowUp' && n) {
+        selected = (selected - 1 + n) % n;
+        draw();
+        return true;
+      }
+      if ((event.key === 'Enter' || event.key === 'Tab') && n) {
+        props.command(props.items[selected]);
+        return true;
+      }
+      if (event.key === 'Escape') {
+        el?.remove();
+        el = null;
+        return true;
+      }
+      return false;
+    },
+    onExit() {
+      el?.remove();
+      el = null;
+      props = null;
+    },
+  };
+}

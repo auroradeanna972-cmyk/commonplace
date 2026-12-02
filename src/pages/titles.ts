@@ -1,0 +1,55 @@
+// Every page's and topic's current title, kept in memory so links always show the
+// latest name (renaming a page renames every link to it) and suggestions are instant.
+
+import { dayTitle, type Item } from '../db/model';
+import type { Store } from '../db/store';
+import type { Linkable } from './links';
+
+export interface TitleEntry extends Linkable {
+  deleted: boolean;
+  updated: number;
+}
+
+const entries = new Map<string, TitleEntry>();
+const listeners = new Set<() => void>();
+
+export function titleFor(item: Item): string {
+  if (item.kind === 'contents') return 'Contents';
+  if (item.kind === 'page' && item.day) return dayTitle(item.day);
+  return item.title.trim() || 'Untitled';
+}
+
+function put(item: Item) {
+  if (item.kind === 'contents') return;
+  entries.set(item.id, {
+    id: item.id,
+    kind: item.kind,
+    title: titleFor(item),
+    aliases: item.kind === 'topic' ? item.aliases : [],
+    day: item.kind === 'page' ? item.day : null,
+    deleted: item.deleted,
+    updated: item.updated,
+  });
+}
+
+export async function loadTitles(store: Store): Promise<void> {
+  (await store.all(undefined, true)).forEach(put);
+  store.subscribe((items) => {
+    items.forEach(put);
+    listeners.forEach((fn) => fn());
+  });
+}
+
+export function titleEntry(id: string): TitleEntry | undefined {
+  return entries.get(id);
+}
+
+/** Pages and topics that can be linked to (day pages included, deleted ones not). */
+export function linkables(): TitleEntry[] {
+  return [...entries.values()].filter((e) => !e.deleted);
+}
+
+export function onTitles(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}

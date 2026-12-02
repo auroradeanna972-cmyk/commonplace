@@ -1,0 +1,60 @@
+// The typed-page editor (TipTap): headings, lists, checklists, quotes and [[links]].
+// It reports changes; saving is up to the screen that holds it.
+
+import { Editor } from '@tiptap/core';
+import TaskItem from '@tiptap/extension-task-item';
+import TaskList from '@tiptap/extension-task-list';
+import { Placeholder } from '@tiptap/extensions';
+import StarterKit from '@tiptap/starter-kit';
+import { useEffect, useRef } from 'preact/hooks';
+import { linksIn } from './links';
+import { RefNode } from './refNode';
+
+export interface EditorChange {
+  doc: unknown;
+  text: string;
+  links: string[];
+}
+
+interface Props {
+  doc: unknown | null;
+  placeholder: string;
+  onChange: (change: EditorChange) => void;
+  createPage: (title: string) => Promise<string>;
+  open: (id: string) => void;
+  autofocus?: boolean;
+  label: string;
+}
+
+/** Give each page its own `key` so a different page gets a fresh editor. */
+export function PageEditor(props: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const latest = useRef(props);
+  latest.current = props;
+
+  useEffect(() => {
+    const editor = new Editor({
+      element: host.current!,
+      content: (props.doc as object | null) ?? '',
+      autofocus: props.autofocus ? 'end' : false,
+      editorProps: { attributes: { class: 'prose', 'aria-label': props.label, spellcheck: 'true', lang: 'en-GB' } },
+      extensions: [
+        StarterKit.configure({ heading: { levels: [1, 2, 3] }, link: { openOnClick: false, autolink: true } }),
+        TaskList,
+        TaskItem.configure({ nested: true }),
+        Placeholder.configure({ placeholder: props.placeholder }),
+        RefNode.configure({
+          createPage: (t) => latest.current.createPage(t),
+          open: (id) => latest.current.open(id),
+        }),
+      ],
+      onUpdate: ({ editor }) => {
+        const doc = editor.getJSON();
+        latest.current.onChange({ doc, text: editor.getText({ blockSeparator: '\n' }), links: linksIn(doc) });
+      },
+    });
+    return () => editor.destroy();
+  }, []);
+
+  return <div class="editor" ref={host} />;
+}

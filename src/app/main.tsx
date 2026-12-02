@@ -2,6 +2,7 @@ import '../theme/base.css';
 import './app.css';
 import { render } from 'preact';
 import { Store } from '../db/store';
+import { loadTitles } from '../pages/titles';
 import { applyTokens } from '../theme/tokens';
 import { App } from './App';
 import { StoreContext } from './context';
@@ -12,7 +13,8 @@ applyTokens();
 const root = document.getElementById('app')!;
 
 Store.open()
-  .then((store) => {
+  .then(async (store) => {
+    await loadTitles(store);
     render(
       <StoreContext.Provider value={store}>
         <App />
