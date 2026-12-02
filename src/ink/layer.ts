@@ -11,6 +11,7 @@ import { newId } from '../lib/id';
 import { addPoint, hits, History, inkId, lowest, widthFor, type Tool, type WidthName } from './ink';
 import { ignoreTouch, isBarrelButton, isEraserEnd, PEN_NEAR_MS, type PalmState } from './palm';
 import { drawInk } from './render';
+import { editorIn } from '../pages/Editor';
 
 export interface PenChoice {
   tool: Tool;
@@ -201,7 +202,23 @@ export class InkLayer {
     return [(e.clientX - r.left) / this.scale, (e.clientY - r.top) / this.scale];
   }
 
+  /**
+   * Edge turns pen writing on a typing area into text. So while the pen is near, the
+   * page has no typing area: the text and title stop being editable, and a tap with a
+   * finger, the mouse or the touchpad makes them editable again.
+   */
+  private typing = true;
+
+  private setTyping(on: boolean): void {
+    if (this.typing === on) return;
+    this.typing = on;
+    this.host.querySelectorAll('.editor').forEach((el) => editorIn(el)?.setEditable(on, false));
+    this.host.querySelectorAll('input, textarea').forEach((el) => ((el as HTMLInputElement).readOnly = !on));
+    if (!on && this.host.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+  }
+
   private penNear(): void {
+    this.setTyping(false);
     this.palm.penSeenAt = performance.now();
     this.host.classList.add('pen-near');
     clearTimeout(this.nearTimer);
@@ -217,9 +234,14 @@ export class InkLayer {
       this.offs.push(() => h.removeEventListener(type, fn as EventListener, { capture: true }));
     };
 
+    on('pointerover', (e) => {
+      if (e.pointerType === 'pen') this.penNear();
+    });
+
     on('pointerdown', (e) => {
       const pen = e.pointerType === 'pen';
       if (pen) this.penNear();
+      else if (!this.choice.write && !(e.pointerType === 'touch' && ignoreTouch(this.palm, performance.now()))) this.setTyping(true);
       const writes = pen || (this.choice.write && (e.pointerType === 'touch' || (e.pointerType === 'mouse' && e.button === 0)));
       if (e.pointerType === 'touch' && (this.active !== null || (!this.choice.write && ignoreTouch(this.palm, performance.now())))) {
         // A palm while the pen is near, or a second finger while writing.

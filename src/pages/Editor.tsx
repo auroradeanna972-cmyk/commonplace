@@ -27,6 +27,13 @@ interface Props {
   label: string;
 }
 
+/** The editor living in each `.editor` element, so the ink layer can pause typing while the pen is near. */
+const editors = new WeakMap<Element, Editor>();
+
+export function editorIn(el: Element): Editor | undefined {
+  return editors.get(el);
+}
+
 /** Give each page its own `key` so a different page gets a fresh editor. */
 export function PageEditor(props: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -55,7 +62,11 @@ export function PageEditor(props: Props) {
         latest.current.onChange({ doc, text: editor.getText({ blockSeparator: '\n' }), links: linksIn(doc) });
       },
     });
-    return () => editor.destroy();
+    editors.set(host.current!, editor);
+    return () => {
+      editors.delete(host.current!);
+      editor.destroy();
+    };
   }, []);
 
   return <div class="editor" ref={host} />;
