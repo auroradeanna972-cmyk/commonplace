@@ -122,10 +122,14 @@
 }
 
 /* Handwriting */
+/* No "handwriting" in touch-action: Edge's pen handwriting-to-text stays off on notebook
+   sheets, so the pen draws ink instead of typing. Fingers can still scroll. (Not
+   "pan-x pan-y pinch-zoom": browsers read that as "manipulation", which allows handwriting.) */
 .ink-host { position: relative; display: flex; flex-direction: column; }
+.ink-host, .ink-host * { touch-action: pan-x pan-y; }
 .ink-host > .sheet { flex: 1; }
 .ink-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.ink-host.pen-near, .ink-host.write-on { touch-action: none; }
+.ink-host.pen-near, .ink-host.pen-near *, .ink-host.write-on, .ink-host.write-on * { touch-action: none; }
 .ink-host.write-on .prose { cursor: crosshair; user-select: none; }
 .ink-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .ink-colours { display: flex; gap: 6px; }
