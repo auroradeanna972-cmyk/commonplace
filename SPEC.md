@@ -168,6 +168,7 @@ Decided 27 Nov 2026: **bright, modern, sleek.** The app itself stays quiet and l
 ## 8. Build phases (one thin slice at a time, committed after each)
 
 0. **Style guide and pen test:** a test page on the Surface measuring pen lag, pressure and palm rejection, plus the style-guide screen. Wait for your approval.
+   - Pen test on the Surface (2 Dec 2026, Edge over home Wi-Fi): the line stays under the tip, resting a hand leaves no marks, pressure changes the width, curves are smooth and the eraser end rubs out. So the notebooks use browser ink; Windows' own ink isn't needed. Two things to remember: the low-latency canvas showed a black square on the Surface, so it stays off there; and anything needing a secure page (stroke ids, clipboard) needs a fallback while pages are served over plain http. Lag and pressure numbers weren't captured (the copied summary came from this PC), so check them once the notebooks exist.
 1. **Foundations:** app shell, local database, Today, typed pages with `[[links]]` and "Mentioned in", Topics (several parents, jump search, A to Z, contents page), tags, search, JSON export and weekly backup, Supabase sync.
 2. **Notebooks and pen** (first section, your choice 27 Nov 2026): notebooks, paper types and sizes, pen tools, mixed typed and handwritten pages.
 3. **Library:** shelves, states, categories, Open Library lookup, barcode scan, book pages, quotes, book backlinks.
