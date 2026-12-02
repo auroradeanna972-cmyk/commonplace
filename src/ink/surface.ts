@@ -45,7 +45,7 @@ export class InkSurface {
   private palm: PalmState = { penDown: false, penSeenAt: -Infinity };
   private dpr = 1;
   private presenter: InkPresenter | null = null;
-  private trailWanted = true;
+  private trailWanted = false;
 
   tool: SurfaceTool = 'pen';
   colour = '#23305E';
@@ -71,7 +71,14 @@ export class InkSurface {
     inkTrail: 'not available',
   };
 
-  constructor(private readonly host: HTMLElement) {
+  /**
+   * Both speed-ups are off unless asked for: on some graphics drivers (seen on the
+   * Surface Go 3, 2 Dec 2026) a desynchronized canvas shows as a solid black square.
+   */
+  constructor(
+    private readonly host: HTMLElement,
+    opts: { desynchronized?: boolean; inkTrail?: boolean } = {},
+  ) {
     host.style.position = 'relative';
     this.base = this.makeCanvas();
     this.live = this.makeCanvas();
@@ -79,24 +86,22 @@ export class InkSurface {
     host.append(this.base, this.live);
     this.baseCtx = this.base.getContext('2d')!;
     // A desynchronized canvas can reach the screen without waiting for the page to repaint.
-    this.liveCtx = (this.live.getContext('2d', { desynchronized: true }) as CanvasRenderingContext2D | null) ?? this.live.getContext('2d')!;
+    this.liveCtx = opts.desynchronized
+      ? ((this.live.getContext('2d', { desynchronized: true }) as CanvasRenderingContext2D | null) ?? this.live.getContext('2d')!)
+      : this.live.getContext('2d')!;
     this.stats.desynchronized = !!this.liveCtx.getContextAttributes?.().desynchronized;
 
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
     this.listen();
-    void this.setupInkTrail();
+    this.trailWanted = !!opts.inkTrail;
+    if (this.trailWanted) void this.setupInkTrail();
   }
 
   get strokeCount(): number {
     return this.strokes.length;
   }
 
-  setInkTrail(on: boolean): void {
-    this.trailWanted = on;
-    if (this.stats.inkTrail !== 'not available') this.stats.inkTrail = on ? 'on' : 'off';
-    this.onChange();
-  }
 
   undo(): void {
     this.strokes.pop();
