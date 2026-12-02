@@ -9,6 +9,9 @@ import { App } from './App';
 import { StoreContext } from './context';
 import { setUpStorage } from './storage';
 import { quietBackup } from '../backup/backup';
+import { SyncRunner } from '../sync/runner';
+import { SyncContext } from '../sync/SyncCard';
+import { signedInEmail, supabaseRemote } from '../sync/supabase';
 
 applyTokens();
 
@@ -17,14 +20,18 @@ const root = document.getElementById('app')!;
 Store.open()
   .then(async (store) => {
     await loadTitles(store);
+    const sync = new SyncRunner(store, supabaseRemote, async () => !!(await signedInEmail()));
     render(
       <StoreContext.Provider value={store}>
-        <App />
+        <SyncContext.Provider value={sync}>
+          <App />
+        </SyncContext.Provider>
       </StoreContext.Provider>,
       root,
     );
     void setUpStorage();
     void quietBackup(store);
+    sync.start();
   })
   .catch((err: unknown) => {
     root.innerHTML = '';

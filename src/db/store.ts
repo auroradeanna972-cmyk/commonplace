@@ -28,6 +28,20 @@ function done(tx: IDBTransaction): Promise<void> {
   });
 }
 
+/** JSON with keys sorted, so the same content compares equal whatever order the server kept. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_k, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v,
+  );
+}
+
+/** Same item content, leaving out refs (worked out on each device). */
+function sameContent(a: Item, b: Item): boolean {
+  return canonical({ ...a, refs: [] }) === canonical({ ...b, refs: [] });
+}
+
 export class Store {
   private listeners = new Set<Listener>();
 
@@ -163,6 +177,29 @@ export class Store {
     for (const incoming of items) {
       const local = (await req(store.get(incoming.id))) as Item | undefined;
       if (local && local.updated >= incoming.updated) continue;
+      const saved = { ...incoming, refs: refsOf(incoming) };
+      store.put(saved);
+      changed.push(saved);
+    }
+    await done(tx);
+    this.emit(changed);
+    return changed;
+  }
+
+  /**
+   * Take in items from the sync server, whose copy is the latest (it stamps every
+   * change with its own clock). Items with changes still waiting to go up are left
+   * alone: they reach the server next, so they become the latest.
+   */
+  async applyServer(items: Item[]): Promise<Item[]> {
+    const changed: Item[] = [];
+    const tx = this.db.transaction(['items', 'outbox'], 'readwrite');
+    const store = tx.objectStore('items');
+    const box = tx.objectStore('outbox');
+    for (const incoming of items) {
+      if (await req(box.get(incoming.id))) continue;
+      const local = (await req(store.get(incoming.id))) as Item | undefined;
+      if (local && sameContent(local, incoming)) continue;
       const saved = { ...incoming, refs: refsOf(incoming) };
       store.put(saved);
       changed.push(saved);

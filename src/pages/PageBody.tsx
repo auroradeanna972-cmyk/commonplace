@@ -33,6 +33,8 @@ export function PageBody({ page, day, autofocus }: Props) {
   const topicsRef = useRef(topics);
   topicsRef.current = topics;
   const [saved, setSaved] = useState<number | null>(page?.updated ?? null);
+  // A newer copy from another device (via sync) replaces the text when nothing is being typed here.
+  const [fresh, setFresh] = useState<{ doc: unknown; n: number }>({ doc: page?.doc ?? null, n: 0 });
 
   if (!id.current && page) id.current = page.id;
 
@@ -82,6 +84,25 @@ export function PageBody({ page, day, autofocus }: Props) {
     };
   }, []);
 
+  useEffect(
+    () =>
+      store.subscribe((items) => {
+        const it = items.find((i): i is PageItem => i.kind === 'page' && (i.id === id.current || (!id.current && !!day && i.day === day)));
+        if (!it || it.deleted) return;
+        void store.outbox().then((box) => {
+          if (box.some((e) => e.id === it.id)) return; // saved here, not from elsewhere
+          const p = pending.current;
+          if (p.change || p.title !== undefined || p.topics) return; // typing here wins
+          id.current = it.id;
+          setTitle(it.title);
+          setTopics(it.topics);
+          setSaved(it.updated);
+          setFresh((f) => ({ doc: it.doc, n: f.n + 1 }));
+        });
+      }),
+    [],
+  );
+
   const createPage = async (t: string) => (await store.create('page', { title: t, day: null, doc: null, text: '', topics: [], links: [] })).id;
 
   return (
@@ -104,10 +125,11 @@ export function PageBody({ page, day, autofocus }: Props) {
         <TopicPicker label="+ Topic" exclude={topics} onPick={(tid) => setPageTopics([...topics, tid])} create={(t) => createTopic(store, t)} />
       </div>
       <PageEditor
-        doc={page?.doc ?? null}
+        key={fresh.n}
+        doc={(fresh.doc ?? null) as PageItem['doc']}
         label="Page text"
         placeholder={day ? 'Write anything. Type [[ to link a page, # for a topic.' : 'Start writing. Type [[ to link a page, # for a topic.'}
-        autofocus={autofocus}
+        autofocus={autofocus && fresh.n === 0}
         onChange={(change) => {
           // A topic typed with # in the text joins the page's topics.
           const added = change.links.filter((l) => titleEntry(l)?.kind === 'topic' && !topicsRef.current.includes(l));

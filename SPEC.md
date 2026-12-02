@@ -192,5 +192,6 @@ Decided 2 Dec 2026 (phase 1 plan):
 7. Topics and tags are one thing: `#` adds a topic, and a topic with no parents works as a tag.
 8. Phase 1 slices: 1a shell and local store, 1b pages, Today and `[[links]]`, 1c topics, 1d search, export and weekly backup, 1e sync.
 9. Interface code: Preact (small, MIT) with TSX; the editor is TipTap (MIT). The offline service worker is our own (a short build step lists the files to keep).
+10. Sync (built 2 Dec 2026): one private table `commonplace_items` (setup SQL in `supabase/commonplace-sync-setup.sql`, run once in the Supabase SQL Editor), one row per page, topic or contents list, stamped by the server clock. Each run pulls what changed since last time, then sends what waits in the outbox; an item with changes still waiting here is not overwritten by the pull, so the change that reaches the server last wins. Sign in with email and password in Settings (publishable key only, protected by row level security). Runs on opening, a few seconds after a change, when back online and when the app comes back into view. An open page takes in a newer copy from another device unless you are typing on it. Known limit: two devices that both start the same day page before syncing get two pages for that day (the earlier one shows).
 
 Still to decide later: the TMDB key for Films and TV (when that phase starts).

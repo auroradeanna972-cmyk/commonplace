@@ -4,6 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { useLive } from '../context';
 import { storageStatus, type StorageStatus } from '../storage';
 import { BackupCard } from '../../backup/BackupCard';
+import { SyncCard } from '../../sync/SyncCard';
 
 function size(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -48,6 +49,8 @@ export function SettingsScreen() {
           </p>
         )}
       </section>
+
+      <SyncCard />
 
       <BackupCard />
 
