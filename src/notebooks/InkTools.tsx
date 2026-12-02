@@ -34,7 +34,9 @@ export function usePenChoice() {
   return [choice, set] as const;
 }
 
-export function InkToolbar({ choice, set, state, onUndo, onRedo }: { choice: PenChoice; set: (c: Partial<PenChoice>) => void; state: InkState; onUndo: () => void; onRedo: () => void }) {
+export function InkToolbar({ choice, set, state, layer }: { choice: PenChoice; set: (c: Partial<PenChoice>) => void; state: InkState; layer: InkLayer | null }) {
+  const picking = choice.tool === 'eraser' || choice.tool === 'lasso';
+  const chosen = state.selected > 0;
   return (
     <div class="ink-tools" role="toolbar" aria-label="Pen">
       <div class="segmented" role="group" aria-label="Tool">
@@ -44,34 +46,63 @@ export function InkToolbar({ choice, set, state, onUndo, onRedo }: { choice: Pen
           </button>
         ))}
       </div>
-      <div class="ink-colours" role="radiogroup" aria-label="Colour">
-        {COLOURS.map((c) => (
-          <button
-            key={c}
-            type="button"
-            role="radio"
-            class="ink-swatch"
-            aria-checked={choice.colour === c}
-            aria-label={COLOUR_NAMES[c] ?? c}
-            title={COLOUR_NAMES[c] ?? c}
-            style={{ '--c': `var(--ink-${c})` }}
-            disabled={choice.tool === 'eraser'}
-            onClick={() => set({ colour: c })}
-          />
-        ))}
-      </div>
-      <div class="segmented" role="group" aria-label="Width">
-        {WIDTHS.map((w) => (
-          <button key={w.key} type="button" aria-pressed={choice.width === w.key} disabled={choice.tool === 'eraser'} onClick={() => set({ width: w.key })}>
-            {w.label}
+      {chosen ? (
+        <div class="ink-selection" role="group" aria-label="Selected writing">
+          <span class="ink-selected" aria-live="polite">
+            {state.selected === 1 ? '1 stroke selected' : `${state.selected} strokes selected`}
+          </span>
+          <div class="ink-colours" role="group" aria-label="Change colour">
+            {COLOURS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                class="ink-swatch"
+                aria-label={`Make it ${(COLOUR_NAMES[c] ?? c).toLowerCase()}`}
+                title={COLOUR_NAMES[c] ?? c}
+                style={{ '--c': `var(--ink-${c})` }}
+                onClick={() => layer?.recolour(c)}
+              />
+            ))}
+          </div>
+          <button type="button" class="btn" onClick={() => layer?.deleteSelected()}>
+            Delete
           </button>
-        ))}
-      </div>
+          <button type="button" class="btn" onClick={() => layer?.deselect()}>
+            Done
+          </button>
+        </div>
+      ) : (
+        <>
+          <div class="ink-colours" role="radiogroup" aria-label="Colour">
+            {COLOURS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                class="ink-swatch"
+                aria-checked={choice.colour === c}
+                aria-label={COLOUR_NAMES[c] ?? c}
+                title={COLOUR_NAMES[c] ?? c}
+                style={{ '--c': `var(--ink-${c})` }}
+                disabled={picking}
+                onClick={() => set({ colour: c })}
+              />
+            ))}
+          </div>
+          <div class="segmented" role="group" aria-label="Width">
+            {WIDTHS.map((w) => (
+              <button key={w.key} type="button" aria-pressed={choice.width === w.key} disabled={picking} onClick={() => set({ width: w.key })}>
+                {w.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <div class="ink-history">
-        <button type="button" class="btn" disabled={!state.canUndo} onClick={onUndo}>
+        <button type="button" class="btn" disabled={!state.canUndo} onClick={() => layer?.undo()}>
           Undo
         </button>
-        <button type="button" class="btn" disabled={!state.canRedo} onClick={onRedo}>
+        <button type="button" class="btn" disabled={!state.canRedo} onClick={() => layer?.redo()}>
           Redo
         </button>
       </div>

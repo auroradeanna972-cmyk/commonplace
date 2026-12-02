@@ -39,7 +39,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [pen, setPen] = usePenChoice();
   const [ink, setInk] = useState<InkLayer | null>(null);
-  const [inkState, setInkState] = useState<InkState>({ canUndo: false, canRedo: false, strokes: 0 });
+  const [inkState, setInkState] = useState<InkState>({ canUndo: false, canRedo: false, strokes: 0, selected: 0 });
 
   const nb = data?.nb;
   const pages = data?.pages ?? [];
@@ -192,7 +192,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
             <Choice label="Size" options={SIZES} value={size} onChange={(v) => void store.update<'page'>(page.id, { size: v })} />
           </div>
 
-          <InkToolbar choice={pen} set={setPen} state={inkState} onUndo={() => ink?.undo()} onRedo={() => ink?.redo()} />
+          <InkToolbar choice={pen} set={setPen} state={inkState} layer={ink} />
 
           <div class="nb-paper-area" ref={ref}>
             <div class="nb-zoom" style={{ zoom }}>

@@ -137,5 +137,9 @@
 .ink-swatch[aria-checked='true'] { box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px var(--c); }
 .ink-swatch:disabled { opacity: 0.35; cursor: default; }
 .ink-history { display: flex; gap: var(--space-2); }
+.ink-selection { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: 4px var(--space-3); border-radius: var(--radius); background: var(--color-accent-tint); }
+.ink-selected { font-size: 14px; font-weight: 600; color: var(--color-accent-strong); }
+.ink-host.lasso-on .prose { cursor: crosshair; }
+.ink-host.has-selection, .ink-host.has-selection * { touch-action: none; }
 .ink-write { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 14px; color: var(--color-ink-soft); min-height: var(--touch); cursor: pointer; }
 .ink-write input { width: 18px; height: 18px; accent-color: var(--color-accent); }

@@ -3,7 +3,7 @@
 
 import type { InkStroke, InkTool } from '../db/model';
 
-export type Tool = InkTool | 'eraser';
+export type Tool = InkTool | 'eraser' | 'lasso';
 export type WidthName = 'fine' | 'medium' | 'bold';
 
 export const TOOLS: { key: Tool; label: string }[] = [
@@ -11,6 +11,7 @@ export const TOOLS: { key: Tool; label: string }[] = [
   { key: 'pencil', label: 'Pencil' },
   { key: 'highlighter', label: 'Highlighter' },
   { key: 'eraser', label: 'Eraser' },
+  { key: 'lasso', label: 'Lasso' },
 ];
 
 export const WIDTHS: { key: WidthName; label: string }[] = [

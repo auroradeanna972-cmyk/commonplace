@@ -11,7 +11,11 @@ import { newId } from '../lib/id';
 import { addPoint, hits, History, inkId, lowest, widthFor, type Tool, type WidthName } from './ink';
 import { ignoreTouch, isBarrelButton, isEraserEnd, PEN_NEAR_MS, type PalmState } from './palm';
 import { drawInk } from './render';
+import { boxOf, HOLD_MS, HOLD_SLOP, lassoed, neaten, recognise, transform, type Box } from './shapes';
 import { editorIn } from '../pages/Editor';
+import { color } from '../theme/tokens';
+
+type Drag = { mode: 'move' | 'resize'; from: [number, number]; box: Box; originals: InkStroke[]; moved: boolean };
 
 export interface PenChoice {
   tool: Tool;
@@ -24,9 +28,12 @@ export interface InkState {
   canUndo: boolean;
   canRedo: boolean;
   strokes: number;
+  selected: number; // strokes chosen with the lasso
 }
 
 const SAVE_AFTER_MS = 600;
+const BOX_PAD = 6; // page px between the selection and its box
+const HANDLE = 22; // screen px: the resize handle's size (a comfortable target)
 const ENDLESS_SPACE = 480; // room below the lowest stroke on an endless page
 
 export class InkLayer {
@@ -47,6 +54,14 @@ export class InkLayer {
   private justWrote = 0;
   private scale = 1;
   private offs: (() => void)[] = [];
+  // Shapes: hold the pen still at the end of a stroke to neaten it.
+  private holdAt: [number, number] = [0, 0];
+  private holdTimer: ReturnType<typeof setTimeout> | undefined;
+  private snapped = false;
+  // The lasso: the loop being drawn, what's selected, and a move or resize under way.
+  private loop: number[] | null = null;
+  private selected: string[] = [];
+  private drag: Drag | null = null;
 
   choice: PenChoice = { tool: 'pen', colour: 'navy', width: 'medium', write: false };
 
@@ -94,6 +109,7 @@ export class InkLayer {
     void this.save();
     this.offs.forEach((off) => off());
     clearTimeout(this.nearTimer);
+    clearTimeout(this.holdTimer);
     this.base.remove();
     this.live.remove();
   }
@@ -101,16 +117,92 @@ export class InkLayer {
   setChoice(c: PenChoice): void {
     this.choice = c;
     this.host.classList.toggle('write-on', c.write);
+    this.host.classList.toggle('lasso-on', c.tool === 'lasso');
+    if (c.tool !== 'lasso') this.select([]);
   }
 
   undo(): void {
     this.strokes = this.history.undo(this.strokes);
+    this.keepSelection();
     this.changed();
   }
 
   redo(): void {
     this.strokes = this.history.redo(this.strokes);
+    this.keepSelection();
     this.changed();
+  }
+
+  /** Let go of the lasso selection. */
+  deselect(): void {
+    this.select([]);
+  }
+
+  /** Give the selected strokes a new colour. */
+  recolour(colour: string): void {
+    const chosen = this.chosen();
+    if (!chosen.length) return;
+    this.replace(chosen, chosen.map((s) => ({ ...s, colour })));
+  }
+
+  /** Remove the selected strokes. */
+  deleteSelected(): void {
+    const chosen = this.chosen();
+    if (!chosen.length) return;
+    const ids = new Set(this.selected);
+    this.strokes = this.strokes.filter((s) => !ids.has(s.id));
+    this.history.record({ add: [], remove: chosen });
+    this.selected = [];
+    this.drawLive();
+    this.changed();
+  }
+
+  // ---- the selection ----
+
+  private chosen(): InkStroke[] {
+    const ids = new Set(this.selected);
+    return this.strokes.filter((s) => ids.has(s.id));
+  }
+
+  private select(ids: string[]): void {
+    if (!ids.length && !this.selected.length) return;
+    this.selected = ids;
+    this.host.classList.toggle('has-selection', ids.length > 0);
+    this.drawLive();
+    this.report();
+  }
+
+  /** After undo, redo or a copy from another device, keep only selected strokes that still exist. */
+  private keepSelection(): void {
+    const have = new Set(this.strokes.map((s) => s.id));
+    const still = this.selected.filter((id) => have.has(id));
+    if (still.length !== this.selected.length) this.select(still);
+    else this.drawLive();
+  }
+
+  /** Swap strokes for changed copies (same ids, same place in the order), as one undo step. */
+  private replace(before: InkStroke[], after: InkStroke[]): void {
+    const next = new Map(after.map((s) => [s.id, s]));
+    this.strokes = this.strokes.map((s) => next.get(s.id) ?? s);
+    this.history.record({ add: after, remove: before });
+    this.drawLive();
+    this.changed();
+  }
+
+  /** The selection's box in page px, with a little room round it. */
+  private selectionBox(): Box | null {
+    const b = boxOf(this.chosen());
+    return b && { x: b.x - BOX_PAD, y: b.y - BOX_PAD, w: b.w + BOX_PAD * 2, h: b.h + BOX_PAD * 2 };
+  }
+
+  /** What a press at (x, y) would take hold of: the resize handle, the selection, or nothing. */
+  private grabAt(x: number, y: number): 'move' | 'resize' | null {
+    const b = this.selectionBox();
+    if (!b) return null;
+    const reach = HANDLE / this.scale;
+    if (Math.abs(x - (b.x + b.w)) <= reach && Math.abs(y - (b.y + b.h)) <= reach) return 'resize';
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return 'move';
+    return null;
   }
 
   // ---- loading and saving ----
@@ -130,6 +222,7 @@ export class InkLayer {
     this.strokes = item.deleted ? [] : item.strokes;
     this.history.clear();
     this.redraw();
+    this.keepSelection();
     this.report();
   }
 
@@ -153,7 +246,7 @@ export class InkLayer {
   }
 
   private report(): void {
-    this.onState({ canUndo: this.history.canUndo, canRedo: this.history.canRedo, strokes: this.strokes.length });
+    this.onState({ canUndo: this.history.canUndo, canRedo: this.history.canRedo, strokes: this.strokes.length, selected: this.selected.length });
   }
 
   // ---- drawing ----
@@ -199,6 +292,76 @@ export class InkLayer {
     ctx.clearRect(0, 0, this.live.width, this.live.height);
     ctx.restore();
     if (this.current) drawInk(ctx, this.current, false);
+    const px = 1 / this.scale; // one screen px, in page px
+    if (this.loop && this.loop.length >= 4) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(this.loop[0], this.loop[1]);
+      for (let i = 2; i < this.loop.length; i += 2) ctx.lineTo(this.loop[i], this.loop[i + 1]);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(75, 68, 214, 0.06)';
+      ctx.fill();
+      ctx.setLineDash([6 * px, 5 * px]);
+      ctx.lineWidth = 1.5 * px;
+      ctx.strokeStyle = color.accent;
+      ctx.stroke();
+      ctx.restore();
+    }
+    const b = this.selectionBox();
+    if (b) {
+      ctx.save();
+      ctx.setLineDash([6 * px, 5 * px]);
+      ctx.lineWidth = 1.5 * px;
+      ctx.strokeStyle = color.accent;
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+      // The resize handle: a filled square on the bottom-right corner.
+      const h = 14 * px;
+      ctx.setLineDash([]);
+      ctx.fillStyle = color.accent;
+      ctx.fillRect(b.x + b.w - h / 2, b.y + b.h - h / 2, h, h);
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.strokeRect(b.x + b.w - h / 2, b.y + b.h - h / 2, h, h);
+      ctx.restore();
+    }
+  }
+
+  // ---- shapes ----
+
+  private startHold(x: number, y: number): void {
+    this.holdAt = [x, y];
+    clearTimeout(this.holdTimer);
+    this.holdTimer = setTimeout(() => this.snap(), HOLD_MS);
+  }
+
+  /** Held still: if the stroke looks like a line, box, circle or arrow, make it a neat one. */
+  private snap(): void {
+    const s = this.current;
+    if (!s || this.active === null || this.snapped) return;
+    const kind = recognise(s.pts);
+    if (!kind) return;
+    s.pts = neaten(s.pts, kind);
+    this.snapped = true;
+    this.drawLive();
+  }
+
+  // ---- moving and resizing a selection ----
+
+  private dragTo(x: number, y: number): void {
+    const d = this.drag!;
+    const { box, originals } = d;
+    let after: InkStroke[];
+    if (d.mode === 'move') {
+      after = transform(originals, x - d.from[0], y - d.from[1]);
+    } else {
+      // Keep the shape: scale evenly about the top-left corner.
+      const k = Math.min(8, Math.max(0.2, (x - box.x + (y - box.y)) / (box.w + box.h)));
+      after = transform(originals, 0, 0, k, box.x + BOX_PAD, box.y + BOX_PAD);
+    }
+    d.moved = true;
+    const next = new Map(after.map((s) => [s.id, s]));
+    this.strokes = this.strokes.map((s) => next.get(s.id) ?? s);
+    this.redraw();
+    this.drawLive();
   }
 
   // ---- the pen, fingers and mouse ----
@@ -246,6 +409,19 @@ export class InkLayer {
       this.offs.push(() => h.removeEventListener(type, fn as EventListener, { capture: true }));
     };
 
+    // With strokes selected: Delete or Backspace removes them, Escape lets go.
+    const keys = (e: KeyboardEvent) => {
+      if (!this.selected.length) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        this.deleteSelected();
+      } else if (e.key === 'Escape') this.deselect();
+    };
+    document.addEventListener('keydown', keys);
+    this.offs.push(() => document.removeEventListener('keydown', keys));
+
     on('pointerover', (e) => {
       if (e.pointerType === 'pen') this.penNear();
     });
@@ -266,8 +442,11 @@ export class InkLayer {
         e.stopPropagation();
         return;
       }
-      if (!writes) return;
-      if ((e.target as Element).closest('button, a, input, select, label')) return; // chips and the title stay tappable
+      const [x, y] = this.at(e);
+      // A selection can be moved or resized with the pen, a finger or the mouse, Write on or off.
+      const grab = this.active === null && (pen || e.pointerType === 'touch' || e.button === 0) ? this.grabAt(x, y) : null;
+      if (!writes && !grab) return;
+      if (!grab && (e.target as Element).closest('button, a, input, select, label')) return; // chips and the title stay tappable
       e.preventDefault();
       e.stopPropagation();
       if (this.active !== null) return;
@@ -279,15 +458,23 @@ export class InkLayer {
       }
       if (pen) this.palm.penDown = true;
 
+      if (grab) {
+        this.drag = { mode: grab, from: [x, y], box: this.selectionBox()!, originals: this.chosen(), moved: false };
+        return;
+      }
       this.erasing = (pen && (isEraserEnd(e.button, e.buttons) || isBarrelButton(e.buttons))) || this.choice.tool === 'eraser';
-      const [x, y] = this.at(e);
       if (this.erasing) {
         this.erased = [];
         this.eraseAt(x, y);
+      } else if (this.choice.tool === 'lasso') {
+        this.select([]);
+        this.loop = [x, y];
       } else {
-        const tool: InkTool = this.choice.tool === 'eraser' ? 'pen' : this.choice.tool;
+        const tool = this.choice.tool as InkTool;
         this.current = { id: newId(), tool, colour: this.choice.colour, width: widthFor(tool, this.choice.width), pts: [] };
         addPoint(this.current.pts, x, y, pen ? e.pressure : 0.5);
+        this.snapped = false;
+        this.startHold(x, y);
         this.drawLive();
       }
     });
@@ -297,12 +484,23 @@ export class InkLayer {
       if (e.pointerId !== this.active) return;
       e.preventDefault();
       const list = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
+      if (this.drag) {
+        const [x, y] = this.at(e);
+        this.dragTo(x, y);
+        return;
+      }
       for (const ce of list.length ? list : [e]) {
         const [x, y] = this.at(ce);
         if (this.erasing) this.eraseAt(x, y);
-        else if (this.current) addPoint(this.current.pts, x, y, e.pointerType === 'pen' ? ce.pressure : 0.5);
+        else if (this.loop) {
+          const n = this.loop.length;
+          if (Math.hypot(x - this.loop[n - 2], y - this.loop[n - 1]) > 2) this.loop.push(Math.round(x), Math.round(y));
+        } else if (this.current && !this.snapped) {
+          addPoint(this.current.pts, x, y, e.pointerType === 'pen' ? ce.pressure : 0.5);
+          if (Math.hypot(x - this.holdAt[0], y - this.holdAt[1]) > HOLD_SLOP) this.startHold(x, y);
+        }
       }
-      if (this.current) this.drawLive();
+      if (this.current || this.loop) this.drawLive();
     });
 
     const finish = (e: PointerEvent) => {
@@ -313,6 +511,25 @@ export class InkLayer {
       if (e.pointerId !== this.active) return;
       this.active = null;
       this.justWrote = performance.now();
+      clearTimeout(this.holdTimer);
+      if (this.drag) {
+        const d = this.drag;
+        this.drag = null;
+        if (d.moved) {
+          const ids = new Set(this.selected);
+          this.history.record({ add: this.strokes.filter((s) => ids.has(s.id)), remove: d.originals });
+          this.changed();
+        }
+        this.drawLive();
+        return;
+      }
+      if (this.loop) {
+        const loop = this.loop;
+        this.loop = null;
+        this.drawLive();
+        this.select(lassoed(this.strokes, loop));
+        return;
+      }
       if (this.current) {
         const s = this.current;
         this.current = null;
