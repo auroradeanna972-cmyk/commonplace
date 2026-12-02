@@ -1,14 +1,16 @@
 // A page in a notebook: the page strip, this page's paper and size, and the sheet
 // itself, laid out at real paper size and scaled to fit the screen.
 
-import { useEffect, useState } from 'preact/hooks';
-import type { PageItem } from '../db/model';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { NotebookItem, PageItem } from '../db/model';
 import { MentionedIn, PageBody } from '../pages/PageBody';
 import { useLive, useStore } from '../app/context';
 import { Icon } from '../app/icons';
 import { go, setSection } from '../app/router';
 import { addPage, Choice, deleteNotebook, NotebookForm } from './NotebooksScreen';
-import { InkHost, InkToolbar, usePenChoice } from './InkTools';
+import { InkHost, InkToolbar, usePenChoice, WriteSwitch, ZoomControls } from './InkTools';
+import { drawThumb } from '../ink/render';
+import { PageZoom } from './zoom';
 import type { InkLayer, InkState } from '../ink/layer';
 import { inkId } from '../ink/ink';
 import { orderForMove, pageLabel, pagesIn, PAPERS, paperOf, SHEET, SIZES, sizeOf } from './notebooks';
@@ -25,7 +27,60 @@ function useFit(width: number) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [el, width]);
-  return { ref, zoom };
+  return { el, ref, zoom };
+}
+
+/** A small picture of a page for the strip: its writing, and grey lines where text is. */
+function Thumb({ page, nb, n }: { page: PageItem; nb: NotebookItem | undefined; n: number }) {
+  const ink = useLive((s) => s.get<'ink'>(inkId(page.id)), [page.id]);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const size = sizeOf(page, nb);
+  const strokes = ink && !ink.deleted ? ink.strokes : [];
+  const blank = !strokes.length && !page.title.trim() && !page.text.trim();
+
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c || blank) return;
+    const w = c.clientWidth;
+    const h = c.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+    const ctx = c.getContext('2d')!;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const sheetW = SHEET[size].width;
+    const k = w / sheetW;
+    const left = size === 'a5' ? 48 : 72;
+    const room = sheetW - left - (size === 'a5' ? 32 : 56);
+    // Text first, as faint bars on its lines (32 px apart), then the writing on top.
+    ctx.fillStyle = 'rgba(31, 41, 55, 0.22)';
+    if (page.title.trim()) ctx.fillRect(left * k, 44 * k, Math.min(room, page.title.trim().length * 16) * k, 18 * k);
+    let y = 128;
+    const perLine = Math.max(1, Math.floor(room / 8.6));
+    for (const para of page.text.split('\n')) {
+      let rest = para.trim().length;
+      if (!rest) {
+        y += 32;
+        continue;
+      }
+      while (rest > 0 && y * k < h) {
+        const n = Math.min(rest, perLine);
+        ctx.fillRect(left * k, (y + 12) * k, n * 8.6 * k, 8 * k);
+        rest -= n;
+        y += 32;
+      }
+      if (y * k >= h) break;
+    }
+    drawThumb(ctx, strokes, k);
+  }, [ink, page.title, page.text, size, blank]);
+
+  return (
+    <span class={`thumb paper paper-${paperOf(page, nb)} thumb-${size}`} aria-hidden="true">
+      {blank ? n : <canvas ref={canvas} class="thumb-ink" />}
+    </span>
+  );
 }
 
 export function NotebookPageScreen({ page }: { page: PageItem }) {
@@ -40,13 +95,39 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
   const [pen, setPen] = usePenChoice();
   const [ink, setInk] = useState<InkLayer | null>(null);
   const [inkState, setInkState] = useState<InkState>({ canUndo: false, canRedo: false, strokes: 0, selected: 0 });
+  const [userZoom, setUserZoom] = useState(1);
+  const [sheetEl, sheetRef] = useState<HTMLDivElement | null>(null);
+  const zoomer = useRef<PageZoom | null>(null);
 
   const nb = data?.nb;
   const pages = data?.pages ?? [];
   const index = pages.findIndex((p) => p.id === page.id);
   const paper = paperOf(page, nb);
   const size = sizeOf(page, nb);
-  const { ref, zoom } = useFit(SHEET[size].width);
+  const { el: area, ref, zoom: fit } = useFit(SHEET[size].width);
+  const live = useRef({ fit, ink });
+  live.current = { fit, ink };
+
+  // Zoom: two fingers, Ctrl and the wheel, or the buttons. Starts at fit on each page.
+  useEffect(() => {
+    if (!area || !sheetEl) return;
+    const z = new PageZoom(area, sheetEl, {
+      fit: () => live.current.fit,
+      start: () => live.current.ink?.startPinch() ?? true,
+      end: () => live.current.ink?.endPinch(),
+      commit: setUserZoom,
+    });
+    zoomer.current = z;
+    return () => {
+      z.destroy();
+      zoomer.current = null;
+    };
+  }, [area, sheetEl]);
+  useEffect(() => setUserZoom(1), [page.id]);
+  useEffect(() => {
+    if (zoomer.current) zoomer.current.z = userZoom;
+    ink?.refit();
+  }, [userZoom, fit, ink, sheetEl]);
 
   useEffect(() => {
     setSection('notebooks');
@@ -168,9 +249,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
                 }}
               >
                 <a href={`#/page/${encodeURIComponent(p.id)}`} aria-current={p.id === page.id ? 'page' : undefined}>
-                  <span class={`thumb paper paper-${paperOf(p, nb)} thumb-${sizeOf(p, nb)}`} aria-hidden="true">
-                    {i + 1}
-                  </span>
+                  <Thumb page={p} nb={nb} n={i + 1} />
                   <span class="strip-title">{pageLabel(p, i)}</span>
                 </a>
               </li>
@@ -192,10 +271,14 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
             <Choice label="Size" options={SIZES} value={size} onChange={(v) => void store.update<'page'>(page.id, { size: v })} />
           </div>
 
-          <InkToolbar choice={pen} set={setPen} state={inkState} layer={ink} />
+          <div class="nb-ink-row">
+            <InkToolbar choice={pen} set={setPen} state={inkState} layer={ink} />
+            <ZoomControls zoom={userZoom} onZoom={(z) => zoomer.current?.zoomTo(z)} />
+          </div>
+          <WriteSwitch choice={pen} set={setPen} floating />
 
           <div class="nb-paper-area" ref={ref}>
-            <div class="nb-zoom" style={{ zoom }}>
+            <div class="nb-zoom" ref={sheetRef} style={{ zoom: fit * userZoom }}>
               <InkHost key={page.id} pageId={page.id} sheetWidth={SHEET[size].width} endless={size === 'endless'} choice={pen} onReady={setInk} onState={setInkState}>
                 <PageBody key={page.id} page={page} sheet={{ paper, size }} titlePlaceholder={label} autofocus={!page.text && !page.title} />
               </InkHost>

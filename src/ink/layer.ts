@@ -15,6 +15,13 @@ import { boxOf, HOLD_MS, HOLD_SLOP, lassoed, neaten, recognise, transform, type 
 import { editorIn } from '../pages/Editor';
 import { color } from '../theme/tokens';
 
+/** Whether two lists hold the same strokes (a copy from the store or the server). */
+function sameStrokes(a: InkStroke[], b: InkStroke[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  return a.every((s, i) => s === b[i] || JSON.stringify(s) === JSON.stringify(b[i]));
+}
+
 type Drag = { mode: 'move' | 'resize'; from: [number, number]; box: Box; originals: InkStroke[]; moved: boolean };
 
 export interface PenChoice {
@@ -47,6 +54,7 @@ export class InkLayer {
   private erased: InkStroke[] = [];
   private erasing = false;
   private active: number | null = null;
+  private activeTouch = false;
   private palm: PalmState = { penDown: false, penSeenAt: -Infinity };
   private nearTimer: ReturnType<typeof setTimeout> | undefined;
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -110,6 +118,7 @@ export class InkLayer {
     this.offs.forEach((off) => off());
     clearTimeout(this.nearTimer);
     clearTimeout(this.holdTimer);
+    cancelAnimationFrame(this.frame);
     this.base.remove();
     this.live.remove();
   }
@@ -219,7 +228,9 @@ export class InkLayer {
     if (this.dirty || this.active !== null) return;
     const box = await this.store.outbox();
     if (box.some((e) => e.id === item.id)) return; // saved here
-    this.strokes = item.deleted ? [] : item.strokes;
+    const theirs = item.deleted ? [] : item.strokes;
+    if (sameStrokes(theirs, this.strokes)) return; // our own save coming back: keep undo
+    this.strokes = theirs;
     this.history.clear();
     this.redraw();
     this.keepSelection();
@@ -360,8 +371,64 @@ export class InkLayer {
     d.moved = true;
     const next = new Map(after.map((s) => [s.id, s]));
     this.strokes = this.strokes.map((s) => next.get(s.id) ?? s);
-    this.redraw();
+    this.paint(true);
+  }
+
+  // ---- drawing at most once a frame ----
+  // Pens send far more points than the screen shows; drawing once per frame keeps long
+  // strokes and busy pages smooth.
+
+  private frame = 0;
+  private baseDue = false;
+
+  private paint(base = false): void {
+    if (base) this.baseDue = true;
+    if (this.frame) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      if (this.baseDue) {
+        this.baseDue = false;
+        this.redraw();
+      }
+      this.drawLive();
+    });
+  }
+
+  // ---- two-finger zoom (see notebooks/zoom.ts) ----
+
+  private pinching = false;
+
+  /** Two fingers are down: stop any finger writing, and ignore fingers until they lift. */
+  startPinch(): boolean {
+    if (this.palm.penDown || this.active !== null && !this.activeTouch) return false;
+    this.pinching = true;
+    clearTimeout(this.holdTimer);
+    if (this.drag) {
+      const back = new Map(this.drag.originals.map((s) => [s.id, s]));
+      this.strokes = this.strokes.map((s) => back.get(s.id) ?? s);
+      this.drag = null;
+      this.redraw();
+    }
+    if (this.erasing && this.erased.length) {
+      this.history.record({ add: [], remove: this.erased });
+      this.report();
+    }
+    this.erasing = false;
+    this.erased = [];
+    this.current = null;
+    this.loop = null;
+    this.active = null;
     this.drawLive();
+    return true;
+  }
+
+  endPinch(): void {
+    this.pinching = false;
+  }
+
+  /** Redraw sharp at the new size (after zooming). */
+  refit(): void {
+    this.resize();
   }
 
   // ---- the pen, fingers and mouse ----
@@ -432,6 +499,11 @@ export class InkLayer {
     });
 
     on('pointerdown', (e) => {
+      if (e.pointerType === 'touch' && this.pinching) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       const pen = e.pointerType === 'pen';
       if (pen) this.penNear();
       else if (!this.choice.write && !(e.pointerType === 'touch' && ignoreTouch(this.palm, performance.now()))) this.setTyping(true);
@@ -451,6 +523,7 @@ export class InkLayer {
       e.stopPropagation();
       if (this.active !== null) return;
       this.active = e.pointerId;
+      this.activeTouch = e.pointerType === 'touch';
       try {
         h.setPointerCapture(e.pointerId);
       } catch {
@@ -500,7 +573,7 @@ export class InkLayer {
           if (Math.hypot(x - this.holdAt[0], y - this.holdAt[1]) > HOLD_SLOP) this.startHold(x, y);
         }
       }
-      if (this.current || this.loop) this.drawLive();
+      if (this.current || this.loop) this.paint();
     });
 
     const finish = (e: PointerEvent) => {
@@ -565,7 +638,7 @@ export class InkLayer {
     const ids = new Set(gone.map((s) => s.id));
     this.strokes = this.strokes.filter((s) => !ids.has(s.id));
     this.dirty = true;
-    this.redraw();
+    this.paint(true);
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => void this.save(), SAVE_AFTER_MS);
   }

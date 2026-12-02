@@ -7,6 +7,8 @@ import { useStore } from '../app/context';
 import { TOOLS, WIDTHS } from '../ink/ink';
 import { InkLayer, type InkState, type PenChoice } from '../ink/layer';
 import { inkColours } from '../theme/tokens';
+import { Icon } from '../app/icons';
+import { MAX_ZOOM, MIN_ZOOM } from './zoom';
 
 const PREFS_KEY = 'commonplace.pen';
 const COLOURS = Object.keys(inkColours);
@@ -106,10 +108,43 @@ export function InkToolbar({ choice, set, state, layer }: { choice: PenChoice; s
           Redo
         </button>
       </div>
-      <label class="ink-write" title="Let a finger or the mouse write on the page. The pen always writes.">
-        <input type="checkbox" checked={choice.write} onChange={(e) => set({ write: (e.target as HTMLInputElement).checked })} />
-        <span>Write with finger or mouse</span>
-      </label>
+      <WriteSwitch choice={choice} set={set} />
+    </div>
+  );
+}
+
+/**
+ * Whether a finger or the mouse writes (on) or scrolls and types (off). The pen always
+ * writes. On the phone it also floats by the sheet, so it's in reach while writing.
+ */
+export function WriteSwitch({ choice, set, floating = false }: { choice: PenChoice; set: (c: Partial<PenChoice>) => void; floating?: boolean }) {
+  return (
+    <button
+      type="button"
+      class={floating ? 'write-fab' : 'btn ink-write'}
+      aria-pressed={choice.write}
+      title="Let a finger or the mouse write on the page. The pen always writes."
+      onClick={() => set({ write: !choice.write })}
+    >
+      <Icon name="pen" size={20} />
+      <span>{choice.write ? 'Finger writes' : floating ? 'Finger scrolls' : 'Write with finger'}</span>
+    </button>
+  );
+}
+
+/** Zoom out, back to fit, and in. Two fingers or Ctrl and the wheel zoom too. */
+export function ZoomControls({ zoom, onZoom }: { zoom: number; onZoom: (z: number) => void }) {
+  return (
+    <div class="ink-zoom" role="group" aria-label="Zoom">
+      <button type="button" class="btn icon-btn" aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={() => onZoom(zoom / 1.25)}>
+        <Icon name="minus" size={18} />
+      </button>
+      <button type="button" class="btn ink-zoom-level" title="Back to fit" onClick={() => onZoom(1)}>
+        {Math.round(zoom * 100)}%
+      </button>
+      <button type="button" class="btn icon-btn" aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onClick={() => onZoom(zoom * 1.25)}>
+        <Icon name="plus" size={18} />
+      </button>
     </div>
   );
 }
