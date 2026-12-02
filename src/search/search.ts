@@ -3,7 +3,7 @@
 
 export interface Searchable {
   id: string;
-  kind: 'page' | 'topic';
+  kind: 'page' | 'topic' | 'book';
   title: string;
   aliases: string[];
   text: string;

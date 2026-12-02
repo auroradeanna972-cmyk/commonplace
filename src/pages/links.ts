@@ -23,7 +23,7 @@ export function linksIn(doc: unknown): string[] {
 export interface Linkable {
   id: string;
   title: string;
-  kind: 'page' | 'topic';
+  kind: 'page' | 'topic' | 'book';
   aliases?: string[];
   day?: string | null;
 }

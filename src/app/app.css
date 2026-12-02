@@ -57,10 +57,12 @@ html, body, #app { height: 100%; }
 
 /* Bottom bar (phone) */
 .bottombar { display: none; }
+.phone-settings { display: none; } /* on the phone, Settings is on Today (the bottom bar has the Library instead) */
 
 @media (max-width: 719px) {
   .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .rail { display: none; }
+  .phone-settings { display: inline-flex; }
   .page-wrap { padding: var(--space-5) var(--space-4) var(--space-7); }
   .bottombar {
     display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center;

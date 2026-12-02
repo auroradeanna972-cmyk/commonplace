@@ -7,6 +7,7 @@ import { TodayScreen } from './screens/Today';
 import { TopicsScreen } from './screens/Topics';
 import { SearchScreen } from './screens/Search';
 import { NotebooksScreen } from '../notebooks/NotebooksScreen';
+import { LibraryScreen } from '../library/LibraryScreen';
 import { Jump, openJump } from '../topics/Jump';
 
 interface NavItem {
@@ -19,12 +20,12 @@ interface NavItem {
 const MAIN: NavItem[] = [
   { label: 'Today', icon: 'today', route: { name: 'today' }, match: ['today', 'day', 'page'] },
   { label: 'Notebooks', icon: 'notebooks', route: { name: 'notebooks' }, match: ['notebooks', 'notebook'] },
+  { label: 'Library', icon: 'library', route: { name: 'library' }, match: ['library', 'book'] },
   { label: 'Topics', icon: 'topics', route: { name: 'topics' }, match: ['topics', 'topic', 'contents'] },
   { label: 'Search', icon: 'search', route: { name: 'search', q: '' }, match: ['search'] },
 ];
 
 const LATER: NavItem[] = [
-  { label: 'Library', icon: 'library', match: [] },
   { label: 'Films and TV', icon: 'films', match: [] },
   { label: 'Boards', icon: 'boards', match: [] },
   { label: 'Collections', icon: 'collections', match: [] },
@@ -61,6 +62,9 @@ function Screen({ route }: { route: Route }) {
     case 'notebooks':
     case 'notebook':
       return <NotebooksScreen route={route} />;
+    case 'library':
+    case 'book':
+      return <LibraryScreen route={route} />;
     case 'topics':
     case 'topic':
     case 'contents':
@@ -112,7 +116,7 @@ export function App() {
         </a>
         <NavLink item={MAIN[2]} current={route} />
         <NavLink item={MAIN[3]} current={route} />
-        <NavLink item={SETTINGS} current={route} />
+        <NavLink item={MAIN[4]} current={route} />
       </nav>
     </div>
   );

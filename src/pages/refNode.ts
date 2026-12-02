@@ -5,7 +5,7 @@ import { Node, mergeAttributes, type Editor, type Range } from '@tiptap/core';
 import { PluginKey } from '@tiptap/pm/state';
 import Suggestion, { type SuggestionKeyDownProps, type SuggestionProps } from '@tiptap/suggestion';
 import { hasExactTitle, matchTitles } from './links';
-import { linkables, onTitles, titleEntry, type TitleEntry } from './titles';
+import { kindLabel, linkables, onTitles, titleEntry, type TitleEntry } from './titles';
 
 export type RefChoice = { type: 'existing'; entry: TitleEntry } | { type: 'new'; title: string; kind: 'page' | 'topic' };
 
@@ -21,6 +21,7 @@ export interface RefOptions {
 export function refHref(id: string): string {
   const e = titleEntry(id);
   if (e?.kind === 'topic') return `#/topic/${encodeURIComponent(id)}`;
+  if (e?.kind === 'book') return `#/book/${encodeURIComponent(id)}`;
   if (e?.day) return `#/day/${e.day}`;
   return `#/page/${encodeURIComponent(id)}`;
 }
@@ -175,7 +176,7 @@ function suggestionPopup() {
         kind.textContent = '';
       } else {
         name.textContent = item.entry.title;
-        kind.textContent = item.entry.kind === 'topic' ? 'Topic' : item.entry.day ? 'Day' : 'Page';
+        kind.textContent = kindLabel(item.entry);
       }
       b.append(name, kind);
       b.addEventListener('mousedown', (e) => e.preventDefault());

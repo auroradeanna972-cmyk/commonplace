@@ -26,7 +26,7 @@ function put(item: Item) {
     id: item.id,
     kind: item.kind,
     title: titleFor(item),
-    aliases: item.kind === 'topic' ? item.aliases : [],
+    aliases: item.kind === 'topic' ? item.aliases : item.kind === 'book' ? item.authors : [],
     day: item.kind === 'page' ? item.day : null,
     deleted: item.deleted,
     updated: item.updated,
@@ -48,6 +48,11 @@ export function titleEntry(id: string): TitleEntry | undefined {
 /** Pages and topics that can be linked to (day pages included, deleted ones not). */
 export function linkables(): TitleEntry[] {
   return [...entries.values()].filter((e) => !e.deleted);
+}
+
+/** What to call an entry in lists and suggestions. */
+export function kindLabel(e: { kind: Linkable['kind']; day?: string | null }): string {
+  return e.kind === 'topic' ? 'Topic' : e.kind === 'book' ? 'Book' : e.day ? 'Day' : 'Page';
 }
 
 export function onTitles(fn: () => void): () => void {

@@ -43,6 +43,9 @@ function DayScreen({ day }: { day: string }) {
           <h1>{dayTitle(day)}</h1>
         </div>
         <div class="day-nav">
+          <a class="btn icon-btn phone-settings" href="#/settings" aria-label="Settings">
+            <Icon name="settings" />
+          </a>
           <a class="btn icon-btn" href={`#/day/${shiftDay(day, -1)}`} aria-label="Previous day">
             <Icon name="back" />
           </a>

@@ -2,7 +2,7 @@
 // Every item has created / updated stamps and a deleted marker (kept so sync can
 // pass deletions on), plus `refs`: every id it points at, for "Mentioned in".
 
-export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink';
+export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book';
 
 export type Paper = 'blank' | 'lined' | 'squared' | 'dotted';
 export type PageSize = 'a4' | 'a5' | 'endless';
@@ -84,7 +84,28 @@ export interface ContentsItem extends Base {
   chapters: Chapter[];
 }
 
-export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem;
+export type ReadingState = 'wish' | 'tbr' | 'planned' | 'reading' | 'read' | 'dnf';
+
+/** A book in the Library, with your own notes on it. */
+export interface BookItem extends Base {
+  kind: 'book';
+  title: string;
+  authors: string[];
+  isbn: string; // digits (and X), '' when not known
+  pages: number | null;
+  year: number | null;
+  publisher: string;
+  state: ReadingState;
+  categories: string[]; // your own words: fantasy, witchcraft, history…
+  rating: number | null; // ½ to 5, in halves
+  started: string | null; // 'YYYY-MM-DD'
+  finished: string | null;
+  doc: unknown | null; // your notes (editor document)
+  text: string;
+  links: string[];
+}
+
+export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem;
 export type ItemOf<K extends Kind> = Extract<Item, { kind: K }>;
 
 /** Fields a caller provides when creating an item. */
@@ -102,6 +123,8 @@ export function refsOf(item: Item): string[] {
   } else if (item.kind === 'topic') {
     item.links.forEach((r) => out.add(r));
     item.parents.forEach((r) => out.add(r));
+  } else if (item.kind === 'book') {
+    item.links.forEach((r) => out.add(r));
   } else if (item.kind === 'contents') {
     item.chapters.forEach((c) => c.topics.forEach((r) => out.add(r)));
   }

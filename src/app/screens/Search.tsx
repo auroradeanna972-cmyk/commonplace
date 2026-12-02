@@ -1,8 +1,9 @@
 // Search: every title, other name and typed word, on the device, offline.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { dayTitle, shortDate } from '../../db/model';
+import { dayTitle, shortDate, type TopicItem } from '../../db/model';
 import { refHref } from '../../pages/refNode';
+import { kindLabel } from '../../pages/titles';
 import { search, type Searchable } from '../../search/search';
 import { useLive } from '../context';
 import { href } from '../router';
@@ -15,13 +16,14 @@ export function SearchScreen({ q }: { q: string }) {
   const items = useLive(async (s) => {
     const all = await s.all();
     return all
-      .filter((i) => i.kind === 'page' || i.kind === 'topic')
-      .map(
-        (i): Searchable =>
-          i.kind === 'page'
-            ? { id: i.id, kind: 'page', title: i.day ? dayTitle(i.day) : i.title.trim() || 'Untitled', aliases: [], text: i.text, updated: i.updated, day: i.day }
-            : { id: i.id, kind: 'topic', title: i.title.trim() || 'Untitled', aliases: i.aliases, text: i.text, updated: i.updated, day: null },
-      );
+      .filter((i) => i.kind === 'page' || i.kind === 'topic' || i.kind === 'book')
+      .map((i): Searchable => {
+        if (i.kind === 'page') return { id: i.id, kind: 'page', title: i.day ? dayTitle(i.day) : i.title.trim() || 'Untitled', aliases: [], text: i.text, updated: i.updated, day: i.day };
+        if (i.kind === 'book')
+          return { id: i.id, kind: 'book', title: i.title.trim() || 'Untitled', aliases: i.authors, text: [i.categories.join(' '), i.publisher, i.isbn, i.text].filter(Boolean).join(' · '), updated: i.updated, day: null };
+        const t = i as TopicItem;
+        return { id: t.id, kind: 'topic', title: t.title.trim() || 'Untitled', aliases: t.aliases, text: t.text, updated: t.updated, day: null };
+      });
   }, []);
 
   const hits = items ? search(query, items) : [];
@@ -40,7 +42,7 @@ export function SearchScreen({ q }: { q: string }) {
           ref={input}
           type="search"
           value={query}
-          placeholder="Search every page and topic"
+          placeholder="Search every page, topic and book"
           aria-label="Search"
           onInput={(e) => {
             const v = (e.target as HTMLInputElement).value;
@@ -60,7 +62,7 @@ export function SearchScreen({ q }: { q: string }) {
                 <a href={refHref(h.item.id)}>
                   <span class="hit-title">
                     {h.item.title}
-                    <span class="suggest-kind">{h.item.kind === 'topic' ? 'Topic' : h.item.day ? 'Day' : 'Page'}</span>
+                    <span class="suggest-kind">{kindLabel(h.item)}</span>
                   </span>
                   {h.snippet.length > 0 && (
                     <span class="hit-snippet">

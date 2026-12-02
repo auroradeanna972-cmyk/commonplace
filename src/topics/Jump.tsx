@@ -5,7 +5,7 @@ import { useStore } from '../app/context';
 import { CONTENTS_ID, type Chapter } from '../db/model';
 import { matchTitles } from '../pages/links';
 import { refHref } from '../pages/refNode';
-import { linkables } from '../pages/titles';
+import { kindLabel, linkables } from '../pages/titles';
 import { indexTopics, placesOf, type TopicIndex } from './places';
 
 export const OPEN_JUMP = 'commonplace:jump';
@@ -102,7 +102,7 @@ export function Jump() {
                 >
                   <span class="jump-title">
                     {r.title}
-                    <span class="suggest-kind">{r.kind === 'topic' ? 'Topic' : r.day ? 'Day' : 'Page'}</span>
+                    <span class="suggest-kind">{kindLabel(r)}</span>
                   </span>
                   {places.map((p) => (
                     <span class="caption" key={p}>
