@@ -48,6 +48,8 @@ export default defineConfig({
   base: './',
   server: { host: true, port: 5173 },
   plugins: [offline()],
+  // When this copy was built, shown in Settings so you can tell which version a device has.
+  define: { __BUILD__: JSON.stringify(new Date().toISOString()) },
   build: {
     rollupOptions: {
       input: {

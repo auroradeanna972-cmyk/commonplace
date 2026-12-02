@@ -45,6 +45,8 @@ export function PageEditor(props: Props) {
       element: host.current!,
       content: (props.doc as object | null) ?? '',
       autofocus: props.autofocus ? 'end' : false,
+      // On a notebook sheet whose text is locked for the pen, start locked too.
+      editable: (host.current!.closest('.ink-host') as HTMLElement | null)?.dataset.typing !== 'off',
       editorProps: { attributes: { class: 'prose', 'aria-label': props.label, spellcheck: 'true', lang: 'en-GB' } },
       extensions: [
         StarterKit.configure({ heading: { levels: [1, 2, 3] }, link: { openOnClick: false, autolink: true } }),

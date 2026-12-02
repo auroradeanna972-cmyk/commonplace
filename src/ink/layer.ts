@@ -81,6 +81,12 @@ export class InkLayer {
       window.removeEventListener('pagehide', flush);
       document.removeEventListener('visibilitychange', flush);
     });
+    // Start with the text locked: Edge may claim the pen before the page sees it
+    // hover, and it can only convert writing on a typing area.
+    this.setTyping(false);
+    // The editor finishes setting up a moment later; apply the lock again once it has.
+    const again = setTimeout(() => this.applyTyping(), 60);
+    this.offs.push(() => clearTimeout(again));
     void this.load();
   }
 
@@ -207,11 +213,17 @@ export class InkLayer {
    * page has no typing area: the text and title stop being editable, and a tap with a
    * finger, the mouse or the touchpad makes them editable again.
    */
-  private typing = true;
+  private typing = true; // set to false (locked) as soon as the layer starts
 
   private setTyping(on: boolean): void {
     if (this.typing === on) return;
     this.typing = on;
+    this.applyTyping();
+  }
+
+  private applyTyping(): void {
+    const on = this.typing;
+    this.host.dataset.typing = on ? 'on' : 'off'; // an editor made later (a newer copy arriving) starts the same way
     this.host.querySelectorAll('.editor').forEach((el) => editorIn(el)?.setEditable(on, false));
     this.host.querySelectorAll('input, textarea').forEach((el) => ((el as HTMLInputElement).readOnly = !on));
     if (!on && this.host.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
@@ -236,6 +248,11 @@ export class InkLayer {
 
     on('pointerover', (e) => {
       if (e.pointerType === 'pen') this.penNear();
+    });
+    // Tapping away from the page locks its text again.
+    on('focusout', (e) => {
+      const to = e.relatedTarget as Node | null;
+      if (!to || !h.contains(to)) setTimeout(() => !h.contains(document.activeElement) && this.setTyping(false), 0);
     });
 
     on('pointerdown', (e) => {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { useLive } from '../context';
+import { shortDate } from '../../db/model';
 import { storageStatus, type StorageStatus } from '../storage';
 import { BackupCard } from '../../backup/BackupCard';
 import { SyncCard } from '../../sync/SyncCard';
@@ -10,6 +11,12 @@ function size(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
   return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+}
+
+/** The build time as '2 Dec 2026, 15:40', which tells you which version this device has. */
+function version(): string {
+  const d = new Date(__BUILD__);
+  return `${shortDate(d.getTime())}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 export function SettingsScreen() {
@@ -42,6 +49,8 @@ export function SettingsScreen() {
           <dd>{status ? (status.persisted ? 'Yes' : 'Not yet') : '–'}</dd>
           <dt>Works offline</dt>
           <dd>{status ? (status.offline ? 'Yes' : 'Not here') : '–'}</dd>
+          <dt>Version</dt>
+          <dd>{version()}</dd>
         </dl>
         {status && !status.secure && (
           <p class="caption note">

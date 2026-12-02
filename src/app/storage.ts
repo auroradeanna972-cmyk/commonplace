@@ -18,6 +18,15 @@ export async function setUpStorage(): Promise<void> {
   }
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     try {
+      // A new version takes over in the background; reload once so it's used straight away
+      // (notes are saved before the page goes).
+      const hadController = !!navigator.serviceWorker.controller;
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
       await navigator.serviceWorker.register('./sw.js');
     } catch {
       /* the app still works, just not offline */
