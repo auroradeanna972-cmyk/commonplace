@@ -48,8 +48,9 @@ export const sticky = {
 
 // Pen inks
 export const inkColours = {
-  navy: '#23305E',
   black: '#191C22',
+  navy: '#23305E',
+  blue: '#2F6BD8',
   pink: '#E86A9A',
   green: '#3FB58A',
   orange: '#F29E6C',

@@ -8,6 +8,9 @@ import { useLive, useStore } from '../app/context';
 import { Icon } from '../app/icons';
 import { go, setSection } from '../app/router';
 import { addPage, Choice, deleteNotebook, NotebookForm } from './NotebooksScreen';
+import { InkHost, InkToolbar, usePenChoice } from './InkTools';
+import type { InkLayer, InkState } from '../ink/layer';
+import { inkId } from '../ink/ink';
 import { orderForMove, pageLabel, pagesIn, PAPERS, paperOf, SHEET, SIZES, sizeOf } from './notebooks';
 
 /** How much to shrink a sheet of `width` px to fit the space it's given. */
@@ -34,6 +37,9 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
   const [settings, setSettings] = useState(false);
   const [confirm, setConfirm] = useState<'page' | 'notebook' | null>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [pen, setPen] = usePenChoice();
+  const [ink, setInk] = useState<InkLayer | null>(null);
+  const [inkState, setInkState] = useState<InkState>({ canUndo: false, canRedo: false, strokes: 0 });
 
   const nb = data?.nb;
   const pages = data?.pages ?? [];
@@ -62,6 +68,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
   const removePage = async () => {
     const next = pages[index + 1] ?? pages[index - 1];
     await store.remove(page.id);
+    await store.remove(inkId(page.id));
     if (next) go({ name: 'page', id: next.id }, true);
     else go({ name: 'notebook', id: page.notebook! }, true);
   };
@@ -185,9 +192,13 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
             <Choice label="Size" options={SIZES} value={size} onChange={(v) => void store.update<'page'>(page.id, { size: v })} />
           </div>
 
+          <InkToolbar choice={pen} set={setPen} state={inkState} onUndo={() => ink?.undo()} onRedo={() => ink?.redo()} />
+
           <div class="nb-paper-area" ref={ref}>
             <div class="nb-zoom" style={{ zoom }}>
-              <PageBody key={page.id} page={page} sheet={{ paper, size }} titlePlaceholder={label} autofocus={!page.text && !page.title} />
+              <InkHost key={page.id} pageId={page.id} sheetWidth={SHEET[size].width} endless={size === 'endless'} choice={pen} onReady={setInk} onState={setInkState}>
+                <PageBody key={page.id} page={page} sheet={{ paper, size }} titlePlaceholder={label} autofocus={!page.text && !page.title} />
+              </InkHost>
             </div>
           </div>
 

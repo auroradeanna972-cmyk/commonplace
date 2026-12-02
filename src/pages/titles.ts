@@ -15,12 +15,13 @@ const listeners = new Set<() => void>();
 
 export function titleFor(item: Item): string {
   if (item.kind === 'contents') return 'Contents';
+  if (item.kind === 'ink') return 'Handwriting';
   if (item.kind === 'page' && item.day) return dayTitle(item.day);
   return item.title.trim() || 'Untitled';
 }
 
 function put(item: Item) {
-  if (item.kind === 'contents' || item.kind === 'notebook') return; // not linkable (yet)
+  if (item.kind === 'contents' || item.kind === 'notebook' || item.kind === 'ink') return; // not linkable (yet)
   entries.set(item.id, {
     id: item.id,
     kind: item.kind,

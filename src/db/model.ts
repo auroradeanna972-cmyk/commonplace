@@ -2,7 +2,7 @@
 // Every item has created / updated stamps and a deleted marker (kept so sync can
 // pass deletions on), plus `refs`: every id it points at, for "Mentioned in".
 
-export type Kind = 'page' | 'topic' | 'contents' | 'notebook';
+export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink';
 
 export type Paper = 'blank' | 'lined' | 'squared' | 'dotted';
 export type PageSize = 'a4' | 'a5' | 'endless';
@@ -43,6 +43,24 @@ export interface NotebookItem extends Base {
   size: PageSize;
 }
 
+export type InkTool = 'pen' | 'pencil' | 'highlighter';
+
+/** One stroke of handwriting, as vectors in page px (A4 is 794 wide on every device). */
+export interface InkStroke {
+  id: string;
+  tool: InkTool;
+  colour: string; // an ink colour name from the theme ('navy', 'pink', ...)
+  width: number; // base width, page px
+  pts: number[]; // x, y, pressure, x, y, pressure, ...
+}
+
+/** A page's handwriting, kept apart from its text so writing and typing on two devices don't overwrite each other. Id: 'ink:<page id>'. */
+export interface InkItem extends Base {
+  kind: 'ink';
+  page: string;
+  strokes: InkStroke[];
+}
+
 /** A topic: a page that can sit under several parents, with other names. */
 export interface TopicItem extends Base {
   kind: 'topic';
@@ -66,7 +84,7 @@ export interface ContentsItem extends Base {
   chapters: Chapter[];
 }
 
-export type Item = PageItem | TopicItem | ContentsItem | NotebookItem;
+export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem;
 export type ItemOf<K extends Kind> = Extract<Item, { kind: K }>;
 
 /** Fields a caller provides when creating an item. */

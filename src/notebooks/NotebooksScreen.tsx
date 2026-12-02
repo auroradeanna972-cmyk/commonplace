@@ -5,6 +5,7 @@ import type { CoverColour, NotebookItem, PageItem, PageSize, Paper } from '../db
 import type { Store } from '../db/store';
 import { useLive, useStore } from '../app/context';
 import { go, type Route } from '../app/router';
+import { inkId } from '../ink/ink';
 import { COVERS, orderAtEnd, pageCount, pagesIn, PAPERS, SIZES } from './notebooks';
 
 export function NotebooksScreen({ route }: { route: Extract<Route, { name: 'notebooks' | 'notebook' }> }) {
@@ -20,7 +21,10 @@ export async function addPage(store: Store, notebook: NotebookItem): Promise<Pag
 
 /** Delete a notebook and every page in it. */
 export async function deleteNotebook(store: Store, notebook: NotebookItem): Promise<void> {
-  for (const p of pagesIn(await store.all('page'), notebook.id)) await store.remove(p.id);
+  for (const p of pagesIn(await store.all('page'), notebook.id)) {
+    await store.remove(p.id);
+    await store.remove(inkId(p.id));
+  }
   await store.remove(notebook.id);
 }
 

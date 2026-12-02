@@ -120,3 +120,18 @@
   .thumb { width: 40px; font-size: 13px; }
   .strip-add { width: 64px; min-height: 0; height: 100%; }
 }
+
+/* Handwriting */
+.ink-host { position: relative; display: flex; flex-direction: column; }
+.ink-host > .sheet { flex: 1; }
+.ink-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ink-host.pen-near, .ink-host.write-on { touch-action: none; }
+.ink-host.write-on .prose { cursor: crosshair; user-select: none; }
+.ink-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.ink-colours { display: flex; gap: 6px; }
+.ink-swatch { width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; background: var(--c); cursor: pointer; }
+.ink-swatch[aria-checked='true'] { box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px var(--c); }
+.ink-swatch:disabled { opacity: 0.35; cursor: default; }
+.ink-history { display: flex; gap: var(--space-2); }
+.ink-write { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 14px; color: var(--color-ink-soft); min-height: var(--touch); cursor: pointer; }
+.ink-write input { width: 18px; height: 18px; accent-color: var(--color-accent); }
