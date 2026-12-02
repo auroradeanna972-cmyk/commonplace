@@ -1,0 +1,188 @@
+# Commonplace: a digital commonplace book (the "Second Brain" app)
+
+Plan, 27 Nov 2026. Nothing is built yet. Decisions are in section 9; anything marked **(to confirm)** still needs your go-ahead.
+
+## 1. What it is, and what Notion gets wrong for you
+
+A single personal notebook for everything: typed notes, handwriting, sketches, whiteboards, mind maps, sticky notes, scrapbooks, recipes, books and your own databases. Used on the Surface Go 3 (pen and keyboard) and on the phone (Galaxy Z Flip 7).
+
+Notion feels like "a random assortment of pages" because every page is a box in a tree, and a note can only live in one box. This app works the other way round:
+
+- **Everything is a note first, filed later (or never).** Capture goes to Today. You can drag it into a notebook, a board or a book later, or leave it where it is and let links find it.
+- **A note can appear in more than one place.** The same sticky note can sit on a whiteboard and in a notebook page. Edit it once, it changes everywhere.
+- **Every item shows where else it appears.** Every page, book, recipe and record has a "Mentioned in" panel (backlinks). This is the knowledge tree you described for books, but it works for everything.
+- **Free placement when you want it, flowing text when you don't.** Any page can be a flowing document or a free canvas where text, ink, photos and stickies go anywhere.
+
+## 2. Principles
+
+- **Organic, not rigid.** No forced hierarchy. Notebooks, tags and links are all optional and can be mixed.
+- **Pen is first class on the Surface.** Handwriting feels immediate (pressure, low lag, palm rejection, the pen's eraser end works).
+- **Capture in seconds on the phone.** Typed note, photo, or scan a book's barcode.
+- **Works offline on both devices.** Everything is stored on the device first and syncs when online.
+- **British English and metric throughout.** A4/A5 page sizes, 5 mm squares, grams, millilitres, °C (with fan), dates as 27 Nov 2026.
+- **Private.** Only you can read your data. No analytics, no AI sending your notes anywhere.
+- **One theme file.** Colours, type, spacing and radius live as named tokens, like the health app.
+
+## 3. Platform and stack
+
+**Decided 27 Nov 2026: one web app, offline-first, wrapped as an installed app on each device** (chosen for the best offline use).
+
+- **Surface Go 3:** a small Windows app (Tauri) around the web app, using Edge's engine (WebView2), so pen support is the same as Edge: pressure, tilt, the eraser end, the barrel button, and low-latency drawing (`desynchronized` canvas plus the Ink API that Windows uses to cut pen lag). Notes are kept in a real database file on the Surface, not in browser storage. Until the wrapper exists, the same app runs installed from Edge (with persistent storage requested).
+- **Phone:** an Android WebView app like Hearthbook, with the pages bundled inside, so it works with no signal (and can add a home-screen or cover-screen quick-capture widget later).
+- **Offline-first:** everything is saved on the device first; searching, writing, drawing and every section work offline. Sync sends queued changes when online. Only lookups (book covers, film posters, where to watch) need a connection; items added offline fill in later.
+- **Safety net:** an automatic weekly backup file of all notes to a folder you choose, as well as the JSON export.
+- **Why not native:** a native Android app would not run on the Surface, and a native Windows app would not run on the phone. Flutter or similar could do both, but its Windows pen support is weaker than Chromium's, and you already have a working web + Android + Supabase setup to copy.
+- **Storage:** IndexedDB on each device (photos as compressed WebP blobs, not localStorage, so there's room for scrapbooks and albums).
+- **Sync (decided):** Supabase, the same account as Hearthbook (a new table and a private storage bucket, under your existing free project). Last change wins per item, stamped by the server clock, as in Hearthbook. Free tier: 500 MB of notes and 1 GB of photos (about 5,000 photos at 1600 px).
+- **Build tools:** TypeScript with Vite, so Node.js LTS gets installed on the PC (Hearthbook is one hand-written file, which won't scale to this). The Windows wrapper (Tauri) also needs the Rust toolchain and Microsoft's C++ build tools; those are installed when the wrapper is built, not at the start. The Android wrapper uses the existing Android Studio and Gradle setup.
+- **Open-source pieces (all MIT or similar, checked before use):** perfect-freehand (smooth pressure strokes), a rich-text editor (TipTap/ProseMirror), Chart.js or similar for charts, and Open Library for book lookups (no API key).
+- **Not used:** tldraw (needs a paid or watermarked licence). The canvas is our own.
+
+## 4. Data model (every view is a view over the same data)
+
+Each record has id, created, updated, deleted (kept as a marker so sync can pass on deletions) and source.
+
+- **Notebook:** name, cover (colour or image), default paper, default page size, style (standard, scrapbook, photo album, recipe book, journal).
+- **Page:** title, notebook (optional), mode (flow or canvas), paper (blank, lined, squared, dotted), size (A4, A5 or endless), template, tags, date.
+- **Block:** the content unit. Kinds: text, heading, checklist, quote, image, ink, sticky note, mind-map node, embedded view (a database table or chart), link card (to a book, page or record). On a canvas each placement has x, y, width, rotation and layer.
+- **Placement:** a block's position on a page or board. A block can have several placements (this is how one note lives in two places).
+- **Ink stroke:** points with pressure and tilt, tool (pen, pencil, highlighter), colour, width. Stored as vectors, so they stay sharp at any zoom.
+- **Link:** from a block to a page, book, record or tag. Created automatically when you type `[[` or `@`, or drag a book onto a page.
+- **Tag.**
+- **Collection (database):** name, properties (text, number, date, select, multi-select, checkbox, rating, URL, link to another collection, file), and views.
+- **Record:** a row in a collection. Also has its own page for notes.
+- **View:** table, board, gallery, list, calendar or shelf; filters, sort, group.
+- **Chart:** built from a view: bar, line, pie or scatter; field and summary (count, sum, average).
+- **Template:** a saved page or record layout with placeholders.
+- **Attachment:** photo or file, stored on the device and in the private bucket.
+
+Books and recipes are built-in collections, so they get tables, filters, charts and backlinks for free.
+
+## 5. Navigation
+
+- **Surface (landscape):** left rail: Today, Notebooks, Library, Boards, Collections, Search, Knowledge map. Right panel (toggle): "Mentioned in", outline, page settings.
+- **Phone:** bottom bar: Today, Notebooks, Library, Search, and a central + for quick capture (note, photo, book by barcode).
+
+## 6. Sections
+
+### Today (inbox and journal)
+
+- One page per day, created when you first write in it. Quick capture lands here.
+- A gentle prompt card if you want one (like the journal you shared), but no streaks or guilt.
+- Drag anything from Today into a notebook, board or book.
+
+### Notebooks
+
+- Shown as covers on a shelf.
+- Page views: blank, lined, squared (5 mm), dotted. A4, A5 or endless. Pages can mix typed text and handwriting.
+- Pen tools: pen, pencil, highlighter, eraser (the pen's back end erases), lasso to select, move, resize or recolour strokes; shapes snap when you hold at the end of a stroke.
+- Notebook styles:
+  - **Standard:** pages in order with a page strip.
+  - **Scrapbook:** canvas pages with photos, stickers, washi-tape strips, cut-out frames, handwriting.
+  - **Photo album:** layouts of 1, 2, 4 or 6 photos with caption, date and place.
+  - **Recipe book:** each page uses the Recipe template (below).
+
+### Recipe template
+
+- Title, photo(s), source or place (a book, a website, "Nan's", a restaurant), tags.
+- Serving size and servings, with a scaler (change 4 to 6 and amounts update).
+- Ingredients in metric (g, ml, tsp, tbsp; no cups), grouped (for the sauce, for the topping).
+- Method as numbered steps, oven in °C with fan and gas mark.
+- Nutrition per serving and per 100 g, in UK label order: energy (kJ / kcal), fat, saturates, carbohydrate, sugars, fibre, protein, salt.
+- Recipes form a collection: filter by tag, ingredient or time; link a recipe to a cookbook in the Library.
+
+### Boards (whiteboards and mind maps)
+
+- Endless canvas with pen, text boxes, sticky notes (colours, sizes), shapes, arrows, images and frames.
+- Mind-map mode: tap a node and press Enter for a sibling or Tab for a child; tidy layout on demand; any node can link to a page, book or record.
+- Drag any existing note or book onto a board (it is the same note, not a copy).
+
+### Library (your first section idea)
+
+- **Shelves view:** books as spines on wooden shelves, like your images, coloured from each cover, with optional decorations (mushrooms, crystals, a fairy) between groups. A covers view and a list view as well.
+- **Reading states:** Wish list, To be read, Planned, Reading, Read, Did not finish. Shelves can be arranged by state, category, author, colour or your own order.
+- **Wish list and Read list by category:** categories are your own (fantasy, witchcraft, history…), a book can have several.
+- **Add a book:** search by title, author or ISBN, or scan the barcode with the phone camera; details and cover from Open Library; edit anything.
+- **Covers:** your own cover always wins. Add one from a photo (the phone's camera or a scan of your copy), a picture file, pasting, or dragging an image onto the book on the Surface. Without one, the cover comes from Open Library. Covers are kept on the device (compressed), synced, work offline, and set each spine's colour.
+- **Bringing your Notion books across:** the Notion import (phase 8, or earlier for the Library if you want) reads the book database's export: titles, authors, states and notes, plus covers. Covers uploaded to Notion come out as files in the export; covers that were web links come out as the link and are downloaded once and kept. To check on one real exported book page (structure only) before building it.
+- **Filter and sort:** author, title, ISBN, reading state, category, rating, date finished.
+- **Book page:** details, your rating, dates started and finished, notes, quotes (with page number), and reading sessions if you want them.
+- **The knowledge tree:** mention a book anywhere (`@The Book Thief`) or drag it onto a page or board. The book's page then lists every note, notebook page, board and topic that refers to it, and the Knowledge map shows the book with everything linked to it. Quotes can be pulled into other notes and keep their link back to the book.
+- Charts for free (books read per month, by category, pages per year).
+
+### Films and TV
+
+The problem: forgetting whether you've watched something and whether you liked it.
+
+- **"Have I seen it?" first.** One search box (also in the phone's quick search) answers straight away: "Watched 14 Mar 2025 · 4½ stars", "Want to watch", or "Not in your list", with Add right there. Made for scrolling Netflix and wondering.
+- **States:** Want to watch, Watching, Watched, Stopped watching. Rewatches are kept as extra dates.
+- **Stars:** 0.5 to 5 in half stars (tap a star, tap it again for a half), shown as "4½" wherever the title appears. (Changed 2 Dec 2026 from the four one-tap verdicts.)
+- **How you felt:** feeling chips, as many as fit: comforting, funny, moving, thought-provoking, uplifting, tense, sad, scary, nostalgic, romantic, plus your own words.
+- **Comments:** your own notes, as long as you like, with `[[links]]` and @mentions like any note.
+- **Topics:** link a film or series to any topic (Inside Out to Psychology and Emotions), so it shows on the topic's page beside its notes and books, and on the knowledge map.
+- **Recommended by:** who suggested it (your therapist, a friend, a podcast), optional, searchable.
+- **Series:** seasons as ticks (and episodes only if you want them), "up to S2 E5", and stars per season as well as overall.
+- **Each watch:** date, where (cinema, at home, a service), who with (optional).
+- **Lookup:** title search fills in the poster, year, genre, runtime, cast and where to watch in the UK, from The Movie Database (TMDB). It needs a free personal API key and shows TMDB's credit. **(to confirm)**
+- **Views:** poster wall, list, and by year watched. Filter by film or series, state, stars, feeling, topic, who recommended it, genre, year, service.
+- **Links:** like books, films and series can be mentioned anywhere and have "Mentioned in". A film adapted from a book links to the book in the Library (The Book Thief film and the novel), and to topics.
+- **Filling in the past:** import Netflix's viewing history download and a Letterboxd export (CSV), so years of watching arrive at once, ready to rate.
+- Charts for free: films and episodes per month, stars by genre.
+
+### Collections (your own databases)
+
+- Make a collection from scratch or a template (films, places, plants, crystals, study topics).
+- Table, board, gallery, list, calendar and shelf views; filters; groups.
+- Charts and graphs from any view, which can be placed on any page or board and stay live.
+
+### Topics (not folders)
+
+Your Notion commonplace book is a tree (Science › Social science › Politics & International Relations), so finding a topic means remembering the one path you filed it under. Here a topic never has only one place:
+
+- **A topic is a page that can have several parents.** Politics & International Relations can sit under Social science and under Chapter 1 at the same time. There is no single path to remember.
+- **Jump to anything by typing** (Ctrl+K on the Surface, search on the phone). Type "pol" and you get Politics & International Relations, Political Theory and Party Politics, each showing every place it sits, for example "Science › Social science" and "Chapter 1". Topics can have other names too (IR, international relations), and those match as well.
+- **Topics A to Z:** every topic in one alphabetical list, with how many notes, books and boards each has, plus recently visited topics.
+- **The contents page:** your chapters with their own names ("For Queen and Country innit", "Brain box McGhee") stay as the commonplace book's contents page. You arrange it by hand, but it is a view, not where things are stored, so moving a topic between chapters never breaks a link.
+- **Notes join topics loosely:** a note on liberalism can belong to Political ideology and to Philosophy. Its topics show at the top of the note and you can add one by typing #.
+- **Topics on the knowledge map:** topics show as labelled areas, so zoomed out you see the big areas (Politics, Classics, Religion), and zoomed in you see their pages, books and notes.
+- **Bringing Notion across:** Notion's export (Markdown and CSV) keeps your page tree. The import turns each page into a topic with its parent, so the current structure arrives intact and can then gain more parents.
+
+### Knowledge map
+
+- A graph of topics, pages, books, records and tags with their links, focused on one item and spreading out (like Obsidian's), filterable by type and tag. Topics are drawn as labelled areas holding their pages.
+
+### Search
+
+- Everything typed, every title, tag, book field and record field. Handwriting is searched by page title and tags only at first; handwriting-to-text on the device is a later research item (Windows has a recogniser, but browsers don't expose it yet).
+
+## 7. Design
+
+Decided 27 Nov 2026: **bright, modern, sleek.** The app itself stays quiet and light; the personality comes from your writing, photos, stickers and book covers.
+
+- Light neutral background, white surfaces, thin borders, very little shadow.
+- One clean sans-serif for the interface; paper pages stay white or soft cream for writing on.
+- One accent colour for selection and buttons; notebook covers, sticky notes and book spines bring the colour.
+- One corner radius, one spacing grid, all values as named tokens in one theme file.
+- A first clickable example is being made to try the feel before the style guide.
+
+## 8. Build phases (one thin slice at a time, committed after each)
+
+0. **Style guide and pen test:** a test page on the Surface measuring pen lag, pressure and palm rejection, plus the style-guide screen. Wait for your approval.
+1. **Foundations:** app shell, local database, Today, typed pages with `[[links]]` and "Mentioned in", Topics (several parents, jump search, A to Z, contents page), tags, search, JSON export and weekly backup, Supabase sync.
+2. **Notebooks and pen** (first section, your choice 27 Nov 2026): notebooks, paper types and sizes, pen tools, mixed typed and handwritten pages.
+3. **Library:** shelves, states, categories, Open Library lookup, barcode scan, book pages, quotes, book backlinks.
+4. **Films and TV:** "Have I seen it?", states, stars, feelings, comments, topics, recommended by, seasons, watch history, TMDB lookup, Netflix and Letterboxd import.
+5. **Boards:** canvas, sticky notes, mind maps, the same note in several places.
+6. **Collections and charts.**
+7. **Templates:** recipe, scrapbook, photo album, your own templates.
+8. **Knowledge map**, Notion import, phone quick-capture widget, the Android and Windows wrappers, polish.
+
+## 9. Decisions (27 Nov 2026)
+
+1. Platform: one offline-first web app, wrapped as an app on the Surface (Tauri) and the phone (Android WebView). Node.js gets installed on the PC.
+2. Sync: Hearthbook's Supabase project (new private table and photo bucket).
+3. Design: bright, modern, sleek; the Library keeps the plain shelf look in warm cream.
+4. Build order: Notebooks and pen first after the foundations, then Library, then Films and TV.
+5. Name: **Commonplace**.
+
+Still to decide later: the TMDB key for Films and TV (when that phase starts).
