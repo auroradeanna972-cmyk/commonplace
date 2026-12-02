@@ -33,6 +33,16 @@ interface InkPresenter {
 
 const ERASER_RADIUS = 10;
 
+/**
+ * crypto.randomUUID only exists on https and localhost pages, and the pen test is
+ * opened over plain http on the home network, so fall back to getRandomValues.
+ */
+function newId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
 export class InkSurface {
   readonly base: HTMLCanvasElement;
   readonly live: HTMLCanvasElement;
@@ -217,7 +227,7 @@ export class InkSurface {
       } else {
         const tool: InkTool = this.tool === 'highlighter' ? 'highlighter' : 'pen';
         this.current = {
-          id: crypto.randomUUID(),
+          id: newId(),
           tool,
           colour: this.colour,
           width: tool === 'highlighter' ? Math.max(14, this.width * 5) : this.width,
