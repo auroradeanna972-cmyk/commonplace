@@ -1,0 +1,66 @@
+// Settings: storage on this device, and tools.
+
+import { useEffect, useState } from 'preact/hooks';
+import { useLive } from '../context';
+import { storageStatus, type StorageStatus } from '../storage';
+
+function size(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+  return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+}
+
+export function SettingsScreen() {
+  const counts = useLive(async (s) => {
+    const all = await s.all();
+    const box = await s.outbox();
+    return { pages: all.filter((i) => i.kind === 'page').length, topics: all.filter((i) => i.kind === 'topic').length, queued: box.length };
+  }, []);
+  const [status, setStatus] = useState<StorageStatus>();
+  useEffect(() => void storageStatus().then(setStatus), []);
+
+  return (
+    <div class="page-wrap">
+      <header class="screen-head">
+        <h1>Settings</h1>
+      </header>
+
+      <section class="card">
+        <h2>On this device</h2>
+        <dl class="facts">
+          <dt>Pages</dt>
+          <dd>{counts?.pages ?? '–'}</dd>
+          <dt>Topics</dt>
+          <dd>{counts?.topics ?? '–'}</dd>
+          <dt>Changes waiting to sync</dt>
+          <dd>{counts?.queued ?? '–'}</dd>
+          <dt>Space used</dt>
+          <dd>{status?.used != null ? size(status.used) : '–'}</dd>
+          <dt>Kept safe from clean-up</dt>
+          <dd>{status ? (status.persisted ? 'Yes' : 'Not yet') : '–'}</dd>
+          <dt>Works offline</dt>
+          <dd>{status ? (status.offline ? 'Yes' : 'Not here') : '–'}</dd>
+        </dl>
+        {status && !status.secure && (
+          <p class="caption note">
+            This address isn't secure (plain http), so the browser won't keep the app offline or protect its storage. That comes with the app's https home.
+          </p>
+        )}
+      </section>
+
+      <section class="card">
+        <h2>Tools</h2>
+        <ul class="link-list">
+          <li>
+            <a href="./pen-test.html">Pen test</a>
+            <span class="caption">Check how the pen feels on this device</span>
+          </li>
+          <li>
+            <a href="./styleguide.html">Style guide</a>
+            <span class="caption">Colours, type and the pieces the app is built from</span>
+          </li>
+        </ul>
+      </section>
+    </div>
+  );
+}

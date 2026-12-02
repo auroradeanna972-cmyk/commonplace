@@ -186,4 +186,11 @@ Decided 27 Nov 2026: **bright, modern, sleek.** The app itself stays quiet and l
 4. Build order: Notebooks and pen first after the foundations, then Library, then Films and TV.
 5. Name: **Commonplace**.
 
+Decided 2 Dec 2026 (phase 1 plan):
+
+6. Home: the app is hosted on GitHub Pages (https), so the Surface and phone can install it from the browser and use it offline before the wrappers exist. The code is public; notes never leave the devices and the private Supabase table. Ask before each first push.
+7. Topics and tags are one thing: `#` adds a topic, and a topic with no parents works as a tag.
+8. Phase 1 slices: 1a shell and local store, 1b pages, Today and `[[links]]`, 1c topics, 1d search, export and weekly backup, 1e sync.
+9. Interface code: Preact (small, MIT) with TSX; the editor is TipTap (MIT). The offline service worker is our own (a short build step lists the files to keep).
+
 Still to decide later: the TMDB key for Films and TV (when that phase starts).

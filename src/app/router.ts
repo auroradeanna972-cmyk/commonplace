@@ -1,0 +1,68 @@
+// Routes live in the address's #, so they work from any folder and offline.
+
+import { useEffect, useState } from 'preact/hooks';
+
+export type Route =
+  | { name: 'today' }
+  | { name: 'day'; day: string }
+  | { name: 'page'; id: string }
+  | { name: 'topics' }
+  | { name: 'topic'; id: string }
+  | { name: 'contents' }
+  | { name: 'search'; q: string }
+  | { name: 'settings' };
+
+export function parseRoute(hash: string): Route {
+  const [path, query = ''] = hash.replace(/^#\/?/, '').split('?');
+  const [head, arg] = path.split('/').map(decodeURIComponent);
+  switch (head) {
+    case 'day':
+      return /^\d{4}-\d{2}-\d{2}$/.test(arg ?? '') ? { name: 'day', day: arg } : { name: 'today' };
+    case 'page':
+      return arg ? { name: 'page', id: arg } : { name: 'today' };
+    case 'topics':
+      return { name: 'topics' };
+    case 'topic':
+      return arg ? { name: 'topic', id: arg } : { name: 'topics' };
+    case 'contents':
+      return { name: 'contents' };
+    case 'search':
+      return { name: 'search', q: new URLSearchParams(query).get('q') ?? '' };
+    case 'settings':
+      return { name: 'settings' };
+    default:
+      return { name: 'today' };
+  }
+}
+
+export function href(route: Route): string {
+  switch (route.name) {
+    case 'day':
+      return `#/day/${route.day}`;
+    case 'page':
+      return `#/page/${encodeURIComponent(route.id)}`;
+    case 'topic':
+      return `#/topic/${encodeURIComponent(route.id)}`;
+    case 'search':
+      return route.q ? `#/search?q=${encodeURIComponent(route.q)}` : '#/search';
+    default:
+      return `#/${route.name}`;
+  }
+}
+
+export function go(route: Route, replace = false): void {
+  const h = href(route);
+  if (replace) history.replaceState(null, '', h);
+  else location.hash = h;
+  if (replace) window.dispatchEvent(new HashChangeEvent('hashchange'));
+}
+
+export function useRoute(): Route {
+  const [route, setRoute] = useState(() => parseRoute(location.hash));
+  useEffect(() => {
+    const on = () => setRoute(parseRoute(location.hash));
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return route;
+}

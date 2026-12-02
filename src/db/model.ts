@@ -1,0 +1,96 @@
+// What the app stores. Every section is a view over these items.
+// Every item has created / updated stamps and a deleted marker (kept so sync can
+// pass deletions on), plus `refs`: every id it points at, for "Mentioned in".
+
+export type Kind = 'page' | 'topic' | 'contents';
+
+export interface Base {
+  id: string;
+  kind: Kind;
+  created: number; // ms since 1970, UTC
+  updated: number;
+  deleted: boolean;
+  source: string; // 'app', 'import:notion', ...
+  refs: string[]; // derived on save: links + topics + parents
+}
+
+/** A typed page. Today's page is a page with a `day`. */
+export interface PageItem extends Base {
+  kind: 'page';
+  title: string;
+  day: string | null; // 'YYYY-MM-DD' for a day page
+  doc: unknown | null; // editor document (JSON)
+  text: string; // plain text, for search
+  topics: string[]; // topic ids
+  links: string[]; // ids linked from the text
+}
+
+/** A topic: a page that can sit under several parents, with other names. */
+export interface TopicItem extends Base {
+  kind: 'topic';
+  title: string;
+  aliases: string[];
+  parents: string[]; // topic ids
+  doc: unknown | null;
+  text: string;
+  links: string[];
+}
+
+export interface Chapter {
+  id: string;
+  name: string;
+  topics: string[]; // topic ids in your order
+}
+
+/** The contents page: your chapters, arranged by hand. One item, id 'contents'. */
+export interface ContentsItem extends Base {
+  kind: 'contents';
+  chapters: Chapter[];
+}
+
+export type Item = PageItem | TopicItem | ContentsItem;
+export type ItemOf<K extends Kind> = Extract<Item, { kind: K }>;
+
+/** Fields a caller provides when creating an item. */
+export type Draft<K extends Kind> = Omit<ItemOf<K>, keyof Base> & Partial<Pick<Base, 'id' | 'source'>>;
+
+export const CONTENTS_ID = 'contents';
+
+/** Every id an item points at, without repeats or itself. */
+export function refsOf(item: Item): string[] {
+  const out = new Set<string>();
+  if (item.kind === 'page') {
+    item.links.forEach((r) => out.add(r));
+    item.topics.forEach((r) => out.add(r));
+  } else if (item.kind === 'topic') {
+    item.links.forEach((r) => out.add(r));
+    item.parents.forEach((r) => out.add(r));
+  } else {
+    item.chapters.forEach((c) => c.topics.forEach((r) => out.add(r)));
+  }
+  out.delete(item.id);
+  return [...out];
+}
+
+/** Local date as 'YYYY-MM-DD' (the phone's or Surface's own time zone). */
+export function dayKey(d: Date = new Date()): string {
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** '2026-12-02' → 'Wednesday 2 Dec 2026'. */
+export function dayTitle(day: string): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return `${WEEKDAYS[date.getDay()]} ${d} ${MONTHS[m - 1]} ${y}`;
+}
+
+/** A timestamp as '2 Dec 2026'. */
+export function shortDate(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}

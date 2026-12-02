@@ -1,0 +1,40 @@
+// Keeping the app and its notes on the device: the offline worker and persistent storage.
+// Both need a secure page (https or localhost); over plain http they're skipped.
+
+export interface StorageStatus {
+  secure: boolean;
+  persisted: boolean;
+  offline: boolean;
+  used: number | null;
+}
+
+export async function setUpStorage(): Promise<void> {
+  if (!window.isSecureContext) return;
+  // Ask the browser not to clear notes when space is short.
+  try {
+    if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist();
+  } catch {
+    /* not offered here */
+  }
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    try {
+      await navigator.serviceWorker.register('./sw.js');
+    } catch {
+      /* the app still works, just not offline */
+    }
+  }
+}
+
+export async function storageStatus(): Promise<StorageStatus> {
+  const secure = window.isSecureContext;
+  let persisted = false;
+  let used: number | null = null;
+  try {
+    persisted = secure && !!(await navigator.storage?.persisted?.());
+    used = (await navigator.storage?.estimate?.())?.usage ?? null;
+  } catch {
+    /* unknown */
+  }
+  const offline = secure && 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
+  return { secure, persisted, offline, used };
+}

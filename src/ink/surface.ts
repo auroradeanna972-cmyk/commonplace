@@ -3,6 +3,7 @@
 // measurements for the pen test.
 
 import { ignoreTouch, isBarrelButton, isEraserEnd, type PalmState } from './palm';
+import { newId } from '../lib/id';
 import { Rate, Samples } from './stats';
 import { drawSegments, drawStroke, strokeHit, widthAt, type InkPoint, type InkTool, type Stroke } from './stroke';
 
@@ -32,16 +33,6 @@ interface InkPresenter {
 }
 
 const ERASER_RADIUS = 10;
-
-/**
- * crypto.randomUUID only exists on https and localhost pages, and the pen test is
- * opened over plain http on the home network, so fall back to getRandomValues.
- */
-function newId(): string {
-  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-  const b = crypto.getRandomValues(new Uint8Array(16));
-  return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
-}
 
 export class InkSurface {
   readonly base: HTMLCanvasElement;
