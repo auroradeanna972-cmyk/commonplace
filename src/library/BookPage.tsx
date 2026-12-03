@@ -13,6 +13,7 @@ import { BookCover, Results, useLookup } from './Lookup';
 import { coverId, pictureIn, saveCover } from './covers';
 import { fillFrom } from './fill';
 import { QuotesCard } from './QuotesCard';
+import { NotionNotes } from './NotionNotes';
 import { StarPicker } from './Stars';
 
 export function BookPage({ id }: { id: string }) {
@@ -52,6 +53,7 @@ function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | n
   const [year, setYear] = useState(book.year ? String(book.year) : '');
   const [publisher, setPublisher] = useState(book.publisher);
   const [series, setSeries] = useState(book.series ?? '');
+  const [notes, setNotes] = useState<{ key: number; doc: unknown } | null>(null); // after notes come in from Notion
   const [category, setCategory] = useState('');
   const [confirming, setConfirming] = useState(false);
   const pending = useRef<Partial<BookItem>>({});
@@ -268,7 +270,8 @@ function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | n
       <article class="sheet">
         <h2 class="sheet-heading">Your notes</h2>
         <PageEditor
-          doc={book.doc}
+          key={notes?.key ?? 0}
+          doc={notes ? notes.doc : book.doc}
           label="Your notes on this book"
           placeholder="What you thought, what stayed with you. Type [[ to link a page, # for a topic, @ for a book or a quote."
           onChange={(c: EditorChange) => queue({ doc: c.doc, text: c.text, links: c.links })}
@@ -280,6 +283,8 @@ function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | n
           }}
         />
       </article>
+
+      <NotionNotes book={book} before={flush} onDone={(doc) => setNotes({ key: (notes?.key ?? 0) + 1, doc })} />
 
       <QuotesCard bookId={book.id} />
 

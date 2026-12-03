@@ -208,3 +208,8 @@
 .part-c { background: var(--color-border-strong); }
 .split-key { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-1); font-size: 14px; }
 .split-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: var(--space-2); vertical-align: -1px; }
+
+/* Bringing a book's notes from Notion */
+.link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--color-accent); text-decoration: underline; cursor: pointer; min-height: 0; }
+.notion-notes-open { margin: var(--space-3) 0; }
+.notion-notes-list { margin: 0 0 var(--space-3); padding-left: 1.6em; }
