@@ -2,12 +2,15 @@
 // author and rating, and a quick way to add one.
 
 import { useState } from 'preact/hooks';
-import { dayKey, type BookItem, type ReadingState } from '../db/model';
+import { dayKey, type BookItem, type CoverItem, type ReadingState } from '../db/model';
 import { useLive, useStore } from '../app/context';
 import { go, type Route } from '../app/router';
 import { BookPage } from './BookPage';
 import { changeState, authorsIn, categoriesIn, filterBooks, newBook, NO_FILTER, parseAuthors, plainCover, sortBooks, SORTS, stateLabel, STATES, type BookFilter, type BookSort } from './library';
 import { Stars } from './Stars';
+import { BookCover, Results, useLookup } from './Lookup';
+import { coverFrom, fieldsFrom } from './fill';
+import type { Found } from './openlibrary';
 
 const PREFS_KEY = 'commonplace.library';
 
@@ -34,6 +37,7 @@ export function LibraryScreen({ route }: { route: Extract<Route, { name: 'librar
 
 function Library() {
   const books = useLive((s) => s.all('book'), []);
+  const covers = useLive(async (s) => new Map((await s.all('cover')).map((c) => [c.book, c] as [string, CoverItem])), []);
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   const [adding, setAdding] = useState(false);
   const setPrefs = (p: Partial<Prefs>) =>
@@ -67,7 +71,7 @@ function Library() {
       {!books.length ? (
         !adding && <div class="card empty">
           <h2>No books yet</h2>
-          <p>Add the books you're reading, want to read or have read, with your own categories, stars and notes. Looking books up and scanning barcodes come next.</p>
+          <p>Add the books you're reading, want to read or have read, with your own categories, stars and notes. Search for a book to add it with its cover, or type it in yourself. Scanning barcodes comes next.</p>
         </div>
       ) : (
         <>
@@ -156,7 +160,7 @@ function Library() {
               {shown.map((b) => (
                 <li key={b.id}>
                   <a class="book-tile" href={`#/book/${encodeURIComponent(b.id)}`}>
-                    <PlainCover book={b} />
+                    <BookCover book={b} cover={covers?.get(b.id)} />
                     <span class="book-tile-title">{b.title.trim() || 'Untitled'}</span>
                     <span class="caption">{b.authors.join(', ') || 'Author not set'}</span>
                     <Stars rating={b.rating} size={14} />
@@ -169,7 +173,7 @@ function Library() {
               {shown.map((b) => (
                 <li key={b.id}>
                   <a href={`#/book/${encodeURIComponent(b.id)}`}>
-                    <PlainCover book={b} small />
+                    <BookCover book={b} cover={covers?.get(b.id)} small />
                     <span class="book-line">
                       <span class="book-line-title">{b.title.trim() || 'Untitled'}</span>
                       <span class="caption">{[b.authors.join(', '), b.year].filter(Boolean).join(' · ') || 'Author not set'}</span>
@@ -189,7 +193,7 @@ function Library() {
   );
 }
 
-/** A book's cover until a real one is added (3b): its colour, title and author. */
+/** A book's cover when it has no picture: its colour, title and author. */
 export function PlainCover({ book, small = false }: { book: BookItem; small?: boolean }) {
   return (
     <span class={`plain-cover${small ? ' small' : ''}`} style={{ '--c': `var(--cover-${plainCover(book.id)})` }} aria-hidden="true">
@@ -205,16 +209,76 @@ export function PlainCover({ book, small = false }: { book: BookItem; small?: bo
 
 function AddBook({ onDone }: { onDone: () => void }) {
   const store = useStore();
+  const [query, setQuery] = useState('');
+  const [typing, setTyping] = useState(false);
   const [title, setTitle] = useState('');
   const [authors, setAuthors] = useState('');
   const [state, setState] = useState<ReadingState>('tbr');
+  const [busy, setBusy] = useState<string | null>(null);
+  const search = useLookup(typing ? '' : query);
+
+  const dates = () => changeState({ started: null, finished: null }, state === 'reading' ? 'reading' : 'tbr', dayKey());
+
+  const pick = async (f: Found) => {
+    setBusy(f.key);
+    const blank = newBook('', []);
+    const b = await store.create('book', { ...blank, ...fieldsFrom(blank, f), ...dates(), state, lookup: null });
+    void coverFrom(store, b.id, f).catch(() => false); // the cover follows a moment later
+    onDone();
+    go({ name: 'book', id: b.id });
+  };
+
+  const where = (
+    <label class="choice">
+      <span class="label">Where it goes</span>
+      <select class="field" value={state} onChange={(e) => setState((e.target as HTMLSelectElement).value as ReadingState)}>
+        {STATES.map((s) => (
+          <option key={s.key} value={s.key}>
+            {s.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
+  if (!typing) {
+    return (
+      <form class="card nb-form" onSubmit={(e) => e.preventDefault()}>
+        <h2>Add a book</h2>
+        <label class="choice">
+          <span class="label">Find it</span>
+          <input class="field" type="search" value={query} autofocus placeholder="Title, author or ISBN" enterKeyHint="search" onInput={(e) => setQuery((e.target as HTMLInputElement).value)} />
+        </label>
+        {where}
+        <Results state={search} onPick={(f) => void pick(f)} busy={busy} />
+        <div class="button-row">
+          <button
+            class="btn"
+            type="button"
+            onClick={() => {
+              const q = query.trim();
+              if (q && !/^[\d\s-]+[xX]?$/.test(q)) setTitle(q); // carry the words over, not an ISBN
+              setTyping(true);
+            }}
+          >
+            Type it in myself
+          </button>
+          <button class="btn" type="button" onClick={onDone}>
+            Cancel
+          </button>
+        </div>
+      </form>
+    );
+  }
+
   return (
     <form
       class="card nb-form"
       onSubmit={async (e) => {
         e.preventDefault();
         if (!title.trim()) return;
-        const b = await store.create('book', { ...newBook(title, parseAuthors(authors)), ...changeState({ started: null, finished: null }, state === 'reading' ? 'reading' : 'tbr', dayKey()), state });
+        const offline = !navigator.onLine || search.status === 'offline';
+        const b = await store.create('book', { ...newBook(title, parseAuthors(authors)), ...dates(), state, lookup: offline ? 'pending' : null });
         onDone();
         go({ name: 'book', id: b.id });
       }}
@@ -228,20 +292,17 @@ function AddBook({ onDone }: { onDone: () => void }) {
         <span class="label">Author</span>
         <input class="field" value={authors} placeholder="Alan Garner (commas for more than one)" onInput={(e) => setAuthors((e.target as HTMLInputElement).value)} />
       </label>
-      <label class="choice">
-        <span class="label">Where it goes</span>
-        <select class="field" value={state} onChange={(e) => setState((e.target as HTMLSelectElement).value as ReadingState)}>
-          {STATES.map((s) => (
-            <option key={s.key} value={s.key}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p class="caption">Everything else (categories, stars, dates, notes) goes on the book's page.</p>
+      {where}
+      <p class="caption">
+        Everything else (categories, stars, dates, notes) goes on the book's page.
+        {!navigator.onLine && ' You’re offline, so its details and cover are looked up when you’re back online.'}
+      </p>
       <div class="button-row">
         <button class="btn btn-primary" type="submit">
           Add book
+        </button>
+        <button class="btn" type="button" onClick={() => setTyping(false)}>
+          Search instead
         </button>
         <button class="btn" type="button" onClick={onDone}>
           Cancel

@@ -2,7 +2,7 @@
 // Every item has created / updated stamps and a deleted marker (kept so sync can
 // pass deletions on), plus `refs`: every id it points at, for "Mentioned in".
 
-export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book';
+export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover';
 
 export type Paper = 'blank' | 'lined' | 'squared' | 'dotted';
 export type PageSize = 'a4' | 'a5' | 'endless';
@@ -103,9 +103,19 @@ export interface BookItem extends Base {
   doc: unknown | null; // your notes (editor document)
   text: string;
   links: string[];
+  lookup?: 'pending' | null; // added offline: details to fill in from Open Library when back online
 }
 
-export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem;
+/** A book's cover, kept apart from the book so editing the book never resends the picture. Id: 'cover:<book id>'. */
+export interface CoverItem extends Base {
+  kind: 'cover';
+  book: string;
+  data: string; // a small WebP (or JPEG) picture as a data: address, about 400 px tall
+  colour: string; // the spine colour, '#rrggbb'
+  from: 'openlibrary' | 'own';
+}
+
+export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem;
 export type ItemOf<K extends Kind> = Extract<Item, { kind: K }>;
 
 /** Fields a caller provides when creating an item. */

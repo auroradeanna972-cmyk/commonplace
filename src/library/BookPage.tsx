@@ -4,16 +4,18 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useLive, useStore } from '../app/context';
 import { go, setSection } from '../app/router';
-import { dayKey, type BookItem, type ReadingState } from '../db/model';
+import { dayKey, type BookItem, type CoverItem, type ReadingState } from '../db/model';
 import { PageEditor, type EditorChange } from '../pages/Editor';
 import { MentionedIn, openRef } from '../pages/PageBody';
 import { createTopic } from '../topics/TopicPicker';
 import { categoriesIn, changeState, cleanCategory, cleanIsbn, cleanRating, isbnOk, parseAuthors, STATES } from './library';
-import { PlainCover } from './LibraryScreen';
+import { BookCover, Results, useLookup } from './Lookup';
+import { coverId, pictureIn, saveCover } from './covers';
+import { fillFrom } from './fill';
 import { StarPicker } from './Stars';
 
 export function BookPage({ id }: { id: string }) {
-  const data = useLive(async (s) => ({ book: await s.get<'book'>(id), all: await s.all('book') }), [id]);
+  const data = useLive(async (s) => ({ book: await s.get<'book'>(id), all: await s.all('book'), cover: await s.get<'cover'>(coverId(id)) }), [id]);
   useEffect(() => {
     setSection('library');
     return () => setSection(null);
@@ -32,7 +34,7 @@ export function BookPage({ id }: { id: string }) {
       </div>
     );
   }
-  return <BookView key={id} book={book} known={categoriesIn(data.all).map((c) => c.name)} />;
+  return <BookView key={id} book={book} cover={data.cover ?? null} known={categoriesIn(data.all).map((c) => c.name)} />;
 }
 
 const num = (s: string): number | null => {
@@ -40,7 +42,7 @@ const num = (s: string): number | null => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
-function BookView({ book, known }: { book: BookItem; known: string[] }) {
+function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | null; known: string[] }) {
   const store = useStore();
   const [title, setTitle] = useState(book.title);
   const [authors, setAuthors] = useState(book.authors.join(', '));
@@ -90,7 +92,7 @@ function BookView({ book, known }: { book: BookItem; known: string[] }) {
       </p>
 
       <header class="book-head">
-        <PlainCover book={{ ...book, title }} />
+        <CoverBox book={{ ...book, title }} cover={cover} />
         <div class="book-head-text">
           <input
             class="title-input"
@@ -127,6 +129,19 @@ function BookView({ book, known }: { book: BookItem; known: string[] }) {
           <StarPicker rating={book.rating} onChange={(r) => save({ rating: cleanRating(r) })} />
         </div>
       </header>
+
+      <LookupBox
+        book={book}
+        before={flush}
+        onFilled={(b) => {
+          setTitle(b.title);
+          setAuthors(b.authors.join(', '));
+          setIsbn(b.isbn);
+          setPages(b.pages ? String(b.pages) : '');
+          setYear(b.year ? String(b.year) : '');
+          setPublisher(b.publisher);
+        }}
+      />
 
       <section class="card topic-facts book-facts">
         <div class="fact-row">
@@ -260,6 +275,7 @@ function BookView({ book, known }: { book: BookItem; known: string[] }) {
               class="btn btn-primary"
               onClick={async () => {
                 await store.remove(book.id);
+                await store.remove(coverId(book.id));
                 go({ name: 'library' });
               }}
             >
@@ -289,5 +305,150 @@ function DateField({ value, label, onChange }: { value: string | null; label: st
         </button>
       )}
     </div>
+  );
+}
+
+/** The cover, with your own picture from a file, the camera, a paste or a drop. */
+function CoverBox({ book, cover }: { book: BookItem; cover: CoverItem | null }) {
+  const store = useStore();
+  const [note, setNote] = useState('');
+  const [over, setOver] = useState(false);
+  const has = !!cover && !cover.deleted && !!cover.data;
+
+  const use = async (file: File | Blob | null) => {
+    if (!file) return;
+    setNote('Adding the cover…');
+    try {
+      await saveCover(store, book.id, file, 'own');
+      setNote('');
+    } catch {
+      setNote("That picture couldn't be opened. Try a JPEG or PNG.");
+    }
+  };
+
+  // Pasting a picture anywhere on the page (but not into a text box) sets the cover.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const el = document.activeElement as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      const pic = pictureIn(e.clipboardData);
+      if (!pic) return;
+      e.preventDefault();
+      void use(pic);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [book.id]);
+
+  return (
+    <div class="cover-box">
+      <div
+        class={`cover-drop${over ? ' over' : ''}`}
+        onDragOver={(e) => {
+          if (!e.dataTransfer?.types.includes('Files')) return;
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setOver(false);
+          void use(pictureIn(e.dataTransfer));
+        }}
+      >
+        <BookCover book={book} cover={cover} />
+      </div>
+      <label class="btn btn-small cover-button">
+        {has ? 'Change cover' : 'Add a cover'}
+        <input
+          type="file"
+          accept="image/*"
+          class="sr-only"
+          onChange={(e) => {
+            const input = e.target as HTMLInputElement;
+            void use(input.files?.[0] ?? null);
+            input.value = '';
+          }}
+        />
+      </label>
+      {has && (
+        <button type="button" class="btn btn-small cover-button" onClick={() => void store.remove(coverId(book.id))}>
+          Remove cover
+        </button>
+      )}
+      <p class="caption cover-note" role="status">
+        {note || (has && cover!.from === 'openlibrary' ? 'Cover from Open Library' : '')}
+      </p>
+    </div>
+  );
+}
+
+/** Looking the book up to fill in what's missing. Nothing you've typed is replaced. */
+function LookupBox({ book, before, onFilled }: { book: BookItem; before: () => Promise<void>; onFilled: (b: BookItem) => void }) {
+  const store = useStore();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [done, setDone] = useState('');
+  const search = useLookup(open ? query : '');
+
+  if (!open) {
+    return (
+      <div class="lookup-row">
+        <button
+          type="button"
+          class="btn btn-small"
+          onClick={() => {
+            setQuery(book.isbn.trim() || [book.title.trim(), book.authors[0] ?? ''].join(' ').trim());
+            setDone('');
+            setOpen(true);
+          }}
+        >
+          Look up details
+        </button>
+        {book.lookup === 'pending' && <span class="caption">Waiting to look this up when you're back online.</span>}
+        {done && (
+          <span class="caption" role="status">
+            {done}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <section class="card nb-form lookup-box">
+      <h2>Look up details</h2>
+      <label class="choice">
+        <span class="label">Search Open Library</span>
+        <input class="field" type="search" value={query} autofocus placeholder="Title, author or ISBN" onInput={(e) => setQuery((e.target as HTMLInputElement).value)} />
+      </label>
+      <p class="caption">Picking a result fills in only what's empty (ISBN, pages, year, publisher) and adds its cover unless you've added your own.</p>
+      <Results
+        state={search}
+        busy={busy}
+        onPick={async (f) => {
+          setBusy(f.key);
+          await before();
+          const now = await store.get<'book'>(book.id);
+          if (now) {
+            const was = { ...now };
+            await fillFrom(store, now, f);
+            const after = (await store.get<'book'>(book.id))!;
+            const added = (['isbn', 'pages', 'year', 'publisher', 'title', 'authors'] as const).filter((k) => JSON.stringify(was[k]) !== JSON.stringify(after[k]));
+            const hasCover = await store.get<'cover'>(coverId(book.id));
+            onFilled(after);
+            setDone(added.length ? `Filled in ${added.join(', ')}.` : hasCover && !hasCover.deleted ? 'Nothing was missing.' : 'Nothing was missing, and no cover was found.');
+          }
+          setBusy(null);
+          setOpen(false);
+        }}
+      />
+      <div class="button-row">
+        <button class="btn" type="button" onClick={() => setOpen(false)}>
+          Close
+        </button>
+      </div>
+    </section>
   );
 }
