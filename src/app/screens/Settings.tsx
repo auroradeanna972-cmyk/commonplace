@@ -67,6 +67,10 @@ export function SettingsScreen() {
         <h2>Tools</h2>
         <ul class="link-list">
           <li>
+            <a href="#/import">Bring books from Notion</a>
+            <span class="caption">Add the books from a Notion database export (its CSV files)</span>
+          </li>
+          <li>
             <a href="./pen-test.html">Pen test</a>
             <span class="caption">Check how the pen feels on this device</span>
           </li>

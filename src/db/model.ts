@@ -105,6 +105,7 @@ export interface BookItem extends Base {
   links: string[];
   lookup?: 'pending' | null; // added offline: details to fill in from Open Library when back online
   order?: number | null; // your own order on the shelves
+  series?: string; // the series it belongs to, in your words ('' or missing when none)
 }
 
 /** A book's cover, kept apart from the book so editing the book never resends the picture. Id: 'cover:<book id>'. */

@@ -173,3 +173,13 @@
 .quote-note { margin: 0; color: var(--color-ink-soft); }
 .quote-actions { margin: 0; gap: var(--space-2); }
 .quote-form .quote-text { min-height: 96px; }
+
+/* Bringing books from Notion */
+.steps { margin: 0 0 var(--space-3); padding-left: 1.4em; }
+.steps li { margin-bottom: var(--space-1); }
+.import-groups, .import-preview { list-style: none; margin: 0 0 var(--space-3); padding: 0; }
+.import-groups li { display: grid; gap: var(--space-2); padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); }
+.import-preview li { padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); }
+.import-preview li.skipped { opacity: 0.6; }
+.import-title { overflow-wrap: anywhere; }
+.library-foot { margin-top: var(--space-5); text-align: center; }

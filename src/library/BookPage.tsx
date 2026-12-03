@@ -51,6 +51,7 @@ function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | n
   const [pages, setPages] = useState(book.pages ? String(book.pages) : '');
   const [year, setYear] = useState(book.year ? String(book.year) : '');
   const [publisher, setPublisher] = useState(book.publisher);
+  const [series, setSeries] = useState(book.series ?? '');
   const [category, setCategory] = useState('');
   const [confirming, setConfirming] = useState(false);
   const pending = useRef<Partial<BookItem>>({});
@@ -247,6 +248,20 @@ function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | n
               }}
             />
           </div>
+        </div>
+        <div class="fact-row">
+          <span class="label">Series</span>
+          <input
+            class="field"
+            value={series}
+            placeholder="If it's part of one"
+            aria-label="Series"
+            onInput={(e) => {
+              const v = (e.target as HTMLInputElement).value;
+              setSeries(v);
+              queue({ series: v.trim() });
+            }}
+          />
         </div>
       </section>
 

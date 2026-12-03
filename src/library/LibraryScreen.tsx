@@ -7,6 +7,7 @@ import { useLive, useStore } from '../app/context';
 import { go, type Route } from '../app/router';
 import { BookPage } from './BookPage';
 import { ScanScreen } from './ScanScreen';
+import { ImportScreen } from './ImportScreen';
 import { changeState, authorsIn, categoriesIn, filterBooks, newBook, NO_FILTER, parseAuthors, plainCover, sortBooks, SORTS, stateLabel, STATES, type BookFilter, type BookSort } from './library';
 import { Stars } from './Stars';
 import { Shelves } from './ShelvesView';
@@ -35,9 +36,10 @@ function loadPrefs(): Prefs {
   }
 }
 
-export function LibraryScreen({ route }: { route: Extract<Route, { name: 'library' | 'book' | 'scan' }> }) {
+export function LibraryScreen({ route }: { route: Extract<Route, { name: 'library' | 'book' | 'scan' | 'import' }> }) {
   if (route.name === 'book') return <BookPage id={route.id} />;
   if (route.name === 'scan') return <ScanScreen />;
+  if (route.name === 'import') return <ImportScreen />;
   return <Library />;
 }
 
@@ -83,6 +85,11 @@ function Library() {
         !adding && <div class="card empty">
           <h2>No books yet</h2>
           <p>Add the books you're reading, want to read or have read, with your own categories, stars and notes. Search for a book to add it with its cover, or type it in yourself. Or scan the barcodes on the back to add a pile at once.</p>
+          <div class="button-row">
+            <a class="btn" href="#/import">
+              Bring books from Notion
+            </a>
+          </div>
         </div>
       ) : (
         <>
@@ -222,6 +229,9 @@ function Library() {
               ))}
             </ul>
           )}
+          <p class="caption library-foot">
+            Keeping books in Notion too? <a href="#/import">Bring them across</a>.
+          </p>
         </>
       )}
     </div>
