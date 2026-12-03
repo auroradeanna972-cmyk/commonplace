@@ -126,14 +126,16 @@
 .check-row input { width: 18px; height: 18px; accent-color: var(--color-ink); }
 .shelves { display: flex; flex-direction: column; gap: var(--space-5); }
 .shelf-help { margin: 0; }
-.bookcase { background: var(--color-neon-wall); border-radius: var(--radius); padding: var(--space-3) var(--space-4) 0; color: var(--color-neon-label); }
+.bookcase { background: radial-gradient(ellipse 90% 60% at 50% 0%, rgba(150, 120, 255, 0.16), transparent 70%), radial-gradient(ellipse 80% 50% at 50% 100%, rgba(255, 110, 200, 0.10), transparent 70%), var(--color-neon-wall); border-radius: var(--radius); padding: var(--space-3) var(--space-4) 0; color: var(--color-neon-label); }
 .shelf-label { margin: 0 0 var(--space-4); font-size: 15px; line-height: 20px; font-weight: 700; color: var(--color-neon-label); }
 .bookcase .chip-count { background: rgba(255, 255, 255, 0.12); color: var(--color-neon-label); }
 /* Each wrapped row of books stands on a dark board with a faintly lit front edge: rows are 172 px */
 .shelf-row {
   list-style: none; margin: 0 calc(-1 * var(--space-4)); padding: 0 var(--space-4) 20px;
   display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 6px; row-gap: 28px;
-  background: repeating-linear-gradient(to bottom, transparent 0 173px, var(--color-neon-edge) 173px 175px, var(--color-neon-board) 175px 186px, transparent 186px 200px);
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 173px, var(--color-neon-edge) 173px 175px, var(--color-neon-board) 175px 186px, transparent 186px 200px),
+    repeating-linear-gradient(to bottom, transparent 0 60px, rgba(170, 150, 255, 0.13) 173px, transparent 173px 200px);
   border-radius: 0 0 var(--radius) var(--radius);
 }
 .spine-slot, .deco, .stack { height: 172px; display: flex; align-items: flex-end; flex: none; position: relative; }
@@ -149,7 +151,7 @@
   color: var(--neon-text);
   background: color-mix(in srgb, var(--neon) 14%, var(--color-neon-wall));
   border: 2px solid var(--neon);
-  box-shadow: 0 0 4px color-mix(in srgb, var(--neon) 80%, transparent), 0 0 14px color-mix(in srgb, var(--neon) 45%, transparent), inset 0 0 10px color-mix(in srgb, var(--neon) 35%, transparent);
+  box-shadow: 0 0 4px color-mix(in srgb, var(--neon) 80%, transparent), 0 0 14px color-mix(in srgb, var(--neon) 45%, transparent), 0 0 46px 8px color-mix(in srgb, var(--neon) 20%, transparent), inset 0 0 10px color-mix(in srgb, var(--neon) 35%, transparent);
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 .spine.flat { writing-mode: horizontal-tb; transform: none; padding: 0 10px; }
