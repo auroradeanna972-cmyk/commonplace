@@ -33,6 +33,12 @@ export const color = {
   shelfBoard: '#E6C99F',
   shelfEdge: '#C9A574',
 
+  // Library shelves (neon: lit books on a dark wall; the colour comes from each cover)
+  neonWall: '#14121C',
+  neonBoard: '#2A2638',
+  neonEdge: '#6E6889',
+  neonLabel: '#ECEAF6',
+
   // Stars (always shown with words, never colour alone)
   starFill: '#E9A41A',
   starLine: '#B97700',
@@ -96,6 +102,7 @@ export const TEXT_PAIRS: { name: string; fg: string; bg: string; large?: boolean
   { name: 'accent on surface', fg: color.accent, bg: color.surface },
   { name: 'accentStrong on accentTint', fg: color.accentStrong, bg: color.accentTint },
   { name: 'ink on shelfBack', fg: color.ink, bg: color.shelfBack },
+  { name: 'neonLabel on neonWall', fg: color.neonLabel, bg: color.neonWall },
   ...Object.entries(sticky).map(([k, s]) => ({ name: `sticky ${k}`, fg: s.text, bg: s.fill })),
   ...Object.entries(covers).map(([k, c]) => ({ name: `cover chip ${k}`, fg: c.deep, bg: c.tint })),
 ];

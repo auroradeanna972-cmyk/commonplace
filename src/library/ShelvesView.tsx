@@ -1,12 +1,12 @@
-// The shelves view: each book a spine in its cover's colour, standing on plain warm
-// shelves. In your own order, spines can be dragged (or moved with Alt and the arrow keys).
+// The shelves view: each book a lit block in its cover's colour, like neon on a dark
+// wall; now and then a few lie flat in a short stack. In your own order, spines can be dragged (or moved with Alt and the arrow keys).
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useStore } from '../app/context';
 import type { BookItem, CoverItem } from '../db/model';
 import { covers as coverColours } from '../theme/tokens';
 import { plainCover } from './library';
-import { arrangeShelves, decorationsFor, moveInOrder, spineSize, textOn, type Arrange, type Decoration } from './shelves';
+import { arrangeShelves, decorationsFor, flatSize, moveInOrder, neonColours, placings, spineSize, type Arrange, type Decoration } from './shelves';
 
 export function Shelves({ books, covers, arrange, decorations }: { books: BookItem[]; covers: Map<string, CoverItem> | null; arrange: Arrange; decorations: boolean }) {
   const store = useStore();
@@ -180,39 +180,61 @@ function ShelfRow({
         }
       : {};
 
+  /** One book: standing (a spine) or lying flat in a stack, lit in its cover's neon. */
+  const bookEl = (b: BookItem, i: number, flat: boolean) => {
+    const size = spineSize(b);
+    const { length, thickness } = flatSize(size);
+    const { neon, text } = neonColours(colourOf(b));
+    const lifted = drag?.live && drag.id === b.id;
+    const before = drag?.live && drag.target === i && drag.from !== i && drag.from !== i - 1;
+    const after = drag?.live && i === books.length - 1 && drag.target === books.length && drag.from !== i;
+    const title = b.title.trim() || 'Untitled';
+    const surname = b.authors[0]?.split(',')[0].trim().split(/\s+/).pop() ?? ''; // "Name, PhD" → "Name"
+    const Tag = flat ? 'div' : 'li';
+    return (
+      <Tag key={b.id} class={`spine-slot${flat ? ' flat-slot' : ''}${before ? ' drop-before' : ''}${after ? ' drop-after' : ''}`}>
+        <a
+          class={`spine${flat ? ' flat' : ''}${lifted ? ' lifted' : ''}`}
+          href={`#/book/${encodeURIComponent(b.id)}`}
+          style={{ width: `${flat ? length : size.width}px`, height: `${flat ? thickness : size.height}px`, '--neon': neon, '--neon-text': text }}
+          title={[title, b.authors.join(', ')].filter(Boolean).join(' · ')}
+          aria-label={`${title}${b.authors.length ? `, ${b.authors.join(', ')}` : ''}`}
+          draggable={false}
+          onClick={(e) => justDragged.current && e.preventDefault()}
+          {...pointer(b, i)}
+        >
+          <span class="spine-title">{title}</span>
+          {surname && (flat ? length >= 90 : size.width >= 34) && <span class="spine-author">{surname}</span>}
+        </a>
+      </Tag>
+    );
+  };
+
+  const placed = placings(
+    shelfKey,
+    books.map((b) => b.id),
+    (i) => flatSize(spineSize(books[i])).thickness,
+  );
+
   return (
     <section class="bookcase" aria-label={`${label}, ${books.length} ${books.length === 1 ? 'book' : 'books'}`}>
       <h2 class="shelf-label">
         {label} <span class="chip-count">{books.length}</span>
       </h2>
       <ol ref={row} class={`shelf-row${own ? ' own' : ''}`}>
-        {books.map((b, i) => {
-          const { width, height } = spineSize(b);
-          const bg = colourOf(b);
-          const lifted = drag?.live && drag.id === b.id;
-          const before = drag?.live && drag.target === i && drag.from !== i && drag.from !== i - 1;
-          const after = drag?.live && i === books.length - 1 && drag.target === books.length && drag.from !== i;
-          const title = b.title.trim() || 'Untitled';
-          const surname = b.authors[0]?.trim().split(/\s+/).pop() ?? '';
+        {placed.map((pl) => {
+          const last = pl.kind === 'stand' ? pl.index : pl.indexes[pl.indexes.length - 1];
           return [
-            <li key={b.id} class={`spine-slot${before ? ' drop-before' : ''}${after ? ' drop-after' : ''}`}>
-              <a
-                class={`spine band-${(width + height) % 3}${lifted ? ' lifted' : ''}`}
-                href={`#/book/${encodeURIComponent(b.id)}`}
-                style={{ width: `${width}px`, height: `${height}px`, background: bg, color: textOn(bg) }}
-                title={[title, b.authors.join(', ')].filter(Boolean).join(' · ')}
-                aria-label={`${title}${b.authors.length ? `, ${b.authors.join(', ')}` : ''}`}
-                draggable={false}
-                onClick={(e) => justDragged.current && e.preventDefault()}
-                {...pointer(b, i)}
-              >
-                <span class="spine-title">{title}</span>
-                {surname && width >= 34 && <span class="spine-author">{surname}</span>}
-              </a>
-            </li>,
-            decos.has(i) ? (
-              <li key={`d${i}`} class="deco" aria-hidden="true">
-                <Deco kind={decos.get(i)!} />
+            pl.kind === 'stand' ? (
+              bookEl(books[pl.index], pl.index, false)
+            ) : (
+              <li key={`s${pl.indexes[0]}`} class="stack">
+                {pl.indexes.map((i) => bookEl(books[i], i, true))}
+              </li>
+            ),
+            decos.has(last) ? (
+              <li key={`d${last}`} class="deco" aria-hidden="true">
+                <Deco kind={decos.get(last)!} />
               </li>
             ) : null,
           ];
@@ -222,62 +244,57 @@ function ShelfRow({
   );
 }
 
-/** Small flat drawings to stand on the shelves. */
+/** Small neon signs to stand between the books: glowing outlines, each in its own colour. */
 function Deco({ kind }: { kind: Decoration }) {
+  const line = { fill: 'none', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } as const;
   switch (kind) {
     case 'mushrooms':
       return (
-        <svg viewBox="0 0 48 64" width="40" height="54">
-          <rect x="10" y="38" width="7" height="26" rx="3" fill="#F3E6CF" />
-          <path d="M1 40 C1 24 26 24 26 40 Z" fill="#C8553D" />
-          <circle cx="8" cy="33" r="2" fill="#FBF5EC" />
-          <circle cx="17" cy="31" r="2.4" fill="#FBF5EC" />
-          <rect x="31" y="48" width="6" height="16" rx="3" fill="#F3E6CF" />
-          <path d="M24 50 C24 38 44 38 44 50 Z" fill="#D97A55" />
-          <circle cx="34" cy="44" r="1.8" fill="#FBF5EC" />
+        <svg class="neon-sign" viewBox="0 0 48 64" width="40" height="54" style={{ '--sign': '#FF6FB1' }} stroke="#FF6FB1">
+          <path {...line} d="M3 40 C3 25 26 25 26 40 Z" />
+          <path {...line} d="M11 40 V61 H17 V40" />
+          <path {...line} d="M25 50 C25 39 44 39 44 50 Z" />
+          <path {...line} d="M32 50 V61 H37 V50" />
+          <circle {...line} cx="11" cy="34" r="1.6" />
+          <circle {...line} cx="18" cy="32" r="1.8" />
         </svg>
       );
     case 'crystals':
       return (
-        <svg viewBox="0 0 48 64" width="40" height="54">
-          <path d="M14 64 L10 30 L17 16 L23 30 L21 64 Z" fill="#9C86D9" />
-          <path d="M20 64 L19 24 L27 6 L34 24 L31 64 Z" fill="#B9A4E8" />
-          <path d="M30 64 L31 38 L37 28 L42 38 L39 64 Z" fill="#D6CBF3" />
-          <path d="M27 6 L27 64" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.5" />
+        <svg class="neon-sign" viewBox="0 0 48 64" width="40" height="54" style={{ '--sign': '#C59BFF' }} stroke="#C59BFF">
+          <path {...line} d="M12 62 L10 32 L16 20 L22 32 L21 62 Z" />
+          <path {...line} d="M21 62 L20 26 L27 8 L34 26 L31 62 Z" />
+          <path {...line} d="M31 62 L32 40 L37 31 L42 40 L39 62 Z" />
+          <path {...line} d="M27 8 V62" />
         </svg>
       );
     case 'plant':
       return (
-        <svg viewBox="0 0 48 72" width="40" height="60">
-          <path d="M24 46 C14 40 8 28 10 18 C18 22 22 32 24 46 Z" fill="#5E9C76" />
-          <path d="M24 46 C30 36 34 24 42 22 C42 32 34 42 24 46 Z" fill="#7DB592" />
-          <path d="M24 46 C22 32 24 16 28 8 C32 18 30 34 24 46 Z" fill="#4E8A66" />
-          <path d="M12 46 H36 L33 72 H15 Z" fill="#C9774E" />
-          <rect x="10" y="44" width="28" height="6" rx="2" fill="#B8673F" />
+        <svg class="neon-sign" viewBox="0 0 48 72" width="40" height="60" style={{ '--sign': '#5CF2A6' }} stroke="#5CF2A6">
+          <path {...line} d="M24 44 C14 38 9 28 11 18 C19 22 22 32 24 44 Z" />
+          <path {...line} d="M24 44 C30 34 34 24 41 22 C41 32 33 41 24 44 Z" />
+          <path {...line} d="M24 44 C22 31 24 17 28 9 C32 19 30 33 24 44 Z" />
+          <path {...line} d="M13 48 H35 L32 70 H16 Z" />
         </svg>
       );
     case 'candle':
       return (
-        <svg viewBox="0 0 40 72" width="34" height="60">
-          <path d="M20 10 C26 18 24 26 20 26 C16 26 14 18 20 10 Z" fill="#F2B33D" />
-          <path d="M20 17 C22 21 21 24 20 24 C19 24 18 21 20 17 Z" fill="#FBE3A0" />
-          <rect x="19.3" y="25" width="1.4" height="5" fill="#5B4636" />
-          <rect x="11" y="30" width="18" height="38" rx="3" fill="#F6EBD7" stroke="#E2CFAE" />
-          <rect x="6" y="66" width="28" height="6" rx="3" fill="#C9A574" />
+        <svg class="neon-sign" viewBox="0 0 40 72" width="34" height="60" style={{ '--sign': '#FFC266' }} stroke="#FFC266">
+          <path {...line} d="M20 9 C26 17 24 25 20 25 C16 25 14 17 20 9 Z" />
+          <path {...line} d="M20 25 V30" />
+          <path {...line} d="M12 30 H28 V66 H12 Z" />
+          <path {...line} d="M7 69 H33" />
         </svg>
       );
     case 'fairy':
       return (
-        <svg viewBox="0 0 48 72" width="40" height="60">
-          <ellipse cx="14" cy="28" rx="11" ry="15" fill="#CFE6F5" fill-opacity="0.85" transform="rotate(-20 14 28)" />
-          <ellipse cx="34" cy="28" rx="11" ry="15" fill="#CFE6F5" fill-opacity="0.85" transform="rotate(20 34 28)" />
-          <circle cx="24" cy="18" r="6" fill="#F1D3B8" />
-          <path d="M18 15 C18 8 30 8 30 15 C28 12 20 12 18 15 Z" fill="#8A5A3C" />
-          <path d="M24 24 L35 58 H13 Z" fill="#E79AB8" />
-          <rect x="20" y="58" width="2.5" height="12" fill="#F1D3B8" />
-          <rect x="25.5" y="58" width="2.5" height="12" fill="#F1D3B8" />
-          <circle cx="40" cy="10" r="1.6" fill="#F2B33D" />
-          <circle cx="8" cy="8" r="1.2" fill="#F2B33D" />
+        <svg class="neon-sign" viewBox="0 0 48 72" width="40" height="60" style={{ '--sign': '#6FE6FF' }} stroke="#6FE6FF">
+          <ellipse {...line} cx="14" cy="29" rx="9" ry="14" transform="rotate(-20 14 29)" />
+          <ellipse {...line} cx="34" cy="29" rx="9" ry="14" transform="rotate(20 34 29)" />
+          <circle {...line} cx="24" cy="17" r="5.5" />
+          <path {...line} d="M24 24 L34 56 H14 Z" />
+          <path {...line} d="M21 56 V68 M27 56 V68" />
+          <path {...line} d="M41 7 L41 13 M38 10 L44 10" />
         </svg>
       );
   }

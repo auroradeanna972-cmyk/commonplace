@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import type { BookItem } from '../src/db/model';
 import { newBook } from '../src/library/library';
-import { arrangeShelves, colourKey, decorationsFor, inOwnOrder, moveInOrder, spineSize, textOn } from '../src/library/shelves';
+import { arrangeShelves, colourKey, decorationsFor, flatSize, hslToHex, inOwnOrder, moveInOrder, neonColours, NEON_WALL, placings, spineSize, textOn } from '../src/library/shelves';
+import { contrast } from '../src/theme/contrast';
 
 let n = 0;
 function book(title: string, fields: Partial<BookItem> = {}): BookItem {
@@ -99,5 +100,49 @@ describe('decorationsFor', () => {
     expect([...long.keys()].every((i) => i >= 5)).toBe(true);
     expect(decorationsFor('shelf', 40)).toEqual(long);
     expect(decorationsFor('s', 0).size).toBe(0);
+  });
+});
+
+describe('neon', () => {
+  it('turns colours back from hue, saturation and lightness', () => {
+    expect(hslToHex(0, 1, 0.5)).toBe('#FF0000');
+    expect(hslToHex(240, 1, 0.5)).toBe('#0000FF');
+    expect(hslToHex(0, 0, 1)).toBe('#FFFFFF');
+  });
+  it('makes every cover colour glow on the wall, with titles that read easily', () => {
+    const colours = ['#1E3A8A', '#0000FF', '#7C2D12', '#14532D', '#F5E6A8', '#FFFFFF', '#000000', '#8A8F98', '#E11D48', '#6D28D9', 'nonsense'];
+    for (const c of colours) {
+      const { neon, text } = neonColours(c);
+      expect(contrast(neon, NEON_WALL), `${c} neon`).toBeGreaterThanOrEqual(3);
+      expect(contrast(text, NEON_WALL), `${c} text`).toBeGreaterThanOrEqual(7);
+    }
+  });
+  it('keeps the hue of colourful covers and makes plain ones a cool white', () => {
+    const red = neonColours('#B91C1C').neon;
+    expect(parseInt(red.slice(1, 3), 16)).toBeGreaterThan(parseInt(red.slice(5, 7), 16));
+    expect(neonColours('#000000')).toEqual(neonColours('#F5F5F0'));
+  });
+});
+
+describe('flat stacks', () => {
+  const ids = Array.from({ length: 40 }, (_, i) => `book${i}`);
+  const t = () => 30;
+  it('stands every book once, in order, with a few short stacks', () => {
+    const p = placings('Read', ids, t);
+    const order = p.flatMap((x) => (x.kind === 'stand' ? [x.index] : x.indexes));
+    expect(order).toEqual(ids.map((_, i) => i));
+    const stacks = p.filter((x) => x.kind === 'stack');
+    expect(stacks.length).toBeGreaterThanOrEqual(2);
+    expect(stacks.length).toBeLessThanOrEqual(6);
+    for (const s of stacks) expect(s.kind === 'stack' && s.indexes.length >= 2 && s.indexes.length <= 3 && s.indexes[0] > 0).toBe(true);
+    expect(placings('Read', ids, t)).toEqual(p);
+  });
+  it('never stacks higher than the shelf allows, and leaves tiny shelves standing', () => {
+    expect(placings('Read', ids, () => 80).every((x) => x.kind === 'stand')).toBe(true);
+    expect(placings('Read', ['a', 'b'], t).every((x) => x.kind === 'stand')).toBe(true);
+  });
+  it('lays a book down at its own proportions', () => {
+    expect(flatSize({ width: 30, height: 150 })).toEqual({ length: 117, thickness: 26 });
+    expect(flatSize({ width: 18, height: 132 }).thickness).toBe(18);
   });
 });

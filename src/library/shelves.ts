@@ -2,6 +2,7 @@
 // your own order. Pure, so it's tested.
 
 import type { BookItem } from '../db/model';
+import { color } from '../theme/tokens';
 import { authorKey, STATES, titleKey } from './library';
 
 export type Arrange = 'state' | 'category' | 'author' | 'colour' | 'own';
@@ -179,4 +180,86 @@ export function decorationsFor(shelfKey: string, count: number): Map<number, Dec
   }
   out.set(count - 1, DECOS[n % DECOS.length]);
   return out;
+}
+
+export function hslToHex(h: number, s: number, l: number): string {
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => {
+    const k = (n + h / 30) % 12;
+    const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(Math.max(0, Math.min(1, c)) * 255)
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+}
+
+/** The dark wall behind the neon shelves. */
+export const NEON_WALL = color.neonWall;
+
+function contrastOf(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+
+/**
+ * A spine's neon: the cover's colour made bright enough to glow on the dark wall (at
+ * least 3:1, as a boundary), and a pale tint of it for the title (at least 7:1, so the
+ * words read easily). Greys, creams, black and white become a cool white neon.
+ */
+export function neonColours(hex: string): { neon: string; text: string } {
+  const valid = /^#[0-9a-f]{6}$/i.test(hex);
+  const n = valid ? parseInt(hex.slice(1), 16) : 0;
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const chroma = (Math.max(...ch) - Math.min(...ch)) / 255;
+  const { h } = hexToHsl(valid ? hex : '#888888');
+  const plain = !valid || chroma < 0.13;
+  const hue = plain ? 215 : h;
+  const sat = plain ? 0.6 : 1;
+  let l = plain ? 0.82 : 0.6;
+  let neon = hslToHex(hue, sat, l);
+  while (contrastOf(neon, NEON_WALL) < 3 && l < 0.9) neon = hslToHex(hue, sat, (l += 0.02));
+  let tl = 0.86;
+  let text = hslToHex(hue, sat, tl);
+  while (contrastOf(text, NEON_WALL) < 7 && tl < 0.98) text = hslToHex(hue, sat, (tl += 0.02));
+  return { neon, text };
+}
+
+/** How books sit on a neon shelf: standing, or a few lying flat in a short stack. */
+export type Placing = { kind: 'stand'; index: number } | { kind: 'stack'; indexes: number[] };
+
+/**
+ * Now and then two or three books lie flat in a short stack (about one stack every ten
+ * books, never first on a shelf, never more than 140 px tall). Always the same for the same
+ * shelf and books. `thickness` is how tall a book is lying down.
+ */
+export function placings(shelfKey: string, ids: string[], thickness: (i: number) => number): Placing[] {
+  const out: Placing[] = [];
+  let i = 0;
+  let next = 3 + (hash(shelfKey) % 5);
+  while (i < ids.length) {
+    if (i >= next && ids.length - i >= 2) {
+      const want = 2 + (hash(shelfKey + ids[i]) % 2);
+      const group: number[] = [];
+      let tall = 0;
+      for (let k = i; k < Math.min(ids.length, i + want); k++) {
+        if (tall + thickness(k) > 140) break;
+        group.push(k);
+        tall += thickness(k);
+      }
+      if (group.length >= 2) {
+        out.push({ kind: 'stack', indexes: group });
+        i += group.length;
+        next = i + 7 + (hash(shelfKey + ids[i - 1]) % 6);
+        continue;
+      }
+    }
+    out.push({ kind: 'stand', index: i++ });
+  }
+  return out;
+}
+
+/** A flat book's size: its length (the book's height, a little shortened) and thickness (its spine's width). */
+export function flatSize(size: { width: number; height: number }): { length: number; thickness: number } {
+  return { length: Math.round(size.height * 0.78), thickness: Math.max(18, Math.round(size.width * 0.85)) };
 }

@@ -121,44 +121,57 @@
 .scan-type .field { flex: 1; min-width: 0; }
 .scan-added ul { margin: var(--space-2) 0 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
 
-/* Shelves (3d): the plain warm-cream shelf from the style guide */
+/* Shelves: lit books on a dark wall, like neon light boxes. Each book's --neon comes from its cover. */
 .check-row { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch); font-size: 14px; color: var(--color-ink-soft); cursor: pointer; }
 .check-row input { width: 18px; height: 18px; accent-color: var(--color-ink); }
 .shelves { display: flex; flex-direction: column; gap: var(--space-5); }
 .shelf-help { margin: 0; }
-.bookcase { background: var(--color-shelf-back); border: 1px solid var(--color-shelf-border); border-radius: var(--radius); padding: var(--space-3) var(--space-4) 0; }
-.shelf-label { margin: 0 0 var(--space-3); font-size: 15px; line-height: 20px; font-weight: 700; color: var(--color-ink); }
-/* Each wrapped row of books stands on a board: rows are 172 px, boards fill the gap between rows */
+.bookcase { background: var(--color-neon-wall); border-radius: var(--radius); padding: var(--space-3) var(--space-4) 0; color: var(--color-neon-label); }
+.shelf-label { margin: 0 0 var(--space-4); font-size: 15px; line-height: 20px; font-weight: 700; color: var(--color-neon-label); }
+.bookcase .chip-count { background: rgba(255, 255, 255, 0.12); color: var(--color-neon-label); }
+/* Each wrapped row of books stands on a dark board with a faintly lit front edge: rows are 172 px */
 .shelf-row {
-  list-style: none; margin: 0 calc(-1 * var(--space-4)); padding: 0 var(--space-4) 18px;
-  display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 3px; row-gap: 26px;
-  background: repeating-linear-gradient(to bottom, transparent 0 172px, var(--color-shelf-board) 172px 184px, var(--color-shelf-edge) 184px 187px, transparent 187px 198px);
+  list-style: none; margin: 0 calc(-1 * var(--space-4)); padding: 0 var(--space-4) 20px;
+  display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 6px; row-gap: 28px;
+  background: repeating-linear-gradient(to bottom, transparent 0 173px, var(--color-neon-edge) 173px 175px, var(--color-neon-board) 175px 186px, transparent 186px 200px);
   border-radius: 0 0 var(--radius) var(--radius);
 }
-.spine-slot, .deco { height: 172px; display: flex; align-items: flex-end; flex: none; position: relative; }
-.deco { padding: 0 6px; }
+.spine-slot, .deco, .stack { height: 172px; display: flex; align-items: flex-end; flex: none; position: relative; }
+.stack { flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: 4px; padding: 0 4px; }
+.flat-slot { height: auto; }
+.deco { padding: 0 8px; }
 .deco svg { display: block; }
+.neon-sign { filter: drop-shadow(0 0 2px var(--sign)) drop-shadow(0 0 6px var(--sign)); }
 .spine {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   writing-mode: vertical-rl; transform: rotate(180deg);
-  padding: 10px 0; border-radius: 3px 3px 1px 1px; overflow: hidden; text-decoration: none;
-  box-shadow: inset -3px 0 0 rgba(255, 255, 255, 0.14), inset 3px 0 0 rgba(0, 0, 0, 0.12);
-  transition: transform 0.12s ease;
+  padding: 10px 0; border-radius: 3px; overflow: hidden; text-decoration: none; box-sizing: border-box;
+  color: var(--neon-text);
+  background: color-mix(in srgb, var(--neon) 14%, var(--color-neon-wall));
+  border: 2px solid var(--neon);
+  box-shadow: 0 0 4px color-mix(in srgb, var(--neon) 80%, transparent), 0 0 14px color-mix(in srgb, var(--neon) 45%, transparent), inset 0 0 10px color-mix(in srgb, var(--neon) 35%, transparent);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
-.spine:hover { transform: rotate(180deg) translateY(4px); }
-.spine:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
-.band-1 { background-image: linear-gradient(to bottom, transparent 9%, rgba(0, 0, 0, 0.16) 9% 11%, transparent 11% 89%, rgba(0, 0, 0, 0.16) 89% 91%, transparent 91%) !important; }
-.band-2 { background-image: linear-gradient(to bottom, transparent 6%, rgba(255, 255, 255, 0.22) 6% 8%, transparent 8%) !important; }
-.spine-title { font-size: 12px; line-height: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; flex: 0 1 auto; }
-.spine-author { font-size: 10px; line-height: 12px; opacity: 0.85; white-space: nowrap; flex: none; max-height: 40%; overflow: hidden; text-overflow: ellipsis; }
+.spine.flat { writing-mode: horizontal-tb; transform: none; padding: 0 10px; }
+.spine:hover { transform: rotate(180deg) translateY(4px); box-shadow: 0 0 6px var(--neon), 0 0 22px color-mix(in srgb, var(--neon) 60%, transparent), inset 0 0 14px color-mix(in srgb, var(--neon) 45%, transparent); }
+.spine.flat:hover { transform: translateX(4px); }
+.spine:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
+.spine-title { font-size: 12px; line-height: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; min-width: 0; flex: 0 1 auto; text-shadow: 0 0 6px var(--neon); }
+.spine-author { font-size: 10px; line-height: 12px; opacity: 0.85; white-space: nowrap; flex: none; max-height: 40%; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 5px var(--neon); }
+.spine.flat .spine-author { max-height: none; max-width: 40%; }
 .shelf-row.own .spine { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .spine.lifted { opacity: 0.35; }
-.drop-before::before, .drop-after::after { content: ''; position: absolute; bottom: 0; width: 3px; height: 150px; border-radius: 2px; background: var(--color-accent); }
-.drop-before::before { left: -3px; }
-.drop-after::after { right: -3px; }
+.drop-before::before, .drop-after::after { content: ''; position: absolute; bottom: 0; width: 3px; height: 150px; border-radius: 2px; background: #FFFFFF; box-shadow: 0 0 6px #FFFFFF; }
+.flat-slot.drop-before::before, .flat-slot.drop-after::after { height: 100%; }
+.drop-before::before { left: -4px; }
+.drop-after::after { right: -4px; }
+@media (forced-colors: active) {
+  .spine { border-color: LinkText; box-shadow: none; }
+  .spine-title, .spine-author { text-shadow: none; }
+}
 @media (max-width: 719px) {
   .bookcase { padding: var(--space-3) var(--space-3) 0; }
-  .shelf-row { margin: 0 calc(-1 * var(--space-3)); padding: 0 var(--space-3) 18px; }
+  .shelf-row { margin: 0 calc(-1 * var(--space-3)); padding: 0 var(--space-3) 20px; }
 }
 
 /* Quotes (3e) */
