@@ -13,7 +13,7 @@ export function BookCover({ book, cover, small = false }: { book: BookItem; cove
 }
 
 /** A result's small cover from Open Library, trying the next address if one has none. */
-function ResultCover({ f }: { f: Found }) {
+export function ResultCover({ f }: { f: Found }) {
   const urls = coverUrls(f, 'M');
   const [i, setI] = useState(0);
   if (i >= urls.length) return <span class="result-cover none" aria-hidden="true" />;

@@ -20,7 +20,7 @@ interface NavItem {
 const MAIN: NavItem[] = [
   { label: 'Today', icon: 'today', route: { name: 'today' }, match: ['today', 'day', 'page'] },
   { label: 'Notebooks', icon: 'notebooks', route: { name: 'notebooks' }, match: ['notebooks', 'notebook'] },
-  { label: 'Library', icon: 'library', route: { name: 'library' }, match: ['library', 'book'] },
+  { label: 'Library', icon: 'library', route: { name: 'library' }, match: ['library', 'book', 'scan'] },
   { label: 'Topics', icon: 'topics', route: { name: 'topics' }, match: ['topics', 'topic', 'contents'] },
   { label: 'Search', icon: 'search', route: { name: 'search', q: '' }, match: ['search'] },
 ];
@@ -64,6 +64,7 @@ function Screen({ route }: { route: Route }) {
       return <NotebooksScreen route={route} />;
     case 'library':
     case 'book':
+    case 'scan':
       return <LibraryScreen route={route} />;
     case 'topics':
     case 'topic':

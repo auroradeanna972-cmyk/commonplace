@@ -191,3 +191,19 @@ export function plainCover(id: string): CoverColour {
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return PLAIN[h % PLAIN.length];
 }
+
+/** The ISBN-13 for an ISBN-10 (they're the same book). Others are returned tidied. */
+export function isbn13(isbn: string): string {
+  const t = cleanIsbn(isbn);
+  if (t.length !== 10) return t;
+  const twelve = '978' + t.slice(0, 9);
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += Number(twelve[i]) * (i % 2 ? 3 : 1);
+  return twelve + ((10 - (sum % 10)) % 10);
+}
+
+/** Whether two ISBNs are the same book, written either way. */
+export function sameIsbn(a: string, b: string): boolean {
+  const x = isbn13(a);
+  return !!x && x === isbn13(b);
+}

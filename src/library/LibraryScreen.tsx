@@ -6,6 +6,7 @@ import { dayKey, type BookItem, type CoverItem, type ReadingState } from '../db/
 import { useLive, useStore } from '../app/context';
 import { go, type Route } from '../app/router';
 import { BookPage } from './BookPage';
+import { ScanScreen } from './ScanScreen';
 import { changeState, authorsIn, categoriesIn, filterBooks, newBook, NO_FILTER, parseAuthors, plainCover, sortBooks, SORTS, stateLabel, STATES, type BookFilter, type BookSort } from './library';
 import { Stars } from './Stars';
 import { BookCover, Results, useLookup } from './Lookup';
@@ -30,8 +31,9 @@ function loadPrefs(): Prefs {
   }
 }
 
-export function LibraryScreen({ route }: { route: Extract<Route, { name: 'library' | 'book' }> }) {
+export function LibraryScreen({ route }: { route: Extract<Route, { name: 'library' | 'book' | 'scan' }> }) {
   if (route.name === 'book') return <BookPage id={route.id} />;
+  if (route.name === 'scan') return <ScanScreen />;
   return <Library />;
 }
 
@@ -60,9 +62,14 @@ function Library() {
       <header class="screen-head day-head">
         <h1>Library</h1>
         {!adding && (
-          <button class="btn btn-primary" onClick={() => setAdding(true)}>
-            + Add a book
-          </button>
+          <div class="button-row head-buttons">
+            <a class="btn" href="#/scan">
+              Scan barcodes
+            </a>
+            <button class="btn btn-primary" onClick={() => setAdding(true)}>
+              + Add a book
+            </button>
+          </div>
         )}
       </header>
 
@@ -71,7 +78,7 @@ function Library() {
       {!books.length ? (
         !adding && <div class="card empty">
           <h2>No books yet</h2>
-          <p>Add the books you're reading, want to read or have read, with your own categories, stars and notes. Search for a book to add it with its cover, or type it in yourself. Scanning barcodes comes next.</p>
+          <p>Add the books you're reading, want to read or have read, with your own categories, stars and notes. Search for a book to add it with its cover, or type it in yourself. Or scan the barcodes on the back to add a pile at once.</p>
         </div>
       ) : (
         <>

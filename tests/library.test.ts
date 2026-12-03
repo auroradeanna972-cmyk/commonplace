@@ -9,7 +9,9 @@ import {
   cleanIsbn,
   cleanRating,
   filterBooks,
+  isbn13,
   isbnOk,
+  sameIsbn,
   newBook,
   NO_FILTER,
   parseAuthors,
@@ -113,5 +115,18 @@ describe('filtering and sorting', () => {
 
   it('gives each book the same plain cover colour every time', () => {
     expect(plainCover('abc')).toBe(plainCover('abc'));
+  });
+});
+
+describe('isbn13 and sameIsbn', () => {
+  it('turns an ISBN-10 into its ISBN-13', () => {
+    expect(isbn13('0-306-40615-2')).toBe('9780306406157');
+    expect(isbn13('9780306406157')).toBe('9780306406157');
+    expect(isbn13('nonsense')).toBe('');
+  });
+  it('matches the same book written either way', () => {
+    expect(sameIsbn('0306406152', '978-0-306-40615-7')).toBe(true);
+    expect(sameIsbn('', '')).toBe(false);
+    expect(sameIsbn('9780306406157', '9781234567897')).toBe(false);
   });
 });
