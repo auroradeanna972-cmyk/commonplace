@@ -103,7 +103,8 @@ export interface BookItem extends Base {
   doc: unknown | null; // your notes (editor document)
   text: string;
   links: string[];
-  lookup?: 'pending' | null; // added offline: details to fill in from Open Library when back online
+  lookup?: 'pending' | null;
+  order?: number | null; // your own order on the shelves // added offline: details to fill in from Open Library when back online
 }
 
 /** A book's cover, kept apart from the book so editing the book never resends the picture. Id: 'cover:<book id>'. */

@@ -9,6 +9,8 @@ import { BookPage } from './BookPage';
 import { ScanScreen } from './ScanScreen';
 import { changeState, authorsIn, categoriesIn, filterBooks, newBook, NO_FILTER, parseAuthors, plainCover, sortBooks, SORTS, stateLabel, STATES, type BookFilter, type BookSort } from './library';
 import { Stars } from './Stars';
+import { Shelves } from './ShelvesView';
+import { ARRANGES, type Arrange } from './shelves';
 import { BookCover, Results, useLookup } from './Lookup';
 import { coverFrom, fieldsFrom } from './fill';
 import type { Found } from './openlibrary';
@@ -18,11 +20,13 @@ const PREFS_KEY = 'commonplace.library';
 interface Prefs {
   filter: BookFilter;
   sort: BookSort;
-  view: 'list' | 'covers';
+  view: 'list' | 'covers' | 'shelves';
+  arrange: Arrange;
+  decorations: boolean;
 }
 
 function loadPrefs(): Prefs {
-  const fallback: Prefs = { filter: NO_FILTER, sort: 'title', view: 'covers' };
+  const fallback: Prefs = { filter: NO_FILTER, sort: 'title', view: 'covers', arrange: 'state', decorations: true };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? 'null') as Partial<Prefs> | null;
     return saved ? { ...fallback, ...saved, filter: { ...NO_FILTER, ...saved.filter } } : fallback;
@@ -50,7 +54,7 @@ function Library() {
     });
 
   if (!books) return null;
-  const { filter, sort, view } = prefs;
+  const { filter, sort, view, arrange, decorations } = prefs;
   const shown = sortBooks(filterBooks(books, filter), sort);
   const categories = categoriesIn(books);
   const authors = authorsIn(books);
@@ -127,6 +131,18 @@ function Library() {
                 ))}
               </select>
             </label>
+            {view === 'shelves' ? (
+              <label class="tool-select">
+                <span class="label">Arrange by</span>
+                <select class="field" value={arrange} onChange={(e) => setPrefs({ arrange: (e.target as HTMLSelectElement).value as Arrange })}>
+                  {ARRANGES.map((a) => (
+                    <option key={a.key} value={a.key}>
+                      {a.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
             <label class="tool-select">
               <span class="label">Sort by</span>
               <select class="field" value={sort} onChange={(e) => setPrefs({ sort: (e.target as HTMLSelectElement).value as BookSort })}>
@@ -137,7 +153,11 @@ function Library() {
                 ))}
               </select>
             </label>
+            )}
             <div class="segmented" role="group" aria-label="Show as">
+              <button type="button" aria-pressed={view === 'shelves'} onClick={() => setPrefs({ view: 'shelves' })}>
+                Shelves
+              </button>
               <button type="button" aria-pressed={view === 'covers'} onClick={() => setPrefs({ view: 'covers' })}>
                 Covers
               </button>
@@ -145,6 +165,12 @@ function Library() {
                 List
               </button>
             </div>
+            {view === 'shelves' && (
+              <label class="check-row">
+                <input type="checkbox" checked={decorations} onChange={(e) => setPrefs({ decorations: (e.target as HTMLInputElement).checked })} />
+                <span>Decorations</span>
+              </label>
+            )}
           </div>
 
           {!shown.length ? (
@@ -162,6 +188,8 @@ function Library() {
                 </div>
               )}
             </div>
+          ) : view === 'shelves' ? (
+            <Shelves books={shown} covers={covers ?? null} arrange={arrange} decorations={decorations} />
           ) : view === 'covers' ? (
             <ul class="cover-grid" aria-label="Books">
               {shown.map((b) => (
