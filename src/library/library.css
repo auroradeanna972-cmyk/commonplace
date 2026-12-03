@@ -159,8 +159,8 @@
 .spine.flat:hover { transform: translateX(4px); }
 .spine:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
 .spine-title { font-size: 12px; line-height: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; min-width: 0; flex: 0 1 auto; text-shadow: 0 0 6px var(--neon); }
-.spine-author { font-size: 10px; line-height: 12px; opacity: 0.85; white-space: nowrap; flex: none; max-height: 40%; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 5px var(--neon); }
-.spine.flat .spine-author { max-height: none; max-width: 40%; }
+.spine-author { font-size: 10px; line-height: 12px; opacity: 0.85; white-space: nowrap; flex: none; max-height: 60%; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 5px var(--neon); }
+.spine.flat .spine-author { max-height: none; max-width: 60%; }
 .shelf-row.own .spine { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .spine.lifted { opacity: 0.35; }
 .drop-before::before, .drop-after::after { content: ''; position: absolute; bottom: 0; width: 3px; height: 150px; border-radius: 2px; background: #FFFFFF; box-shadow: 0 0 6px #FFFFFF; }

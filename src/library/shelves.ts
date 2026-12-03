@@ -263,3 +263,20 @@ export function placings(shelfKey: string, ids: string[], thickness: (i: number)
 export function flatSize(size: { width: number; height: number }): { length: number; thickness: number } {
   return { length: Math.round(size.height * 0.78), thickness: Math.max(18, Math.round(size.width * 0.85)) };
 }
+
+const SUFFIX = /^(phd|psyd|md|dphil|edd|msc|ma|ba|bsc|mba|jr\.?|sr\.?|ii|iii|iv|frs|obe|mbe|cbe|kc|qc)$/i;
+
+/**
+ * The name on a spine: the surname, with any letters after the name ("PhD", "Jr") when
+ * they fit in `room` px. "Lindsay C. Gibson, PsyD" → "Gibson, PsyD"; "Linda Cundy PhD" → "Cundy, PhD".
+ */
+export function spineAuthor(author: string, room: number): string {
+  const [name, ...rest] = author.split(',').map((x) => x.trim());
+  const words = name.split(/\s+/).filter(Boolean);
+  const after: string[] = rest.filter(Boolean);
+  while (words.length > 1 && SUFFIX.test(words[words.length - 1])) after.unshift(words.pop()!);
+  const surname = words[words.length - 1] ?? '';
+  if (!surname) return '';
+  const full = after.length ? `${surname}, ${after.join(', ')}` : surname;
+  return full.length * 6 <= room ? full : surname; // about 6 px a letter at the spine's 10 px type
+}

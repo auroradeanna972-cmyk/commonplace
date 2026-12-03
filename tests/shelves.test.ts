@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BookItem } from '../src/db/model';
 import { newBook } from '../src/library/library';
-import { arrangeShelves, colourKey, decorationsFor, flatSize, hslToHex, inOwnOrder, moveInOrder, neonColours, NEON_WALL, placings, spineSize, textOn } from '../src/library/shelves';
+import { arrangeShelves, colourKey, decorationsFor, flatSize, spineAuthor, hslToHex, inOwnOrder, moveInOrder, neonColours, NEON_WALL, placings, spineSize, textOn } from '../src/library/shelves';
 import { contrast } from '../src/theme/contrast';
 
 let n = 0;
@@ -144,5 +144,16 @@ describe('flat stacks', () => {
   it('lays a book down at its own proportions', () => {
     expect(flatSize({ width: 30, height: 150 })).toEqual({ length: 117, thickness: 26 });
     expect(flatSize({ width: 18, height: 132 }).thickness).toBe(18);
+  });
+});
+
+describe('spineAuthor', () => {
+  it('shows the surname with letters after the name when there is room', () => {
+    expect(spineAuthor('Ada Spivey, PhD', 80)).toBe('Spivey, PhD');
+    expect(spineAuthor('Linda Fenn PhD', 80)).toBe('Fenn, PhD');
+    expect(spineAuthor('Ada Spivey, PhD', 40)).toBe('Spivey');
+    expect(spineAuthor('Oren Vale', 10)).toBe('Vale');
+    expect(spineAuthor('Ward Hill Jr.', 80)).toBe('Hill, Jr.');
+    expect(spineAuthor('  ', 80)).toBe('');
   });
 });

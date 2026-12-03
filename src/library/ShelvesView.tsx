@@ -6,7 +6,7 @@ import { useStore } from '../app/context';
 import type { BookItem, CoverItem } from '../db/model';
 import { covers as coverColours } from '../theme/tokens';
 import { plainCover } from './library';
-import { arrangeShelves, decorationsFor, flatSize, moveInOrder, neonColours, placings, spineSize, type Arrange, type Decoration } from './shelves';
+import { arrangeShelves, decorationsFor, flatSize, moveInOrder, neonColours, placings, spineAuthor, spineSize, type Arrange, type Decoration } from './shelves';
 
 export function Shelves({ books, covers, arrange, decorations }: { books: BookItem[]; covers: Map<string, CoverItem> | null; arrange: Arrange; decorations: boolean }) {
   const store = useStore();
@@ -189,7 +189,9 @@ function ShelfRow({
     const before = drag?.live && drag.target === i && drag.from !== i && drag.from !== i - 1;
     const after = drag?.live && i === books.length - 1 && drag.target === books.length && drag.from !== i;
     const title = b.title.trim() || 'Untitled';
-    const surname = b.authors[0]?.split(',')[0].trim().split(/\s+/).pop() ?? ''; // "Name, PhD" → "Name"
+    const along = (flat ? length : size.height) - 20; // room along the spine, inside its padding
+    const room = Math.min(along * 0.6, Math.max(along * 0.45, along - title.length * 6.6 - 8)); // more when the title is short
+    const surname = spineAuthor(b.authors[0] ?? '', room); // "Gibson, PsyD" when it fits
     const Tag = flat ? 'div' : 'li';
     return (
       <Tag key={b.id} class={`spine-slot${flat ? ' flat-slot' : ''}${before ? ' drop-before' : ''}${after ? ' drop-after' : ''}`}>
