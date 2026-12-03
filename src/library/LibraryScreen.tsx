@@ -8,6 +8,7 @@ import { go, type Route } from '../app/router';
 import { BookPage } from './BookPage';
 import { ScanScreen } from './ScanScreen';
 import { ImportScreen } from './ImportScreen';
+import { ReadingScreen } from './ReadingScreen';
 import { changeState, authorsIn, categoriesIn, filterBooks, newBook, NO_FILTER, parseAuthors, plainCover, sortBooks, SORTS, stateLabel, STATES, type BookFilter, type BookSort } from './library';
 import { Stars } from './Stars';
 import { Shelves } from './ShelvesView';
@@ -36,10 +37,11 @@ function loadPrefs(): Prefs {
   }
 }
 
-export function LibraryScreen({ route }: { route: Extract<Route, { name: 'library' | 'book' | 'scan' | 'import' }> }) {
+export function LibraryScreen({ route }: { route: Extract<Route, { name: 'library' | 'book' | 'scan' | 'import' | 'reading' }> }) {
   if (route.name === 'book') return <BookPage id={route.id} />;
   if (route.name === 'scan') return <ScanScreen />;
   if (route.name === 'import') return <ImportScreen />;
+  if (route.name === 'reading') return <ReadingScreen />;
   return <Library />;
 }
 
@@ -69,6 +71,9 @@ function Library() {
         <h1>Library</h1>
         {!adding && (
           <div class="button-row head-buttons">
+            <a class="btn" href="#/reading">
+              Your reading
+            </a>
             <a class="btn" href="#/scan">
               Scan barcodes
             </a>
