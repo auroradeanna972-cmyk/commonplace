@@ -1,7 +1,7 @@
 {
   "name": "Commonplace",
   "short_name": "Commonplace",
-  "description": "A personal commonplace book: notes, handwriting, topics and books.",
+  "description": "A personal commonplace book: notes, handwriting, topics, books, films and series.",
   "lang": "en-GB",
   "start_url": "./index.html#/today",
   "scope": "./",
@@ -9,6 +9,26 @@
   "background_color": "#F5F6F8",
   "theme_color": "#F5F6F8",
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Have I seen it?",
+      "short_name": "Seen it?",
+      "description": "Check whether a film or series is in your list",
+      "url": "./index.html#/media",
+      "icons": [
+        {
+          "src": "icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
   ]
 }

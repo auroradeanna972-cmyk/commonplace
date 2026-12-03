@@ -196,3 +196,9 @@ html, body, #app { height: 100%; }
 .book-quote figcaption { margin-top: var(--space-2); font-size: 14px; color: var(--color-ink-soft); }
 .book-quote figcaption a { color: var(--color-accent-strong); font-weight: 600; text-decoration: none; }
 .book-quote.ProseMirror-selectednode { outline: 3px solid var(--color-accent-tint); }
+
+/* Shown only in the phone layout (Media sits in the rail on bigger screens) */
+@media (min-width: 720px) {
+  .phone-only { display: none !important; }
+}
+.seg-link { gap: 6px; }

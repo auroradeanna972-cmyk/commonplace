@@ -2,7 +2,7 @@
 // Every item has created / updated stamps and a deleted marker (kept so sync can
 // pass deletions on), plus `refs`: every id it points at, for "Mentioned in".
 
-export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover' | 'quote';
+export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover' | 'quote' | 'show';
 
 export type Paper = 'blank' | 'lined' | 'squared' | 'dotted';
 export type PageSize = 'a4' | 'a5' | 'endless';
@@ -126,7 +126,34 @@ export interface QuoteItem extends Base {
   note: string; // your thoughts on it, optional
 }
 
-export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem;
+export type WatchState = 'want' | 'watching' | 'watched' | 'stopped';
+export type ShowFormat = 'film' | 'series';
+
+/** One time you watched something. Rewatches are more of these. */
+export interface Watch {
+  id: string;
+  day: string | null; // 'YYYY-MM-DD', or null when you don't know when
+  where: string; // 'Cinema', 'At home', 'Netflix'… in your words
+  with: string; // who with, optional
+}
+
+/** A film or a series in Media, with how you felt about it. */
+export interface ShowItem extends Base {
+  kind: 'show';
+  title: string;
+  format: ShowFormat;
+  year: number | null;
+  state: WatchState;
+  rating: number | null; // ½ to 5, in halves
+  feelings: string[]; // 'comforting', 'funny'… and your own words
+  recommendedBy: string; // who suggested it, optional
+  watches: Watch[];
+  doc: unknown | null; // your comments (editor document)
+  text: string;
+  links: string[];
+}
+
+export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem;
 export type ItemOf<K extends Kind> = Extract<Item, { kind: K }>;
 
 /** Fields a caller provides when creating an item. */
@@ -144,7 +171,7 @@ export function refsOf(item: Item): string[] {
   } else if (item.kind === 'topic') {
     item.links.forEach((r) => out.add(r));
     item.parents.forEach((r) => out.add(r));
-  } else if (item.kind === 'book') {
+  } else if (item.kind === 'book' || item.kind === 'show') {
     item.links.forEach((r) => out.add(r));
   } else if (item.kind === 'contents') {
     item.chapters.forEach((c) => c.topics.forEach((r) => out.add(r)));

@@ -29,6 +29,7 @@ export function refHref(id: string): string {
   const e = titleEntry(id);
   if (e?.kind === 'topic') return `#/topic/${encodeURIComponent(id)}`;
   if (e?.kind === 'book') return `#/book/${encodeURIComponent(id)}`;
+  if (e?.kind === 'show') return `#/show/${encodeURIComponent(id)}`;
   if (e?.day) return `#/day/${e.day}`;
   return `#/page/${encodeURIComponent(id)}`;
 }
@@ -39,6 +40,7 @@ function paint(dom: HTMLAnchorElement, id: string, label: string) {
   dom.href = refHref(id);
   dom.classList.toggle('ref-topic', e?.kind === 'topic');
   dom.classList.toggle('ref-book', e?.kind === 'book');
+  dom.classList.toggle('ref-show', e?.kind === 'show');
   dom.classList.toggle('ref-gone', !e || e.deleted);
   dom.title = !e || e.deleted ? 'This page was deleted' : '';
 }

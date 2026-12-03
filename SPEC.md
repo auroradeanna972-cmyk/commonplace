@@ -128,6 +128,8 @@ The problem: forgetting whether you've watched something and whether you liked i
 - **Links:** like books, films and series can be mentioned anywhere and have "Mentioned in". A film adapted from a book links to the book in the Library (The Book Thief film and the novel), and to topics.
 - **Filling in the past:** import Netflix's viewing history download and a Letterboxd export (CSV), so years of watching arrive at once, ready to rate.
 - Charts for free: films and episodes per month, stars by genre.
+- **Where it lives (decided 3 Dec 2026):** called **Media**. On the Surface it has its own place in the rail (film icon); on the phone it's a third view in Topics (A to Z · Contents · Media), so the bottom bar stays as it is. The phone's app shortcut ("Have I seen it?") opens it.
+- **Built in slices 4a to 4f (planned 3 Dec 2026):** 4a films and series with states, stars, feelings, recommended by, watches and comments, and "Have I seen it?"; 4b TMDB lookup and posters (your own free key pasted into Settings on each device, never in the repo; TMDB's and JustWatch's credit shown); 4c seasons and episodes; 4d poster wall (neon frames on the dark wall, like the shelves), list and by year, with filters; 4e mentions, topics and the book a film was adapted from; 4f Netflix and Letterboxd import, and charts. 4a built 3 Dec 2026.
 
 ### Collections (your own databases)
 

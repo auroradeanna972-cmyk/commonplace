@@ -8,6 +8,7 @@ import { TopicsScreen } from './screens/Topics';
 import { SearchScreen } from './screens/Search';
 import { NotebooksScreen } from '../notebooks/NotebooksScreen';
 import { LibraryScreen } from '../library/LibraryScreen';
+import { MediaScreen } from '../media/MediaScreen';
 import { Jump, openJump } from '../topics/Jump';
 
 interface NavItem {
@@ -22,14 +23,17 @@ const MAIN: NavItem[] = [
   { label: 'Notebooks', icon: 'notebooks', route: { name: 'notebooks' }, match: ['notebooks', 'notebook'] },
   { label: 'Library', icon: 'library', route: { name: 'library' }, match: ['library', 'book', 'scan', 'import', 'reading'] },
   { label: 'Topics', icon: 'topics', route: { name: 'topics' }, match: ['topics', 'topic', 'contents'] },
+  { label: 'Media', icon: 'films', route: { name: 'media' }, match: ['media', 'show'] },
   { label: 'Search', icon: 'search', route: { name: 'search', q: '' }, match: ['search'] },
 ];
 
 const LATER: NavItem[] = [
-  { label: 'Films and TV', icon: 'films', match: [] },
   { label: 'Boards', icon: 'boards', match: [] },
   { label: 'Collections', icon: 'collections', match: [] },
 ];
+
+// On the phone Media lives inside Topics, so Topics stays lit there.
+const PHONE_TOPICS: NavItem = { ...MAIN[3], match: [...MAIN[3].match, 'media', 'show'] };
 
 const SETTINGS: NavItem = { label: 'Settings', icon: 'settings', route: { name: 'settings' }, match: ['settings'] };
 
@@ -72,6 +76,9 @@ function Screen({ route }: { route: Route }) {
     case 'topic':
     case 'contents':
       return <TopicsScreen route={route} />;
+    case 'media':
+    case 'show':
+      return <MediaScreen route={route} />;
     case 'search':
       return <SearchScreen q={route.q} />;
     case 'settings':
@@ -118,8 +125,8 @@ export function App() {
           <Icon name="plus" size={26} />
         </a>
         <NavLink item={MAIN[2]} current={route} />
-        <NavLink item={MAIN[3]} current={route} />
-        <NavLink item={MAIN[4]} current={route} />
+        <NavLink item={PHONE_TOPICS} current={route} />
+        <NavLink item={MAIN[5]} current={route} />
       </nav>
     </div>
   );

@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import type { ShowItem } from '../src/db/model';
+import { changeWatchState, cleanFeeling, findShows, hasTitle, lastWatched, newShow, ownFeelings, placesIn, seenAnswer, showLine, sortShows } from '../src/media/media';
+
+let n = 0;
+function show(title: string, extra: Partial<ShowItem> = {}): ShowItem {
+  n++;
+  return { id: `s${n}`, kind: 'show', created: n, updated: n, deleted: false, source: 'test', refs: [], ...newShow(title), ...extra };
+}
+const watch = (day: string | null) => ({ id: `w${day}`, day, where: '', with: '' });
+
+describe('Have I seen it?', () => {
+  it('says when you watched it and your stars', () => {
+    expect(seenAnswer(show('Moonfield', { state: 'watched', rating: 4.5, watches: [watch('2025-03-14')] }))).toBe('Watched 14 Mar 2025 · 4½ stars');
+  });
+  it('uses the latest watch and counts rewatches', () => {
+    expect(seenAnswer(show('Moonfield', { state: 'watched', watches: [watch('2021-01-02'), watch('2024-06-30'), watch(null)] }))).toBe('Watched 30 Jun 2024 · seen three times');
+  });
+  it('copes with a watch with no date', () => {
+    expect(seenAnswer(show('Moonfield', { state: 'watched', watches: [watch(null)] }))).toBe('Watched');
+  });
+  it('says the state when not watched', () => {
+    expect(seenAnswer(show('Moonfield'))).toBe('Want to watch');
+    expect(seenAnswer(show('Moonfield', { state: 'stopped', rating: 2 }))).toBe('Stopped watching · 2 stars');
+  });
+});
+
+describe('finding titles', () => {
+  const list = [show('The Paper Lantern'), show('Lantern Bay'), show('A Quiet Harbour'), show('Harbour Lights Lantern')];
+  it('puts the same title first, ignoring "the"', () => {
+    expect(findShows('paper lantern', list)[0].title).toBe('The Paper Lantern');
+    expect(findShows('the paper lantern', list)[0].title).toBe('The Paper Lantern');
+  });
+  it('then titles starting with it, then any holding every word', () => {
+    expect(findShows('lantern', list).map((s) => s.title)).toEqual(['Lantern Bay', 'Harbour Lights Lantern', 'The Paper Lantern']);
+  });
+  it('finds nothing for an empty search', () => {
+    expect(findShows('  ', list)).toEqual([]);
+  });
+  it('knows a title already in the list, written any way', () => {
+    expect(hasTitle('paper LANTERN', list)).toBe(true);
+    expect(hasTitle('quiet harbour', list)).toBe(true);
+    expect(hasTitle('Paper', list)).toBe(false);
+  });
+});
+
+describe('states and watches', () => {
+  it('marking Watched adds a watch today only when there is none', () => {
+    const fresh = changeWatchState({ watches: [] }, 'watched', '2026-12-03');
+    expect(fresh.watches?.[0].day).toBe('2026-12-03');
+    expect(changeWatchState({ watches: [watch('2020-01-01')] }, 'watched', '2026-12-03').watches).toBeUndefined();
+    expect(changeWatchState({ watches: [] }, 'watching', '2026-12-03').watches).toBeUndefined();
+  });
+  it('finds the last watch', () => {
+    expect(lastWatched({ watches: [watch('2023-01-01'), watch(null), watch('2025-02-02')] })).toBe('2025-02-02');
+    expect(lastWatched({ watches: [] })).toBeNull();
+  });
+  it('sorts Watching, Want to watch, Watched (newest), Stopped', () => {
+    const a = show('A', { state: 'watched', watches: [watch('2020-01-01')] });
+    const b = show('B', { state: 'stopped' });
+    const c = show('C', { state: 'watched', watches: [watch('2025-01-01')] });
+    const d = show('D', { state: 'watching' });
+    const e = show('E');
+    expect(sortShows([a, b, c, d, e]).map((s) => s.title)).toEqual(['D', 'E', 'C', 'A', 'B']);
+  });
+});
+
+describe('words', () => {
+  it('tidies feelings and keeps your own apart', () => {
+    expect(cleanFeeling('  Cosy   Autumn ')).toBe('cosy autumn');
+    expect(ownFeelings([show('x', { feelings: ['funny', 'cosy autumn'] })])).toEqual(['cosy autumn']);
+  });
+  it('offers the usual places and your own', () => {
+    const places = placesIn([show('x', { watches: [{ ...watch(null), where: 'Village hall' }, { ...watch(null), where: 'netflix' }] })]);
+    expect(places).toContain('Village hall');
+    expect(places.filter((p) => p.toLowerCase() === 'netflix')).toHaveLength(1);
+  });
+  it('describes a title', () => {
+    expect(showLine({ format: 'series', year: 2019 })).toBe('Series · 2019');
+    expect(showLine({ format: 'film', year: null })).toBe('Film');
+  });
+});

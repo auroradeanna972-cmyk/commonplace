@@ -2,6 +2,7 @@
 // recently visited topics, and the way into the Contents page.
 
 import { useState } from 'preact/hooks';
+import { Icon } from '../app/icons';
 import { useLive, useStore } from '../app/context';
 import { go } from '../app/router';
 import { CONTENTS_ID, type TopicItem } from '../db/model';
@@ -18,14 +19,19 @@ function countLine(c: { pages: number; topics: number } | undefined): string {
   return parts.join(' · ');
 }
 
-export function TopicsTabs({ current }: { current: 'az' | 'contents' }) {
+/** A to Z and Contents; on the phone Media sits here too (on bigger screens it has its own place in the rail). */
+export function TopicsTabs({ current }: { current: 'az' | 'contents' | 'media' }) {
   return (
-    <div class="segmented" role="group" aria-label="Topics view">
+    <div class={`segmented topics-tabs${current === 'media' ? ' phone-only' : ''}`} role="group" aria-label="Topics view">
       <a href="#/topics" class="seg-link" aria-pressed={current === 'az'}>
         A to Z
       </a>
       <a href="#/contents" class="seg-link" aria-pressed={current === 'contents'}>
         Contents
+      </a>
+      <a href="#/media" class="seg-link phone-only" aria-pressed={current === 'media'}>
+        <Icon name="films" size={16} />
+        Media
       </a>
     </div>
   );

@@ -16,11 +16,13 @@ export function SearchScreen({ q }: { q: string }) {
   const items = useLive(async (s) => {
     const all = await s.all();
     return all
-      .filter((i) => i.kind === 'page' || i.kind === 'topic' || i.kind === 'book')
+      .filter((i) => i.kind === 'page' || i.kind === 'topic' || i.kind === 'book' || i.kind === 'show')
       .map((i): Searchable => {
         if (i.kind === 'page') return { id: i.id, kind: 'page', title: i.day ? dayTitle(i.day) : i.title.trim() || 'Untitled', aliases: [], text: i.text, updated: i.updated, day: i.day };
         if (i.kind === 'book')
           return { id: i.id, kind: 'book', title: i.title.trim() || 'Untitled', aliases: i.authors, text: [i.categories.join(' '), i.publisher, i.isbn, i.text].filter(Boolean).join(' · '), updated: i.updated, day: null };
+        if (i.kind === 'show')
+          return { id: i.id, kind: 'show', format: i.format, title: i.title.trim() || 'Untitled', aliases: [], text: [i.feelings.join(' '), i.recommendedBy, i.text].filter(Boolean).join(' · '), updated: i.updated, day: null };
         const t = i as TopicItem;
         return { id: t.id, kind: 'topic', title: t.title.trim() || 'Untitled', aliases: t.aliases, text: t.text, updated: t.updated, day: null };
       });
@@ -42,7 +44,7 @@ export function SearchScreen({ q }: { q: string }) {
           ref={input}
           type="search"
           value={query}
-          placeholder="Search every page, topic and book"
+          placeholder="Search every page, topic, book and film"
           aria-label="Search"
           onInput={(e) => {
             const v = (e.target as HTMLInputElement).value;

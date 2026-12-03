@@ -36,6 +36,7 @@ function put(item: Item) {
     title: titleFor(item),
     aliases: item.kind === 'topic' ? item.aliases : item.kind === 'book' ? item.authors : [],
     day: item.kind === 'page' ? item.day : null,
+    ...(item.kind === 'show' ? { format: item.format } : {}),
     deleted: item.deleted,
     updated: item.updated,
   });
@@ -59,7 +60,8 @@ export function linkables(): TitleEntry[] {
 }
 
 /** What to call an entry in lists and suggestions. */
-export function kindLabel(e: { kind: Linkable['kind']; day?: string | null }): string {
+export function kindLabel(e: { kind: Linkable['kind']; day?: string | null; format?: 'film' | 'series' }): string {
+  if (e.kind === 'show') return e.format === 'series' ? 'Series' : 'Film';
   return e.kind === 'topic' ? 'Topic' : e.kind === 'book' ? 'Book' : e.day ? 'Day' : 'Page';
 }
 
