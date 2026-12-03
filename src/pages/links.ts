@@ -1,5 +1,6 @@
 // Links between notes, kept apart from the editor so they can be tested.
-// A link is an inline `ref` node in the editor document: { id, label }.
+// A link is an inline `ref` node in the editor document: { id, label }, or a
+// pulled-in quote (`bookQuote`), which links to its book.
 
 export interface DocNode {
   type?: string;
@@ -14,6 +15,8 @@ export function linksIn(doc: unknown): string[] {
   const walk = (n: DocNode | undefined) => {
     if (!n || typeof n !== 'object') return;
     if (n.type === 'ref' && typeof n.attrs?.id === 'string' && !out.includes(n.attrs.id)) out.push(n.attrs.id);
+    // A quote pulled into a note links the note to the quote's book.
+    if (n.type === 'bookQuote' && typeof n.attrs?.book === 'string' && n.attrs.book && !out.includes(n.attrs.book)) out.push(n.attrs.book);
     n.content?.forEach(walk);
   };
   walk(doc as DocNode);

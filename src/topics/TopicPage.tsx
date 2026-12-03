@@ -169,7 +169,7 @@ function TopicView({ topic, topics, chapters }: { topic: TopicItem; topics: Topi
         <PageEditor
           doc={topic.doc}
           label="Notes on this topic"
-          placeholder="What it's about, or a summary. Type [[ to link a page, # for a topic."
+          placeholder="What it's about, or a summary. Type [[ to link a page, # for a topic, @ for a book or a quote."
           onChange={(c: EditorChange) => queue({ doc: c.doc, text: c.text, links: c.links })}
           createPage={async (t) => (await store.create('page', { title: t, day: null, doc: null, text: '', topics: [topic.id], links: [] })).id}
           createTopic={(t) => createTopic(store, t)}

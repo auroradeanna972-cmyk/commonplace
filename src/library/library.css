@@ -160,3 +160,16 @@
   .bookcase { padding: var(--space-3) var(--space-3) 0; }
   .shelf-row { margin: 0 calc(-1 * var(--space-3)); padding: 0 var(--space-3) 18px; }
 }
+
+/* Quotes (3e) */
+.quotes-card { display: flex; flex-direction: column; gap: var(--space-3); }
+.quotes-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.quotes-head h2 { margin: 0; }
+.quotes-card > .caption { margin: 0; }
+.quote-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.quote-entry { margin: 0; padding: var(--space-3) var(--space-4); border-left: 3px solid var(--color-shelf-edge); background: var(--color-shelf-back); border-radius: 0 8px 8px 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.quote-entry blockquote { margin: 0; font-style: italic; white-space: pre-wrap; color: var(--color-ink); line-height: 1.55; }
+.quote-entry figcaption { margin: 0; }
+.quote-note { margin: 0; color: var(--color-ink-soft); }
+.quote-actions { margin: 0; gap: var(--space-2); }
+.quote-form .quote-text { min-height: 96px; }

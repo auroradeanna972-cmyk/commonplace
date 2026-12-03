@@ -1,4 +1,5 @@
-// The typed-page editor (TipTap): headings, lists, checklists, quotes and [[links]].
+// The typed-page editor (TipTap): headings, lists, checklists, quotes, [[links]],
+// # topics and @ books (and quotes from them).
 // It reports changes; saving is up to the screen that holds it.
 
 import { Editor } from '@tiptap/core';
@@ -9,6 +10,9 @@ import StarterKit from '@tiptap/starter-kit';
 import { useEffect, useRef } from 'preact/hooks';
 import { linksIn } from './links';
 import { RefNode } from './refNode';
+import { QuoteNode } from './quoteNode';
+import { useStore } from '../app/context';
+import { newBook } from '../library/library';
 
 export interface EditorChange {
   doc: unknown;
@@ -37,6 +41,7 @@ export function editorIn(el: Element): Editor | undefined {
 /** Give each page its own `key` so a different page gets a fresh editor. */
 export function PageEditor(props: Props) {
   const host = useRef<HTMLDivElement>(null);
+  const store = useStore();
   const latest = useRef(props);
   latest.current = props;
 
@@ -56,8 +61,10 @@ export function PageEditor(props: Props) {
         RefNode.configure({
           createPage: (t) => latest.current.createPage(t),
           createTopic: (t) => latest.current.createTopic(t),
+          createBook: async (t) => (await store.create('book', newBook(t, [], 'wish'))).id,
           open: (id) => latest.current.open(id),
         }),
+        QuoteNode.configure({ open: (id) => latest.current.open(id) }),
       ],
       onUpdate: ({ editor }) => {
         const doc = editor.getJSON();

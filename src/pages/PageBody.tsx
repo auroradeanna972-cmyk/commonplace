@@ -135,7 +135,7 @@ export function PageBody({ page, day, autofocus, sheet, titlePlaceholder }: Prop
         key={fresh.n}
         doc={(fresh.doc ?? null) as PageItem['doc']}
         label="Page text"
-        placeholder={day ? 'Write anything. Type [[ to link a page, # for a topic.' : 'Start writing. Type [[ to link a page, # for a topic.'}
+        placeholder={day ? 'Write anything. Type [[ to link a page, # for a topic, @ for a book or a quote.' : 'Start writing. Type [[ to link a page, # for a topic, @ for a book or a quote.'}
         autofocus={autofocus && fresh.n === 0}
         onChange={(change) => {
           // A topic typed with # in the text joins the page's topics.

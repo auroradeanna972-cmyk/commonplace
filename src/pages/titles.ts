@@ -1,7 +1,7 @@
 // Every page's and topic's current title, kept in memory so links always show the
 // latest name (renaming a page renames every link to it) and suggestions are instant.
 
-import { dayTitle, type Item } from '../db/model';
+import { dayTitle, type Item, type QuoteItem } from '../db/model';
 import type { Store } from '../db/store';
 import type { Linkable } from './links';
 
@@ -17,11 +17,18 @@ export function titleFor(item: Item): string {
   if (item.kind === 'contents') return 'Contents';
   if (item.kind === 'ink') return 'Handwriting';
   if (item.kind === 'cover') return 'Cover';
+  if (item.kind === 'quote') return 'Quote';
   if (item.kind === 'page' && item.day) return dayTitle(item.day);
   return item.title.trim() || 'Untitled';
 }
 
+const quotes = new Map<string, QuoteItem>();
+
 function put(item: Item) {
+  if (item.kind === 'quote') {
+    quotes.set(item.id, item);
+    return;
+  }
   if (item.kind === 'contents' || item.kind === 'notebook' || item.kind === 'ink' || item.kind === 'cover') return; // not linkable (yet)
   entries.set(item.id, {
     id: item.id,
@@ -54,6 +61,16 @@ export function linkables(): TitleEntry[] {
 /** What to call an entry in lists and suggestions. */
 export function kindLabel(e: { kind: Linkable['kind']; day?: string | null }): string {
   return e.kind === 'topic' ? 'Topic' : e.kind === 'book' ? 'Book' : e.day ? 'Day' : 'Page';
+}
+
+/** A quote, kept up to date like titles (so quotes pulled into notes show their latest words). */
+export function quoteEntry(id: string): QuoteItem | undefined {
+  return quotes.get(id);
+}
+
+/** Every quote that hasn't been deleted. */
+export function allQuotes(): QuoteItem[] {
+  return [...quotes.values()].filter((q) => !q.deleted);
 }
 
 export function onTitles(fn: () => void): () => void {

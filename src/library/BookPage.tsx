@@ -12,6 +12,7 @@ import { categoriesIn, changeState, cleanCategory, cleanIsbn, cleanRating, isbnO
 import { BookCover, Results, useLookup } from './Lookup';
 import { coverId, pictureIn, saveCover } from './covers';
 import { fillFrom } from './fill';
+import { QuotesCard } from './QuotesCard';
 import { StarPicker } from './Stars';
 
 export function BookPage({ id }: { id: string }) {
@@ -254,7 +255,7 @@ function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | n
         <PageEditor
           doc={book.doc}
           label="Your notes on this book"
-          placeholder="What you thought, what stayed with you. Type [[ to link a page, # for a topic."
+          placeholder="What you thought, what stayed with you. Type [[ to link a page, # for a topic, @ for a book or a quote."
           onChange={(c: EditorChange) => queue({ doc: c.doc, text: c.text, links: c.links })}
           createPage={async (t) => (await store.create('page', { title: t, day: null, doc: null, text: '', topics: [], links: [] })).id}
           createTopic={(t) => createTopic(store, t)}
@@ -265,17 +266,20 @@ function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | n
         />
       </article>
 
+      <QuotesCard bookId={book.id} />
+
       <MentionedIn id={book.id} />
 
       <div class="danger-row">
         {confirming ? (
           <>
-            <span>Delete “{book.title.trim() || 'Untitled'}” and your notes on it? Links to it will show as deleted.</span>
+            <span>Delete “{book.title.trim() || 'Untitled'}” with your notes and quotes from it? Links to it will show as deleted.</span>
             <button
               class="btn btn-primary"
               onClick={async () => {
                 await store.remove(book.id);
                 await store.remove(coverId(book.id));
+                for (const q of await store.all('quote')) if (q.book === book.id) await store.remove(q.id);
                 go({ name: 'library' });
               }}
             >

@@ -2,7 +2,7 @@
 // Every item has created / updated stamps and a deleted marker (kept so sync can
 // pass deletions on), plus `refs`: every id it points at, for "Mentioned in".
 
-export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover';
+export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover' | 'quote';
 
 export type Paper = 'blank' | 'lined' | 'squared' | 'dotted';
 export type PageSize = 'a4' | 'a5' | 'endless';
@@ -103,8 +103,8 @@ export interface BookItem extends Base {
   doc: unknown | null; // your notes (editor document)
   text: string;
   links: string[];
-  lookup?: 'pending' | null;
-  order?: number | null; // your own order on the shelves // added offline: details to fill in from Open Library when back online
+  lookup?: 'pending' | null; // added offline: details to fill in from Open Library when back online
+  order?: number | null; // your own order on the shelves
 }
 
 /** A book's cover, kept apart from the book so editing the book never resends the picture. Id: 'cover:<book id>'. */
@@ -116,7 +116,16 @@ export interface CoverItem extends Base {
   from: 'openlibrary' | 'own';
 }
 
-export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem;
+/** A passage from a book, with its page. It can be pulled into any note and stays linked to the book. */
+export interface QuoteItem extends Base {
+  kind: 'quote';
+  book: string;
+  text: string;
+  page: string; // as printed: '42', 'xii', '120-121', or ''
+  note: string; // your thoughts on it, optional
+}
+
+export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem;
 export type ItemOf<K extends Kind> = Extract<Item, { kind: K }>;
 
 /** Fields a caller provides when creating an item. */
