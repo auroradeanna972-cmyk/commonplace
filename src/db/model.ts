@@ -194,8 +194,8 @@ export interface ShowAvailability {
 }
 
 export type StickyColour = 'butter' | 'peach' | 'pink' | 'lilac' | 'sky' | 'mint';
-/** sticky and text show a note's writing; thing shows something of yours (a page, book, film, topic, quote or picture). */
-export type CardStyle = 'sticky' | 'text' | 'thing';
+/** sticky, text and node show a note's writing (node: in a mind map); thing shows something of yours (a page, book, film, topic, quote or picture). */
+export type CardStyle = 'sticky' | 'text' | 'thing' | 'node';
 
 /** Where a note sits on a board, in board px (the board is endless; 0, 0 is where it started). Colour and style belong to the place, not the note. */
 export interface BoardCard {
@@ -208,6 +208,9 @@ export interface BoardCard {
   z: number; // stacking order, higher is on top
   style: CardStyle;
   colour: StickyColour;
+  // Mind maps (left out on other cards):
+  parent?: string | null; // the card above it in a mind map
+  folded?: boolean; // its branch is hidden
 }
 
 /** An arrow joining two cards; it follows them when they move. */

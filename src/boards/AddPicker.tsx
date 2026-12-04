@@ -14,7 +14,7 @@ interface Result {
   label: string;
 }
 
-export function AddPicker({ onPick, onPicture, onClose }: { onPick: (id: string, kind: ThingKind) => void; onPicture: (file: File) => void; onClose: () => void }) {
+export function AddPicker({ onPick, onPicture, onMap, onClose }: { onPick: (id: string, kind: ThingKind) => void; onPicture: (file: File) => void; onMap: () => void; onClose: () => void }) {
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -89,6 +89,9 @@ export function AddPicker({ onPick, onPicture, onClose }: { onPick: (id: string,
           </button>
           <button type="button" class="btn phone-only" onClick={() => camera.current?.click()}>
             Take a photo
+          </button>
+          <button type="button" class="btn" onClick={onMap}>
+            Start a mind map
           </button>
           <span class="caption">Or paste a picture, or drop one on the board.</span>
           <input ref={file} type="file" accept="image/*" hidden onChange={(e) => chose((e.target as HTMLInputElement).files?.[0])} />

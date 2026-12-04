@@ -89,6 +89,29 @@
 .board-add-pictures { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border); }
 .jump-none { padding: 10px 12px; }
 
+/* Mind maps: rounded ideas in their branch's colour, joined by soft curves */
+.board-card.node {
+  padding: 10px 16px; border-radius: 22px; background: var(--sticky); color: var(--sticky-text);
+  border: 1px solid rgba(25, 28, 34, 0.08); box-shadow: 0 1px 2px rgba(25, 28, 34, 0.08);
+  display: flex; align-items: center;
+}
+.board-card.node > .card-text, .board-card.node > .editor { flex: 1; min-width: 0; }
+.board-card.node .prose, .board-card.node .editor .prose { font-size: 16px; line-height: 22px; }
+.board-card.node .prose p { margin: 0; }
+.board-card.node.root {
+  background: var(--color-surface); color: var(--color-ink); border: 2px solid var(--color-ink);
+  border-radius: 28px; padding: 12px 20px; justify-content: center; text-align: center;
+}
+.board-card.node.root .prose, .board-card.node.root .editor .prose { font-size: 19px; line-height: 25px; font-weight: 700; }
+.branch-line { fill: none; stroke-width: 2.5; stroke-linecap: round; opacity: 0.55; }
+.node-fold {
+  position: absolute; top: 50%; transform: translateY(-50%); min-width: 22px; height: 22px; padding: 0 5px;
+  border-radius: 11px; border: 2px solid var(--sticky-text); background: var(--color-surface); color: var(--sticky-text);
+  font: inherit; font-size: 12px; font-weight: 700; line-height: 1; cursor: pointer; touch-action: none;
+}
+.node-fold.right { right: -12px; }
+.node-fold.left { left: -12px; }
+
 .board-empty {
   position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: var(--space-1);
   padding: var(--space-5); pointer-events: none; color: var(--color-ink-soft);
@@ -114,7 +137,8 @@
   .board-zoom .icon-btn { display: none; } /* pinch instead; the % button still fits everything */
   .zoom-level { min-width: 52px; }
   .board-actions { gap: 6px; flex-wrap: nowrap; }
-  .board-actions .btn { padding-left: 10px; padding-right: 10px; }
+  .board-actions .btn { padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+  .board-actions .map-button { display: none; } /* in + Add on the phone */
 }
 
 /* Tools: Select, Pen, Arrow, Frame (and the pen's own toolbar under them) */

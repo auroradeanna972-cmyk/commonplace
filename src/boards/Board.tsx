@@ -6,6 +6,7 @@
 // (drag from one note to another) and Frame (drag out a labelled area; moving it by its
 // label carries the notes and writing inside). Pinch, Ctrl and the wheel, or − / + zoom.
 // + Add puts your pages, books, films, topics, quotes and pictures on it as cards.
+// + Mind map starts a map: Enter adds a sibling, Tab a child, Shift+Tab moves up a level.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useLive, useStore } from '../app/context';
@@ -14,7 +15,7 @@ import type { BoardArrow, BoardCard, BoardFrame, CardStyle, NoteItem, StickyColo
 import { inkId } from '../ink/ink';
 import { InkLayer, type InkState } from '../ink/layer';
 import { InkToolbar, usePenChoice, WriteSwitch } from '../notebooks/InkTools';
-import { PageEditor, type EditorChange } from '../pages/Editor';
+import { editorIn, PageEditor, type EditorChange } from '../pages/Editor';
 import { openRef } from '../pages/PageBody';
 import { docHtml } from '../pages/docHtml';
 import { createTopic } from '../topics/TopicPicker';
@@ -22,6 +23,8 @@ import { pictureIn } from '../library/covers';
 import { AddPicker } from './AddPicker';
 import { savePicture } from './pictures';
 import { ThingCard, thingLabel, thingName } from './ThingCard';
+import { newId } from '../lib/id';
+import { branchColour, branchIds, branchPath, childPlace, childrenOf, hiddenIds, inMap, isRoot, nextBranchColour, NODE_H, NODE_W, ROOT_H, ROOT_W, rootOf, siblingPlace, sideOf, step, tidy } from './mindmap';
 import {
   addArrow,
   allBoxes,
@@ -43,6 +46,7 @@ import {
   STICKY_SIZES,
   toBoard,
   toFront,
+  topZ,
   updateCard,
   zoomAt,
   type Box,
@@ -50,6 +54,9 @@ import {
 } from './boards';
 
 const viewKey = (id: string) => `commonplace.boardView.${id}`;
+
+/** Letters typed in the moment between Enter or Tab and the new node's editor appearing, put in once it's there. */
+let typeAhead: { card: string; text: string } | null = null;
 const TOOL_KEY = 'commonplace.boardTool';
 
 type Tool = 'select' | 'ink' | 'arrow' | 'frame';
@@ -82,7 +89,7 @@ type Picked = { kind: 'card' | 'arrow' | 'frame'; id: string } | null;
 
 type Gesture =
   | { kind: 'pan'; sx: number; sy: number; v: View; moved: boolean }
-  | { kind: 'move'; card: string; sx: number; sy: number; ox: number; oy: number; moved: boolean; target: EventTarget | null }
+  | { kind: 'move'; card: string; sx: number; sy: number; group: { id: string; x: number; y: number }[]; moved: boolean; target: EventTarget | null }
   | { kind: 'resize'; card: string; sx: number; sy: number; w: number; h: number; ratio: number | null }
   | { kind: 'pinch'; d0: number; s0: number; mid: [number, number]; v: View }
   | { kind: 'link'; from: string }
@@ -234,6 +241,11 @@ export function Board({ id }: { id: string }) {
     if (e.defaultPrevented || !view || e.button > 0) return; // the pen layer took it
     const target = e.target as Element;
     if (target.closest('.board-tools')) return;
+    const fold = target.closest<HTMLElement>('.node-fold');
+    if (fold?.dataset.card) {
+      toggleFold(fold.dataset.card);
+      return;
+    }
     const cardEl = target.closest<HTMLElement>('.board-card');
     const cardId = cardEl?.dataset.card ?? null;
     // Inside the note you're typing in, the editor has the pointer (except the grip and corner).
@@ -280,7 +292,12 @@ export function Board({ id }: { id: string }) {
       pick({ kind: 'arrow', id: arrowId });
       gesture.current = null;
     } else if (card && target.closest('.card-resize')) gesture.current = { kind: 'resize', card: card.id, sx: x, sy: y, w: card.w, h: card.h, ratio: cardEl?.classList.contains('picture') ? card.w / Math.max(1, card.h) : null };
-    else if (card) gesture.current = { kind: 'move', card: card.id, sx: x, sy: y, ox: card.x, oy: card.y, moved: false, target: e.target };
+    else if (card) {
+      // A mind map node brings its branch along (the centre brings the whole map).
+      const ids = new Set(inMap(card) ? branchIds(cards, card.id) : [card.id]);
+      const group = cards.filter((c) => ids.has(c.id)).map((c) => ({ id: c.id, x: c.x, y: c.y }));
+      gesture.current = { kind: 'move', card: card.id, sx: x, sy: y, group, moved: false, target: e.target };
+    }
     else gesture.current = { kind: 'pan', sx: x, sy: y, v: view, moved: false };
   };
 
@@ -311,7 +328,10 @@ export function Board({ id }: { id: string }) {
     } else if (g.kind === 'move') {
       if (!g.moved && Math.hypot(dx, dy) < 4) return;
       g.moved = true;
-      setCards(updateCard(cur.cards, g.card, { x: Math.round(g.ox + dx / view.scale), y: Math.round(g.oy + dy / view.scale) }));
+      const mx = Math.round(dx / view.scale);
+      const my = Math.round(dy / view.scale);
+      const from = new Map(g.group.map((p) => [p.id, p]));
+      setCards(cur.cards.map((c) => (from.has(c.id) ? { ...c, x: from.get(c.id)!.x + mx, y: from.get(c.id)!.y + my } : c)));
     } else if (g.kind === 'resize') {
       const c = cur.cards.find((x) => x.id === g.card);
       if (c) {
@@ -422,11 +442,158 @@ export function Board({ id }: { id: string }) {
       pick({ kind: 'card', id: there.id });
       return;
     }
-    const [cx, cy] = toBoard(view, at?.[0] ?? r.width / 2, at?.[1] ?? r.height / 2);
-    const card = newCard(live.current.cards, item, cx, cy, 'thing', 'butter', thingSize(kind, picture));
-    saveCards([...live.current.cards, card]);
+    const cur = live.current.cards;
+    const size = thingSize(kind, picture);
+    const parent = !at && sel && inMap(sel) ? sel : undefined;
+    let card: BoardCard;
+    if (parent) {
+      // With a mind map node picked, it goes on the map as that node's child.
+      card = { id: newId(), item, ...childPlace(cur, parent, size, heights), ...size, z: topZ(cur) + 1, style: 'thing', colour: isRoot(parent) ? nextBranchColour(cur, parent.id) : parent.colour, parent: parent.id };
+    } else {
+      const [cx, cy] = toBoard(view, at?.[0] ?? r.width / 2, at?.[1] ?? r.height / 2);
+      card = newCard(cur, item, cx, cy, 'thing', 'butter', size);
+    }
+    saveCards([...cur.map((c) => (c.id === parent?.id && c.folded ? { ...c, folded: false } : c)), card]);
     pick({ kind: 'card', id: card.id });
+    reveal(card);
   };
+
+  /** Pans just enough to show a box that's off screen. */
+  const reveal = (b: Box) => {
+    const v = viewRef.current;
+    if (!v || !area.current) return;
+    const r = area.current.getBoundingClientRect();
+    const m = 24;
+    const left = b.x * v.scale + v.x;
+    const top = b.y * v.scale + v.y;
+    const right = left + b.w * v.scale;
+    const bottom = top + b.h * v.scale;
+    const dx = left < m ? m - left : right > r.width - m ? r.width - m - right : 0;
+    const dy = top < m ? m - top : bottom > r.height - 120 ? r.height - 120 - bottom : 0;
+    if (dx || dy) setView({ ...v, x: v.x + dx, y: v.y + dy });
+  };
+
+  /** A mind map node: a new map's centre, or a child or sibling of a node, ready to type in. */
+  const addNode = async (how: 'map' | 'child' | 'sibling', from?: BoardCard) => {
+    if (!view || !area.current) return;
+    // The card and its editor come at once (so typing straight after Tab isn't lost); the note is saved just after.
+    const note = { id: newId() };
+    let next = live.current.cards;
+    let card: BoardCard;
+    if (how === 'map' || !from) {
+      const r = area.current.getBoundingClientRect();
+      const [cx, cy] = toBoard(view, r.width / 2, r.height / 2);
+      card = { ...newCard(next, note.id, cx, cy, 'node', 'butter', { w: ROOT_W, h: ROOT_H }), parent: null };
+    } else {
+      const parent = how === 'child' || isRoot(from) ? from : next.find((c) => c.id === from.parent);
+      if (!parent) return;
+      if (parent.folded) next = updateCard(next, parent.id, { folded: false });
+      const size = { w: NODE_W, h: NODE_H };
+      const at = how === 'child' || isRoot(from) ? childPlace(next, parent, size, heights) : siblingPlace(next, from, size, heights);
+      card = { id: newId(), item: note.id, ...at, ...size, z: topZ(next) + 1, style: 'node', colour: isRoot(parent) ? nextBranchColour(next, parent.id) : parent.colour, parent: parent.id };
+    }
+    if (tool !== 'select') setTool('select');
+    fresh.current.add(note.id);
+    typeAhead = { card: card.id, text: '' };
+    saveCards([...next, card]);
+    setPicked({ kind: 'card', id: card.id });
+    setConfirmRemove(false);
+    setEditing(card.id);
+    reveal(card);
+    await store.create('note', { id: note.id, doc: null, text: '', links: [] });
+  };
+  /** Notes just made for new nodes, shown before the store has them. */
+  const fresh = useRef(new Set<string>());
+
+  /** Shift+Tab: a node moves up a level, beside its old parent, bringing its branch. */
+  const outdent = (c: BoardCard) => {
+    const cur = live.current.cards;
+    const parent = cur.find((x) => x.id === c.parent);
+    const grand = parent?.parent ? cur.find((x) => x.id === parent.parent) : undefined;
+    if (!grand) return;
+    const branch = new Set(branchIds(cur, c.id));
+    const others = cur.filter((x) => !branch.has(x.id));
+    const at = childPlace(others, grand, { w: c.w, h: c.h }, heights);
+    const dx = at.x - c.x;
+    const dy = at.y - c.y;
+    const colour = isRoot(grand) ? nextBranchColour(others, grand.id) : grand.colour;
+    saveCards(cur.map((x) => (x.id === c.id ? { ...x, parent: grand.id, x: at.x, y: at.y, colour } : branch.has(x.id) ? { ...x, x: x.x + dx, y: x.y + dy, colour } : x)));
+  };
+
+  const toggleFold = (cardId: string) => {
+    const c = live.current.cards.find((x) => x.id === cardId);
+    if (!c) return;
+    saveCards(updateCard(live.current.cards, cardId, { folded: !c.folded }));
+    if (!c.folded && editing && branchIds(live.current.cards, cardId).slice(1).includes(editing)) setEditing(null);
+  };
+
+  const tidyMap = (cardId: string) => {
+    const root = rootOf(live.current.cards, cardId);
+    if (!root) return;
+    const to = tidy(live.current.cards, root.id, heights);
+    saveCards(live.current.cards.map((c) => (to.has(c.id) ? { ...c, ...to.get(c.id)! } : c)));
+  };
+  const mapActs = useRef({ addNode, outdent });
+  mapActs.current = { addNode, outdent };
+
+  // Typing in a node: Enter adds a sibling, Tab a child, Shift+Tab moves it up a level
+  // (Shift+Enter is a new line; the [[ # @ suggestions keep their own Enter and Tab).
+  useEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    const keys = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.key !== 'Tab') return;
+      const cardEl = (e.target as Element).closest?.<HTMLElement>('.board-card.node.editing');
+      if (!cardEl || document.querySelector('.suggest')) return;
+      if (e.key === 'Enter' && (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey)) return;
+      const c = live.current.cards.find((x) => x.id === cardEl.dataset.card);
+      if (!c) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === 'Tab' && e.shiftKey) return mapActs.current.outdent(c);
+      void mapActs.current.addNode(e.key === 'Tab' ? 'child' : 'sibling', c);
+    };
+    el.addEventListener('keydown', keys, true);
+    return () => el.removeEventListener('keydown', keys, true);
+  }, [!!board]);
+
+  useEffect(() => {
+    const hold = (e: KeyboardEvent) => {
+      if (!typeAhead || e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
+      // Keys already in the new node's editor are fine; ones still reaching the old node's
+      // editor (before the new one appears) are held for the new one.
+      const t = e.target as Element;
+      const inCard = t.closest?.<HTMLElement>('.board-card');
+      if (inCard ? inCard.dataset.card === typeAhead.card : t.closest?.('input, textarea, .ProseMirror')) return;
+      typeAhead.text += e.key;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', hold, true);
+    return () => window.removeEventListener('keydown', hold, true);
+  }, []);
+
+  // A new node left empty goes again when you move on (so Enter then Escape leaves nothing behind).
+  const lastEditing = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = lastEditing.current;
+    lastEditing.current = editing;
+    if (typeAhead && typeAhead.card !== editing) typeAhead = null;
+    if (!prev || prev === editing) return;
+    // Not cancelled when editing moves on again, and new nodes count even if editing skipped
+    // past them (Enter then Escape at once still leaves nothing behind).
+    window.setTimeout(async () => {
+      const cur = live.current.cards;
+      const maybe = cur.filter((c) => c.id === prev || fresh.current.has(c.item));
+      const empty: string[] = [];
+      for (const c of maybe) {
+        if (c.style !== 'node' || !c.parent || childrenOf(cur, c.id).length || lastEditing.current === c.id) continue;
+        const n = await store.get<'note'>(c.item);
+        if (n && !n.text.trim()) empty.push(c.id);
+        else if (n) fresh.current.delete(c.item);
+      }
+      if (empty.length) await removeCards(empty);
+    }, 500);
+  }, [editing]);
   const addPicture = async (file: File, at?: [number, number]) => {
     setAdding(false);
     try {
@@ -507,18 +674,27 @@ export function Board({ id }: { id: string }) {
   const selArrow = picked?.kind === 'arrow' ? arrows.find((a) => a.id === picked.id) : undefined;
   const selFrame = picked?.kind === 'frame' ? frames.find((f) => f.id === picked.id) : undefined;
 
+  const selBranch = sel && inMap(sel) ? branchIds(cards, sel.id) : sel ? [sel.id] : [];
+  /** Takes cards off the board; their notes and pictures go too unless they're somewhere else as well. Pages, books and the rest stay. */
+  const removeCards = async (ids: string[]) => {
+    const gone = new Set(ids);
+    const cur = live.current;
+    const removed = cur.cards.filter((c) => gone.has(c.id));
+    const rest = cur.cards.filter((c) => !gone.has(c.id));
+    save({ cards: rest, arrows: arrowsFor(cur.arrows, rest) });
+    for (const c of removed) {
+      const item = await store.get(c.item);
+      if (!item || item.deleted || !ownsItem(item.kind)) continue;
+      const elsewhere = (await store.referencedBy(c.item)).some((i) => i.kind === 'board' && i.id !== id);
+      if (!elsewhere && !rest.some((x) => x.item === c.item)) await store.remove(c.item);
+    }
+  };
   const removeCard = async () => {
     if (!sel) return;
     const item = await store.get(sel.item);
-    const asks = item?.kind === 'note' ? !!item.text.trim() : item?.kind === 'picture' && !item.deleted;
+    const asks = selBranch.length > 1 || (item?.kind === 'note' ? !!item.text.trim() : item?.kind === 'picture' && !item.deleted);
     if (asks && !confirmRemove) return setConfirmRemove(true);
-    const rest = cards.filter((c) => c.id !== sel.id);
-    save({ cards: rest, arrows: arrowsFor(arrows, rest) });
-    // A note or picture goes too unless it's somewhere else as well. Pages, books and the rest stay.
-    if (item && ownsItem(item.kind) && !item.deleted) {
-      const elsewhere = (await store.referencedBy(sel.item)).some((i) => i.kind === 'board' && i.id !== id);
-      if (!elsewhere && !rest.some((c) => c.item === sel.item)) await store.remove(sel.item);
-    }
+    await removeCards(selBranch);
     pick(null);
   };
   const removePicked = () => {
@@ -539,6 +715,23 @@ export function Board({ id }: { id: string }) {
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && picked && !editing && !typing && !inkState.selected) {
         e.preventDefault();
         removePicked();
+      } else if (sel && inMap(sel) && !editing && !typing && !adding && !(e.target as Element).closest('button, a, select')) {
+        // Picked in a mind map: arrows move between nodes, Enter types, Tab adds a child.
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          const to = step(cards, sel.id, e.key);
+          e.preventDefault();
+          if (to) {
+            pick({ kind: 'card', id: to });
+            const c = cards.find((x) => x.id === to);
+            if (c) reveal(c);
+          }
+        } else if (e.key === 'Enter' && sel.style === 'node') {
+          e.preventDefault();
+          setEditing(sel.id);
+        } else if (e.key === 'Tab' && !e.shiftKey) {
+          e.preventDefault();
+          void addNode('child', sel);
+        }
       }
     };
     window.addEventListener('keydown', key);
@@ -558,7 +751,8 @@ export function Board({ id }: { id: string }) {
       </div>
     );
 
-  const sorted = cards.slice().sort((a, b) => a.z - b.z);
+  const hidden = hiddenIds(cards);
+  const sorted = cards.filter((c) => !hidden.has(c.id)).sort((a, b) => a.z - b.z);
   const byId = new Map(cards.map((c) => [c.id, c]));
   const linkFrom = gesture.current?.kind === 'link' ? byId.get(gesture.current.from) : undefined;
   const empty = !cards.length && !frames.length && !inkState.strokes;
@@ -579,6 +773,9 @@ export function Board({ id }: { id: string }) {
           </button>
           <button type="button" class="btn" onClick={() => setAdding(true)} title="Put a page, book, film, topic, quote or picture on the board">
             + Add
+          </button>
+          <button type="button" class="btn map-button" onClick={() => void addNode('map')} title="Start a mind map: Enter adds a sibling, Tab a child">
+            + Mind map
           </button>
           <span class="board-zoom" role="group" aria-label="Zoom">
             <button type="button" class="btn icon-btn" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.25)}>
@@ -610,7 +807,10 @@ export function Board({ id }: { id: string }) {
         {tool === 'ink' && <InkToolbar choice={pen} set={setPen} state={inkState} layer={ink} />}
       </header>
       {tool === 'ink' && <WriteSwitch choice={pen} set={setPen} floating />}
-      {adding && <AddPicker onPick={(item, kind) => addThing(item, kind)} onPicture={(f) => void addPicture(f)} onClose={() => setAdding(false)} />}
+      {adding && <AddPicker onMap={() => {
+        setAdding(false);
+        void addNode('map');
+      }} onPick={(item, kind) => addThing(item, kind)} onPicture={(f) => void addPicture(f)} onClose={() => setAdding(false)} />}
 
       <div class={`board-area tool-${tool}`} ref={area} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={click} onDblClick={dbl} onDragOver={dragOver} onDrop={drop}>
         {view && (
@@ -632,7 +832,13 @@ export function Board({ id }: { id: string }) {
                   <path d="M0 0 L10 5 L0 10 z" class="arrow-head picked" />
                 </marker>
               </defs>
+              {cards.map((c) => {
+                const p = c.parent ? byId.get(c.parent) : undefined;
+                if (!p || hidden.has(c.id)) return null;
+                return <path key={`b${c.id}`} class="branch-line" d={branchPath(boxOf(p), boxOf(c))} style={{ stroke: `var(--sticky-${branchColour(cards, c.id) ?? 'sky'}-text)` }} />;
+              })}
               {arrows.map((a) => {
+                if (hidden.has(a.from) || hidden.has(a.to)) return null;
                 const from = byId.get(a.from);
                 const to = byId.get(a.to);
                 const line = from && to ? arrowLine(boxOf(from), boxOf(to)) : null;
@@ -661,23 +867,31 @@ export function Board({ id }: { id: string }) {
               return c.style === 'thing' ? (
                 <ThingCard key={c.id} card={c} selected={c.id === selected} onHeight={onHeight} />
               ) : (
-                <Card key={c.id} card={c} note={notes?.get(c.item)} selected={c.id === selected} editing={c.id === editing} onHeight={onHeight} />
+                <Card
+                  key={c.id}
+                  card={c}
+                  note={notes?.get(c.item) ?? (fresh.current.has(c.item) ? blankNote(c.item) : undefined)}
+                  selected={c.id === selected}
+                  editing={c.id === editing}
+                  onHeight={onHeight}
+                  node={c.style === 'node' ? { root: !c.parent, colour: branchColour(cards, c.id), kids: childrenOf(cards, c.id).length, folded: !!c.folded, hiddenCount: c.folded ? branchIds(cards, c.id).length - 1 : 0, side: sideOf(cards, c.id) } : undefined}
+                />
               );
             })}
           </div>
         )}
         {empty && (
           <div class="board-empty">
-            <p>Add a sticky or some text, pick the Pen to write, or + Add your pages, books, films and pictures.</p>
+            <p>Add a sticky or some text, start a mind map, pick the Pen to write, or + Add your pages, books, films and pictures.</p>
             <p class="caption">Drag the space to move about, pinch or Ctrl and scroll to zoom. Double-click anywhere for a sticky.</p>
           </div>
         )}
-        {sel && sel.style === 'thing' && <ThingTools key={sel.id} card={sel} confirm={confirmRemove} onOpen={() => void openThing(sel.item)} onRemove={() => void removeCard()} onKeep={() => setConfirmRemove(false)} />}
+        {sel && sel.style === 'thing' && <ThingTools key={sel.id} card={sel} confirm={confirmRemove} branch={selBranch.length} onOpen={() => void openThing(sel.item)} onRemove={() => void removeCard()} onKeep={() => setConfirmRemove(false)} />}
         {sel && sel.style !== 'thing' && (
           <div class="board-tools" role="toolbar" aria-label="This note">
             {confirmRemove ? (
               <>
-                <span>Remove this note and its writing?</span>
+                <span>{selBranch.length > 1 ? `Remove this branch (${selBranch.length} ideas) and its writing?` : `Remove this ${sel.style === 'node' ? 'idea' : 'note'} and its writing?`}</span>
                 <button type="button" class="btn btn-primary" onClick={() => void removeCard()}>
                   Remove
                 </button>
@@ -686,6 +900,34 @@ export function Board({ id }: { id: string }) {
                 </button>
               </>
             ) : (
+              sel.style === 'node' ? (
+                <>
+                  <button type="button" class="btn" onClick={() => void addNode('child', sel)} title="Tab">
+                    + Child
+                  </button>
+                  {sel.parent && (
+                    <button type="button" class="btn" onClick={() => void addNode('sibling', sel)} title="Enter">
+                      + Sibling
+                    </button>
+                  )}
+                  {editing !== sel.id && (
+                    <button type="button" class="btn" onClick={() => setEditing(sel.id)}>
+                      Edit
+                    </button>
+                  )}
+                  {sel.parent && childrenOf(cards, sel.id).length > 0 && (
+                    <button type="button" class="btn" onClick={() => toggleFold(sel.id)}>
+                      {sel.folded ? 'Show branch' : 'Fold'}
+                    </button>
+                  )}
+                  <button type="button" class="btn" onClick={() => tidyMap(sel.id)} title="Lay the map out neatly">
+                    Tidy
+                  </button>
+                  <button type="button" class="btn" onClick={() => void removeCard()}>
+                    Remove
+                  </button>
+                </>
+              ) : (
               <>
                 <span class="segmented" role="group" aria-label="Kind">
                   {(['sticky', 'text'] as const).map((s) => (
@@ -719,6 +961,7 @@ export function Board({ id }: { id: string }) {
                   Remove
                 </button>
               </>
+              )
             )}
           </div>
         )}
@@ -739,7 +982,7 @@ export function Board({ id }: { id: string }) {
   );
 }
 
-function ThingTools({ card, confirm, onOpen, onRemove, onKeep }: { card: BoardCard; confirm: boolean; onOpen: () => void; onRemove: () => void; onKeep: () => void }) {
+function ThingTools({ card, confirm, branch, onOpen, onRemove, onKeep }: { card: BoardCard; confirm: boolean; branch: number; onOpen: () => void; onRemove: () => void; onKeep: () => void }) {
   const item = useLive((s) => s.get(card.item), [card.item]);
   const gone = item !== undefined && (!item || item.deleted);
   const picture = item?.kind === 'picture';
@@ -747,7 +990,7 @@ function ThingTools({ card, confirm, onOpen, onRemove, onKeep }: { card: BoardCa
     <div class="board-tools" role="toolbar" aria-label={`This ${thingLabel(item ?? undefined).toLowerCase()}`}>
       {confirm ? (
         <>
-          <span>Remove this picture from the board?</span>
+          <span>{branch > 1 ? `Remove this and the ${branch - 1} under it from the map?` : 'Remove this picture from the board?'}</span>
           <button type="button" class="btn btn-primary" onClick={onRemove}>
             Remove
           </button>
@@ -800,7 +1043,21 @@ function FrameTools({ frame, focus, onTitle, onRemove }: { frame: BoardFrame; fo
   );
 }
 
-function Card({ card, note, selected, editing, onHeight }: { card: BoardCard; note: NoteItem | undefined; selected: boolean; editing: boolean; onHeight: (h: number) => void }) {
+/** A new node's note before it's saved (only its id and empty writing are used). */
+function blankNote(id: string): NoteItem {
+  return { id, kind: 'note', doc: null, text: '', links: [], created: 0, updated: 0, deleted: false, source: 'app', refs: [] };
+}
+
+interface NodeLook {
+  root: boolean;
+  colour: StickyColour | null;
+  kids: number;
+  folded: boolean;
+  hiddenCount: number;
+  side: 'left' | 'right';
+}
+
+function Card({ card, note, selected, editing, onHeight, node }: { card: BoardCard; note: NoteItem | undefined; selected: boolean; editing: boolean; onHeight: (h: number) => void; node?: NodeLook }) {
   const html = useMemo(() => docHtml(note?.doc), [note?.doc]);
   const el = useRef<HTMLDivElement>(null);
   const report = useRef(onHeight);
@@ -810,23 +1067,49 @@ function Card({ card, note, selected, editing, onHeight }: { card: BoardCard; no
     ro.observe(el.current!);
     return () => ro.disconnect();
   }, []);
-  const label = note?.text.trim() ? note.text.trim().slice(0, 80) : card.style === 'sticky' ? 'Empty sticky note' : 'Empty text box';
+  const label = note?.text.trim() ? note.text.trim().slice(0, 80) : node ? (node.root ? 'Empty mind map centre' : 'Empty idea') : card.style === 'sticky' ? 'Empty sticky note' : 'Empty text box';
+  const colour = node ? (node.colour ?? 'sky') : card.colour;
+  useEffect(() => {
+    if (!editing || typeAhead?.card !== card.id) return;
+    let frames = 0;
+    let raf = 0;
+    const look = () => {
+      const host = el.current?.querySelector('.editor');
+      const ed = host ? editorIn(host) : undefined;
+      if (!ed && frames++ < 60) {
+        raf = requestAnimationFrame(look);
+        return;
+      }
+      const text = typeAhead?.card === card.id ? typeAhead.text : '';
+      typeAhead = null;
+      // Held letters come before anything typed since, so they go at the start.
+      if (ed && text) ed.chain().insertContentAt(1, text).focus('end').run();
+      else ed?.commands.focus('end');
+    };
+    raf = requestAnimationFrame(look);
+    return () => cancelAnimationFrame(raf);
+  }, [editing]);
   return (
     <div
       ref={el}
-      class={`board-card ${card.style}${selected ? ' selected' : ''}${editing ? ' editing' : ''}`}
+      class={`board-card ${card.style}${node?.root ? ' root' : ''}${selected ? ' selected' : ''}${editing ? ' editing' : ''}`}
       data-card={card.id}
-      style={{ left: `${card.x}px`, top: `${card.y}px`, width: `${card.w}px`, minHeight: `${card.h}px`, zIndex: card.z, '--sticky': `var(--sticky-${card.colour})`, '--sticky-text': `var(--sticky-${card.colour}-text)` }}
+      style={{ left: `${card.x}px`, top: `${card.y}px`, width: `${card.w}px`, minHeight: `${card.h}px`, zIndex: card.z, '--sticky': `var(--sticky-${colour})`, '--sticky-text': `var(--sticky-${colour}-text)` }}
       role="group"
       aria-label={label}
     >
       {editing && <span class="card-grip" title="Drag to move" aria-hidden="true" />}
       {editing && note ? (
-        <NoteEditor note={note} />
+        <NoteEditor note={note} placeholder={node ? (node.root ? 'Main idea' : 'Idea') : undefined} />
       ) : html ? (
         <div class="prose card-text" dangerouslySetInnerHTML={{ __html: html }} />
       ) : (
-        <p class="card-text card-empty">{card.style === 'sticky' ? 'Tap again to write' : 'Text'}</p>
+        <p class="card-text card-empty">{node ? (node.root ? 'Main idea' : 'Idea') : card.style === 'sticky' ? 'Tap again to write' : 'Text'}</p>
+      )}
+      {node && !node.root && node.kids > 0 && (
+        <button type="button" class={`node-fold ${node.side}`} data-card={card.id} aria-label={node.folded ? `Show ${node.hiddenCount} hidden` : 'Fold this branch'} aria-expanded={!node.folded}>
+          {node.folded ? node.hiddenCount : '−'}
+        </button>
       )}
       {selected && <span class="card-resize" title="Drag to resize" aria-hidden="true" />}
     </div>
@@ -834,7 +1117,7 @@ function Card({ card, note, selected, editing, onHeight }: { card: BoardCard; no
 }
 
 /** Typing in a note; saved a moment after you stop, and when you're done. */
-function NoteEditor({ note }: { note: NoteItem }) {
+function NoteEditor({ note, placeholder }: { note: NoteItem; placeholder?: string }) {
   const store = useStore();
   const pending = useRef<Partial<NoteItem> | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -850,7 +1133,7 @@ function NoteEditor({ note }: { note: NoteItem }) {
       key={note.id}
       doc={note.doc}
       label="Note"
-      placeholder="Write… [[ links a page, # a topic, @ a book or film"
+      placeholder={placeholder ?? 'Write… [[ links a page, # a topic, @ a book or film'}
       autofocus
       onChange={(c: EditorChange) => {
         pending.current = { doc: c.doc, text: c.text, links: c.links };

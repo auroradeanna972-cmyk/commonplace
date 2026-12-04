@@ -109,7 +109,9 @@ function Preview({ board }: { board: BoardItem }) {
         .slice()
         .sort((x, y) => x.z - y.z)
         .map((c) =>
-          c.style === 'thing' ? (
+          c.style === 'node' ? (
+            <rect key={c.id} x={c.x} y={c.y} width={c.w} height={c.h} rx={c.h / 2} fill={c.parent ? `var(--sticky-${c.colour})` : 'var(--color-surface)'} stroke="var(--color-border-strong)" stroke-width={Math.max(2, (b.w + b.h) / 400)} />
+          ) : c.style === 'thing' ? (
             <rect key={c.id} x={c.x} y={c.y} width={c.w} height={c.h} rx={8} fill="var(--color-surface)" stroke="var(--color-border-strong)" stroke-width={Math.max(2, (b.w + b.h) / 400)} />
           ) : c.style === 'sticky' ? (
             <rect key={c.id} x={c.x} y={c.y} width={c.w} height={c.h} rx={6} fill={`var(--sticky-${c.colour})`} stroke="rgba(0,0,0,0.08)" />
