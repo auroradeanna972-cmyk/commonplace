@@ -27,17 +27,33 @@ export function titleFor(item: Item): string {
 
 const quotes = new Map<string, QuoteItem>();
 /** Boards and notes aren't linkable yet, but links to where they are still need to know them. */
-const places = new Map<string, 'board' | 'note'>();
+const places = new Map<string, Place>();
+type Place = 'board' | 'note' | 'collection' | 'record';
+const collections = new Map<string, TitleEntry>();
 const boards = new Map<string, TitleEntry>();
 const boardItems = new Map<string, Set<string>>();
 const notes = new Map<string, NoteItem>();
 
-/** 'board' or 'note' for those ids; anything else is in titleEntry. */
-export function placeKind(id: string): 'board' | 'note' | undefined {
+/** 'board', 'note', 'collection' or 'record' for those ids (their address); anything else is in titleEntry. */
+export function placeKind(id: string): Place | undefined {
   return places.get(id);
 }
 
 function put(item: Item) {
+  if (item.kind === 'collection') {
+    if (item.deleted) {
+      places.delete(item.id);
+      collections.delete(item.id);
+    } else {
+      places.set(item.id, 'collection');
+      collections.set(item.id, { id: item.id, kind: 'collection', title: item.title.trim() || 'Untitled collection', deleted: false, updated: item.updated });
+    }
+    return;
+  }
+  if (item.kind === 'record') {
+    if (item.deleted) places.delete(item.id);
+    else places.set(item.id, 'record');
+  }
   if (item.kind === 'quote') {
     quotes.set(item.id, item);
     return;
@@ -65,6 +81,7 @@ function put(item: Item) {
     aliases: item.kind === 'topic' ? item.aliases : item.kind === 'book' ? item.authors : [],
     day: item.kind === 'page' ? item.day : null,
     ...(item.kind === 'show' ? { format: item.format } : {}),
+    ...(item.kind === 'record' ? { collection: item.collection } : {}),
     deleted: item.deleted,
     updated: item.updated,
   });
@@ -92,6 +109,16 @@ export function boardEntries(): TitleEntry[] {
   return [...boards.values()];
 }
 
+/** Collections, for Jump to. */
+export function collectionEntries(): TitleEntry[] {
+  return [...collections.values()];
+}
+
+/** A collection's name (records say which collection they're in). */
+export function collectionTitle(id: string | undefined): string | undefined {
+  return id ? collections.get(id)?.title : undefined;
+}
+
 /** A board note's latest writing (for note blocks in pages). */
 export function noteEntry(id: string): NoteItem | undefined {
   return notes.get(id);
@@ -108,7 +135,9 @@ export function boardNotes(): NoteItem[] {
 }
 
 /** What to call an entry in lists and suggestions. */
-export function kindLabel(e: { kind: Linkable['kind']; day?: string | null; format?: 'film' | 'series' }): string {
+export function kindLabel(e: { kind: Linkable['kind']; day?: string | null; format?: 'film' | 'series'; collection?: string }): string {
+  if (e.kind === 'record') return collectionTitle(e.collection) ?? 'Record';
+  if (e.kind === 'collection') return 'Collection';
   if (e.kind === 'show') return e.format === 'series' ? 'Series' : 'Film';
   if (e.kind === 'board') return 'Board';
   return e.kind === 'topic' ? 'Topic' : e.kind === 'book' ? 'Book' : e.day ? 'Day' : 'Page';

@@ -1,7 +1,8 @@
 // Search: every title, other name and typed word, on the device, offline.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { dayTitle, shortDate, type BoardItem, type TopicItem } from '../../db/model';
+import { dayTitle, shortDate, type BoardItem, type CollectionItem, type TopicItem } from '../../db/model';
+import { countLine, NAME_ID, recordName, showValue } from '../../collections/collections';
 import { noteTitle } from '../../boards/boards';
 import { refHref } from '../../pages/refNode';
 import { kindLabel } from '../../pages/titles';
@@ -30,6 +31,20 @@ export function SearchScreen({ q }: { q: string }) {
       const what = on[0].style === 'node' ? 'Idea' : on[0].style === 'text' ? 'Text' : 'Sticky';
       const where = on.length === 1 ? boardName(on[0].board) : `${boardName(on[0].board)} and ${on.length - 1} more`;
       places.push({ id: n.id, kind: 'note', title: noteTitle(n.text), aliases: [], text: n.text, updated: n.updated, day: null, label: `${what} · on ${where}` });
+    }
+    // Collections by name; records by name, values and notes, saying which collection they're in.
+    const cols = new Map(all.filter((i): i is CollectionItem => i.kind === 'collection' && !i.deleted).map((c) => [c.id, c]));
+    const recs = all.filter((i) => i.kind === 'record' && !i.deleted && cols.has(i.collection));
+    const names = new Map(recs.map((r) => [r.id, r.kind === 'record' ? recordName(r) : '']));
+    for (const c of cols.values()) {
+      const n = recs.filter((r) => r.kind === 'record' && r.collection === c.id).length;
+      places.push({ id: c.id, kind: 'collection', title: c.title.trim() || 'Untitled collection', aliases: [], text: '', updated: c.updated, day: null, label: `Collection · ${countLine(n)}` });
+    }
+    for (const r of recs) {
+      if (r.kind !== 'record') continue;
+      const c = cols.get(r.collection)!;
+      const vals = c.props.filter((p) => p.id !== NAME_ID).map((p) => showValue(p, r.values[p.id], (id) => names.get(id))).filter(Boolean);
+      places.push({ id: r.id, kind: 'record', title: recordName(r), aliases: [], text: [vals.join(' · '), r.text].filter(Boolean).join(' · '), updated: r.updated, day: null, label: c.title.trim() || 'Collection' });
     }
     return all
       .filter((i) => i.kind === 'page' || i.kind === 'topic' || i.kind === 'book' || i.kind === 'show')
@@ -61,7 +76,7 @@ export function SearchScreen({ q }: { q: string }) {
           ref={input}
           type="search"
           value={query}
-          placeholder="Search pages, topics, books, films and boards"
+          placeholder="Search pages, topics, books, films, boards and collections"
           aria-label="Search"
           onInput={(e) => {
             const v = (e.target as HTMLInputElement).value;

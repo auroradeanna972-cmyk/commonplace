@@ -20,6 +20,9 @@ export type Route =
   | { name: 'board'; id: string }
   | { name: 'note'; id: string }
   | { name: 'watching' }
+  | { name: 'collections' }
+  | { name: 'collection'; id: string }
+  | { name: 'record'; id: string }
   | { name: 'topics' }
   | { name: 'topic'; id: string }
   | { name: 'contents' }
@@ -62,6 +65,12 @@ export function parseRoute(hash: string): Route {
       return arg ? { name: 'note', id: arg } : { name: 'boards' };
     case 'watching':
       return { name: 'watching' };
+    case 'collections':
+      return { name: 'collections' };
+    case 'collection':
+      return arg ? { name: 'collection', id: arg } : { name: 'collections' };
+    case 'record':
+      return arg ? { name: 'record', id: arg } : { name: 'collections' };
     case 'topics':
       return { name: 'topics' };
     case 'topic':
@@ -95,6 +104,9 @@ export function href(route: Route): string {
       return `#/note/${encodeURIComponent(route.id)}`;
     case 'book':
       return `#/book/${encodeURIComponent(route.id)}`;
+    case 'collection':
+    case 'record':
+      return `#/${route.name}/${encodeURIComponent(route.id)}`;
     case 'search':
       return route.q ? `#/search?q=${encodeURIComponent(route.q)}` : '#/search';
     default:

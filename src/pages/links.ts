@@ -28,8 +28,9 @@ export function linksIn(doc: unknown): string[] {
 export interface Linkable {
   id: string;
   title: string;
-  kind: 'page' | 'topic' | 'book' | 'show' | 'board';
+  kind: 'page' | 'topic' | 'book' | 'show' | 'board' | 'record' | 'collection';
   format?: 'film' | 'series'; // shows only
+  collection?: string; // records only: the collection it's in
   aliases?: string[];
   day?: string | null;
 }

@@ -90,3 +90,10 @@
 @media (max-width: 719px) {
   .fact-row { grid-template-columns: 1fr; gap: var(--space-1); }
 }
+/* Four views share the phone's Topics tab, so keep them on one line. */
+.topics-tabs .seg-link { white-space: nowrap; }
+@media (max-width: 719px) {
+  .topics-tabs { max-width: 100%; }
+  .topics-tabs .seg-link { padding: 0 10px; }
+  .topics-tabs .seg-link svg { display: none; }
+}

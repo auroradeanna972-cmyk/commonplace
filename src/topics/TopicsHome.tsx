@@ -19,10 +19,11 @@ function countLine(c: { pages: number; topics: number } | undefined): string {
   return parts.join(' · ');
 }
 
-/** A to Z and Contents; on the phone Media sits here too (on bigger screens it has its own place in the rail). */
-export function TopicsTabs({ current }: { current: 'az' | 'contents' | 'media' }) {
+/** A to Z and Contents; on the phone Media and Collections sit here too (on bigger screens they have their own places in the rail). */
+export function TopicsTabs({ current }: { current: 'az' | 'contents' | 'media' | 'collections' }) {
+  const away = current === 'media' || current === 'collections';
   return (
-    <div class={`segmented topics-tabs${current === 'media' ? ' phone-only' : ''}`} role="group" aria-label="Topics view">
+    <div class={`segmented topics-tabs${away ? ' phone-only' : ''}`} role="group" aria-label="Topics view">
       <a href="#/topics" class="seg-link" aria-pressed={current === 'az'}>
         A to Z
       </a>
@@ -32,6 +33,10 @@ export function TopicsTabs({ current }: { current: 'az' | 'contents' | 'media' }
       <a href="#/media" class="seg-link phone-only" aria-pressed={current === 'media'}>
         <Icon name="films" size={16} />
         Media
+      </a>
+      <a href="#/collections" class="seg-link phone-only" aria-pressed={current === 'collections'}>
+        <Icon name="collections" size={16} />
+        Collections
       </a>
     </div>
   );

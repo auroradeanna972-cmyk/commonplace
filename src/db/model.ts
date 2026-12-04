@@ -2,7 +2,7 @@
 // Every item has created / updated stamps and a deleted marker (kept so sync can
 // pass deletions on), plus `refs`: every id it points at, for "Mentioned in".
 
-export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover' | 'quote' | 'show' | 'board' | 'note' | 'picture';
+export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover' | 'quote' | 'show' | 'board' | 'note' | 'picture' | 'collection' | 'record';
 
 export type Paper = 'blank' | 'lined' | 'squared' | 'dotted';
 export type PageSize = 'a4' | 'a5' | 'endless';
@@ -256,7 +256,42 @@ export interface PictureItem extends Base {
   h: number;
 }
 
-export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem | BoardItem | NoteItem | PictureItem;
+export type PropType = 'text' | 'number' | 'date' | 'select' | 'multi' | 'check' | 'rating' | 'url' | 'link';
+
+/** A property (a column) of a collection. The first is always the record's name (id 'name', text). */
+export interface CollectionProp {
+  id: string;
+  name: string;
+  type: PropType;
+  options?: string[]; // select and multi-select: the choices, in your order
+  target?: string | null; // link: the collection its records link to
+}
+
+/** A collection: a table of your own, such as Places or Plants. Its records point at it. */
+export interface CollectionItem extends Base {
+  kind: 'collection';
+  title: string;
+  colour: CoverColour;
+  props: CollectionProp[];
+}
+
+/** One value of a record: text, url and date ('YYYY-MM-DD') are strings; select is a string; multi and link are string arrays; rating is ½ to 5. */
+export type RecordValue = string | number | boolean | string[] | null;
+
+/** A record in a collection: its name, its property values (by property id) and your notes on it. */
+export interface RecordItem extends Base {
+  kind: 'record';
+  collection: string;
+  title: string; // the name property's value
+  values: Record<string, RecordValue>;
+  doc: unknown | null;
+  text: string;
+  links: string[];
+  related: string[]; // every record its link properties point at (kept in step with values)
+  order?: number; // the order rows were added in; smaller comes first
+}
+
+export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem | BoardItem | NoteItem | PictureItem | CollectionItem | RecordItem;
 export type ItemOf<K extends Kind> = Extract<Item, { kind: K }>;
 
 /** Fields a caller provides when creating an item. */
@@ -282,6 +317,10 @@ export function refsOf(item: Item): string[] {
     }
   } else if (item.kind === 'note') {
     item.links.forEach((r) => out.add(r));
+  } else if (item.kind === 'record') {
+    // Notes' links and the records it links to in link properties (not its collection, which lists it anyway).
+    item.links.forEach((r) => out.add(r));
+    item.related.forEach((r) => out.add(r));
   } else if (item.kind === 'board') {
     item.cards.forEach((c) => out.add(c.item));
   } else if (item.kind === 'contents') {

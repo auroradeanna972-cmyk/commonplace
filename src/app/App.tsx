@@ -12,6 +12,7 @@ import { MediaScreen } from '../media/MediaScreen';
 import { BoardsScreen } from '../boards/BoardsScreen';
 import { Jump, openJump } from '../topics/Jump';
 import { NoteDialog } from '../boards/NoteDialog';
+import { CollectionsScreen } from '../collections/CollectionsScreen';
 
 interface NavItem {
   label: string;
@@ -26,15 +27,14 @@ const BOARDS: NavItem = { label: 'Boards', icon: 'boards', route: { name: 'board
 const LIBRARY: NavItem = { label: 'Library', icon: 'library', route: { name: 'library' }, match: ['library', 'book', 'scan', 'import', 'reading'] };
 const TOPICS: NavItem = { label: 'Topics', icon: 'topics', route: { name: 'topics' }, match: ['topics', 'topic', 'contents'] };
 const MEDIA: NavItem = { label: 'Media', icon: 'films', route: { name: 'media' }, match: ['media', 'show', 'media-import', 'watching'] };
+const COLLECTIONS: NavItem = { label: 'Collections', icon: 'collections', route: { name: 'collections' }, match: ['collections', 'collection', 'record'] };
 const SEARCH: NavItem = { label: 'Search', icon: 'search', route: { name: 'search', q: '' }, match: ['search'] };
 
-const MAIN: NavItem[] = [TODAY, NOTEBOOKS, BOARDS, LIBRARY, TOPICS, MEDIA, SEARCH];
+const MAIN: NavItem[] = [TODAY, NOTEBOOKS, BOARDS, LIBRARY, TOPICS, MEDIA, COLLECTIONS, SEARCH];
 
-const LATER: NavItem[] = [{ label: 'Collections', icon: 'collections', match: [] }];
-
-// On the phone Boards lives inside Notebooks and Media inside Topics, so those stay lit there.
+// On the phone Boards lives inside Notebooks, and Media and Collections inside Topics, so those stay lit there.
 const PHONE_NOTEBOOKS: NavItem = { ...NOTEBOOKS, match: [...NOTEBOOKS.match, ...BOARDS.match] };
-const PHONE_TOPICS: NavItem = { ...TOPICS, match: [...TOPICS.match, ...MEDIA.match] };
+const PHONE_TOPICS: NavItem = { ...TOPICS, match: [...TOPICS.match, ...MEDIA.match, ...COLLECTIONS.match] };
 
 const SETTINGS: NavItem = { label: 'Settings', icon: 'settings', route: { name: 'settings' }, match: ['settings'] };
 
@@ -86,6 +86,10 @@ function Screen({ route }: { route: Route }) {
     case 'board':
     case 'note':
       return <BoardsScreen route={route} />;
+    case 'collections':
+    case 'collection':
+    case 'record':
+      return <CollectionsScreen route={route} />;
     case 'search':
       return <SearchScreen q={route.q} />;
     case 'settings':
@@ -108,10 +112,6 @@ export function App() {
           <span class="kbd">Ctrl K</span>
         </button>
         {MAIN.map((i) => (
-          <NavLink key={i.label} item={i} current={route} />
-        ))}
-        <p class="rail-heading">Coming later</p>
-        {LATER.map((i) => (
           <NavLink key={i.label} item={i} current={route} />
         ))}
         <div class="rail-end">

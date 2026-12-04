@@ -3,7 +3,7 @@
 
 export interface Searchable {
   id: string;
-  kind: 'page' | 'topic' | 'book' | 'show' | 'board' | 'note';
+  kind: 'page' | 'topic' | 'book' | 'show' | 'board' | 'note' | 'collection' | 'record';
   format?: 'film' | 'series';
   /** For notes: what it is and where it sits, e.g. "Idea · on Garden plans". */
   label?: string;
