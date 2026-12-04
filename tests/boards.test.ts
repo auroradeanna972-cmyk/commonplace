@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardCard } from '../src/db/model';
-import { boardLine, bounds, clampScale, fitView, MIN_W, newCard, noteTitle, resized, toBoard, toFront, zoomAt } from '../src/boards/boards';
+import { addArrow, arrowLine, arrowsFor, cardsInFrame, edgePoint, frameFromDrag, MIN_FRAME, boardLine, bounds, clampScale, fitView, MIN_W, newCard, noteTitle, resized, toBoard, toFront, zoomAt } from '../src/boards/boards';
 
 const card = (x: number, y: number, w = 100, h = 100, z = 1): BoardCard => ({ id: `c${x}${y}${z}`, item: 'n', x, y, w, h, z, style: 'sticky', colour: 'butter' });
 
@@ -42,5 +42,31 @@ describe('boards', () => {
   it('describes a board', () => {
     expect(boardLine({ cards: [] })).toBe('Empty');
     expect(boardLine({ cards: [card(0, 0)] })).toBe('1 note');
+  });
+});
+
+describe('arrows and frames', () => {
+  it('leaves a box at its edge, towards the other', () => {
+    expect(edgePoint({ x: 0, y: 0, w: 100, h: 100 }, 500, 50, 0)).toEqual([100, 50]);
+    expect(edgePoint({ x: 0, y: 0, w: 100, h: 100 }, 50, -300, 0)).toEqual([50, 0]);
+  });
+  it('joins two boxes edge to edge, and not when they overlap', () => {
+    expect(arrowLine({ x: 0, y: 0, w: 100, h: 100 }, { x: 300, y: 0, w: 100, h: 100 })).toEqual([106, 50, 294, 50]);
+    expect(arrowLine({ x: 0, y: 0, w: 100, h: 100 }, { x: 50, y: 50, w: 100, h: 100 })).toBeNull();
+  });
+  it('adds an arrow once, never to itself, and drops arrows of removed cards', () => {
+    const one = addArrow([], 'a', 'b')!;
+    expect(one).toHaveLength(1);
+    expect(addArrow(one, 'b', 'a')).toBeNull();
+    expect(addArrow(one, 'a', 'a')).toBeNull();
+    expect(arrowsFor(one, [card(0, 0)].map((c) => ({ ...c, id: 'a' })))).toEqual([]);
+  });
+  it('makes a frame from a drag either way, at least the minimum size', () => {
+    const f = frameFromDrag([300, 200], [100, 190]);
+    expect([f.x, f.y, f.w, f.h]).toEqual([100, 190, 200, MIN_FRAME]);
+  });
+  it('carries the cards whose middle is inside', () => {
+    const cards = [{ ...card(10, 10), id: 'in' }, { ...card(150, 150), id: 'half' }, { ...card(500, 0), id: 'out' }];
+    expect(cardsInFrame({ x: 0, y: 0, w: 210, h: 210 }, cards)).toEqual(['in', 'half']);
   });
 });

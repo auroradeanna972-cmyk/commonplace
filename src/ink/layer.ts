@@ -29,6 +29,14 @@ export interface PenChoice {
   colour: string;
   width: WidthName;
   write: boolean; // a finger or the mouse writes too
+  off?: boolean; // the layer stands aside (a board's Select, Arrow or Frame tool): nothing writes, the pen acts like the mouse
+}
+
+/** On a board the ink is in board px, shown through the board's pan and zoom: screen = board × scale + (x, y). */
+export interface InkView {
+  x: number;
+  y: number;
+  scale: number;
 }
 
 export interface InkState {
@@ -61,6 +69,8 @@ export class InkLayer {
   private dirty = false;
   private justWrote = 0;
   private scale = 1;
+  private ox = 0; // screen px from the host's corner to page px 0, 0 (a board's pan)
+  private oy = 0;
   private offs: (() => void)[] = [];
   // Shapes: hold the pen still at the end of a stroke to neaten it.
   private holdAt: [number, number] = [0, 0];
@@ -80,6 +90,7 @@ export class InkLayer {
     private readonly sheetWidth: number,
     private readonly endless: boolean,
     private readonly onState: (s: InkState) => void,
+    private readonly view?: () => InkView, // a board: follows its pan and zoom instead of fitting the host
   ) {
     this.base = this.canvas();
     this.live = this.canvas();
@@ -126,8 +137,10 @@ export class InkLayer {
   setChoice(c: PenChoice): void {
     this.choice = c;
     this.host.classList.toggle('write-on', c.write);
-    this.host.classList.toggle('lasso-on', c.tool === 'lasso');
-    if (c.tool !== 'lasso') this.select([]);
+    this.host.classList.toggle('lasso-on', c.tool === 'lasso' && !c.off);
+    this.host.classList.toggle('ink-off', !!c.off);
+    if (c.tool !== 'lasso' || c.off) this.select([]);
+    if (c.off) this.setTyping(true); // standing aside: notes can be typed in as usual
   }
 
   undo(): void {
@@ -272,16 +285,76 @@ export class InkLayer {
   private resize(): void {
     const r = this.host.getBoundingClientRect();
     if (!r.width) return;
-    this.scale = r.width / this.sheetWidth;
     const dpr = window.devicePixelRatio || 1;
     for (const c of [this.base, this.live]) {
       c.width = Math.round(r.width * dpr);
       c.height = Math.round(r.height * dpr);
     }
-    const k = this.scale * dpr;
-    this.baseCtx.setTransform(k, 0, 0, k, 0, 0);
-    this.liveCtx.setTransform(k, 0, 0, k, 0, 0);
+    this.applyView();
     this.redraw();
+    this.drawLive();
+  }
+
+  private applyView(): void {
+    const dpr = window.devicePixelRatio || 1;
+    if (this.view) {
+      const v = this.view();
+      [this.scale, this.ox, this.oy] = [v.scale, v.x, v.y];
+    } else this.scale = this.host.getBoundingClientRect().width / this.sheetWidth;
+    const k = this.scale * dpr;
+    this.baseCtx.setTransform(k, 0, 0, k, this.ox * dpr, this.oy * dpr);
+    this.liveCtx.setTransform(k, 0, 0, k, this.ox * dpr, this.oy * dpr);
+  }
+
+  /** The box round all the writing (page px), or null when there's none. */
+  extent(): Box | null {
+    return boxOf(this.strokes);
+  }
+
+  /** The board was moved or zoomed: draw the ink where it now is. */
+  viewChanged(): void {
+    this.applyView();
+    this.paint(true);
+  }
+
+  // ---- moving strokes for the board (a frame carries what's inside it) ----
+
+  private shifting: { originals: InkStroke[] } | null = null;
+
+  /** Strokes lying wholly inside a box (page px). */
+  strokesIn(box: Box): string[] {
+    return this.strokes.filter((s) => {
+      const b = boxOf([s]);
+      return !!b && b.x >= box.x && b.y >= box.y && b.x + b.w <= box.x + box.w && b.y + b.h <= box.y + box.h;
+    }).map((s) => s.id);
+  }
+
+  beginShift(ids: string[]): void {
+    const set = new Set(ids);
+    this.shifting = { originals: this.strokes.filter((s) => set.has(s.id)) };
+  }
+
+  shiftBy(dx: number, dy: number): void {
+    if (!this.shifting?.originals.length) return;
+    const next = new Map(transform(this.shifting.originals, dx, dy).map((s) => [s.id, s]));
+    this.strokes = this.strokes.map((s) => next.get(s.id) ?? s);
+    this.paint(true);
+  }
+
+  /** Keep the move (one undo step), or put the strokes back. */
+  endShift(keep: boolean): void {
+    const sh = this.shifting;
+    this.shifting = null;
+    if (!sh?.originals.length) return;
+    const ids = new Set(sh.originals.map((s) => s.id));
+    if (!keep) {
+      const back = new Map(sh.originals.map((s) => [s.id, s]));
+      this.strokes = this.strokes.map((s) => back.get(s.id) ?? s);
+      this.paint(true);
+      return;
+    }
+    this.history.record({ add: this.strokes.filter((s) => ids.has(s.id)), remove: sh.originals });
+    this.changed();
   }
 
   private redraw(): void {
@@ -435,7 +508,7 @@ export class InkLayer {
 
   private at(e: PointerEvent): [number, number] {
     const r = this.host.getBoundingClientRect();
-    return [(e.clientX - r.left) / this.scale, (e.clientY - r.top) / this.scale];
+    return [(e.clientX - r.left - this.ox) / this.scale, (e.clientY - r.top - this.oy) / this.scale];
   }
 
   /**
@@ -490,15 +563,17 @@ export class InkLayer {
     this.offs.push(() => document.removeEventListener('keydown', keys));
 
     on('pointerover', (e) => {
-      if (e.pointerType === 'pen') this.penNear();
+      if (e.pointerType === 'pen' && !this.choice.off) this.penNear();
     });
     // Tapping away from the page locks its text again.
     on('focusout', (e) => {
       const to = e.relatedTarget as Node | null;
+      if (this.choice.off) return;
       if (!to || !h.contains(to)) setTimeout(() => !h.contains(document.activeElement) && this.setTyping(false), 0);
     });
 
     on('pointerdown', (e) => {
+      if (this.choice.off) return;
       if (e.pointerType === 'touch' && this.pinching) {
         e.preventDefault();
         e.stopPropagation();
@@ -553,7 +628,7 @@ export class InkLayer {
     });
 
     on('pointermove', (e) => {
-      if (e.pointerType === 'pen') this.penNear();
+      if (e.pointerType === 'pen' && !this.choice.off) this.penNear();
       if (e.pointerId !== this.active) return;
       e.preventDefault();
       const list = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
@@ -579,7 +654,7 @@ export class InkLayer {
     const finish = (e: PointerEvent) => {
       if (e.pointerType === 'pen') {
         this.palm.penDown = false;
-        this.penNear();
+        if (!this.choice.off) this.penNear();
       }
       if (e.pointerId !== this.active) return;
       this.active = null;

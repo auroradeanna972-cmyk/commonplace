@@ -209,11 +209,30 @@ export interface BoardCard {
   colour: StickyColour;
 }
 
-/** A board: an endless canvas of cards. */
+/** An arrow joining two cards; it follows them when they move. */
+export interface BoardArrow {
+  id: string;
+  from: string; // card id
+  to: string; // card id
+}
+
+/** A labelled area. Moving it carries the notes and writing inside it. */
+export interface BoardFrame {
+  id: string;
+  title: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** A board: an endless canvas of cards, with arrows and frames. Its handwriting is an ink item, 'ink:<board id>'. */
 export interface BoardItem extends Base {
   kind: 'board';
   title: string;
   cards: BoardCard[];
+  arrows?: BoardArrow[];
+  frames?: BoardFrame[];
 }
 
 /** A note on its own: a sticky or text box's writing, so the same note can sit in several places. */

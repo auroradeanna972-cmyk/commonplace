@@ -2,7 +2,7 @@
 // A card is a place on a board; the note it shows is its own item, so the same note
 // can later sit on several boards and pages.
 
-import type { BoardCard, BoardItem, CardStyle, StickyColour } from '../db/model';
+import type { BoardArrow, BoardCard, BoardFrame, BoardItem, CardStyle, StickyColour } from '../db/model';
 import { newId } from '../lib/id';
 
 export const STICKY_COLOURS: { key: StickyColour; label: string }[] = [
@@ -123,4 +123,65 @@ export function toBoard(v: View, px: number, py: number): [number, number] {
 export function boardLine(b: Pick<BoardItem, 'cards'>): string {
   const n = b.cards.length;
   return n === 0 ? 'Empty' : n === 1 ? '1 note' : `${n} notes`;
+}
+
+// ---- arrows ----
+
+/** Where a line from the box's centre towards (tx, ty) leaves the box, with a small gap. */
+export function edgePoint(b: Box, tx: number, ty: number, gap = 6): [number, number] {
+  const cx = b.x + b.w / 2;
+  const cy = b.y + b.h / 2;
+  const dx = tx - cx;
+  const dy = ty - cy;
+  if (!dx && !dy) return [cx, cy];
+  const hw = b.w / 2 + gap;
+  const hh = b.h / 2 + gap;
+  const t = Math.min(dx ? hw / Math.abs(dx) : Infinity, dy ? hh / Math.abs(dy) : Infinity);
+  return [cx + dx * t, cy + dy * t];
+}
+
+/** The line for an arrow from box a to box b, edge to edge; null when the boxes overlap. */
+export function arrowLine(a: Box, b: Box): [number, number, number, number] | null {
+  const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  if (overlap) return null;
+  const [x1, y1] = edgePoint(a, b.x + b.w / 2, b.y + b.h / 2);
+  const [x2, y2] = edgePoint(b, a.x + a.w / 2, a.y + a.h / 2);
+  return [x1, y1, x2, y2];
+}
+
+/** An arrow from one card to another, unless it's the same card or that arrow is already there (either way round). */
+export function addArrow(arrows: BoardArrow[], from: string, to: string): BoardArrow[] | null {
+  if (from === to || arrows.some((a) => (a.from === from && a.to === to) || (a.from === to && a.to === from))) return null;
+  return [...arrows, { id: newId(), from, to }];
+}
+
+/** Arrows still joining two cards that exist (a removed card takes its arrows with it). */
+export function arrowsFor(arrows: BoardArrow[], cards: BoardCard[]): BoardArrow[] {
+  const ids = new Set(cards.map((c) => c.id));
+  return arrows.filter((a) => ids.has(a.from) && ids.has(a.to));
+}
+
+// ---- frames ----
+
+export const MIN_FRAME = 120;
+
+/** A frame from a drag between two board points, at least the minimum size. */
+export function frameFromDrag(a: [number, number], b: [number, number], title = ''): BoardFrame {
+  const x = Math.min(a[0], b[0]);
+  const y = Math.min(a[1], b[1]);
+  return { id: newId(), title, x: Math.round(x), y: Math.round(y), w: Math.round(Math.max(MIN_FRAME, Math.abs(b[0] - a[0]))), h: Math.round(Math.max(MIN_FRAME, Math.abs(b[1] - a[1]))) };
+}
+
+/** Cards whose middle is inside the frame: they go with it when it moves. */
+export function cardsInFrame(f: Box, cards: BoardCard[]): string[] {
+  return cards.filter((c) => {
+    const mx = c.x + c.w / 2;
+    const my = c.y + c.h / 2;
+    return mx >= f.x && mx <= f.x + f.w && my >= f.y && my <= f.y + f.h;
+  }).map((c) => c.id);
+}
+
+/** Everything on the board, for fitting it on screen. */
+export function allBoxes(cards: BoardCard[], frames: BoardFrame[] = []): BoardCard[] {
+  return [...cards, ...frames.map((f) => ({ ...f, item: '', z: 0, style: 'text' as const, colour: 'butter' as const }))];
 }

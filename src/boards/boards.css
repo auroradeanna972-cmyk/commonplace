@@ -91,3 +91,40 @@
   .board-zoom .icon-btn { display: none; } /* pinch instead; the % button still fits everything */
   .zoom-level { min-width: 56px; }
 }
+
+/* Tools: Select, Pen, Arrow, Frame (and the pen's own toolbar under them) */
+.board-modes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); flex-basis: 100%; }
+.board-bar .ink-tools { flex-basis: 100%; }
+.board-area.tool-ink { cursor: crosshair; }
+.board-area.tool-arrow .board-card, .board-area.tool-frame { cursor: crosshair; }
+.board-area .ink-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+.board-area.tool-ink, .board-area.tool-ink * { touch-action: none; }
+
+/* Arrows between notes (under the notes, over the frames) */
+.board-arrows { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.arrow-line { fill: none; stroke: var(--color-ink-soft); stroke-width: 2.5; stroke-linecap: round; }
+.arrow-head { fill: var(--color-ink-soft); }
+.arrow-head.picked { fill: var(--color-accent); }
+.arrow-hit { fill: none; stroke: transparent; stroke-width: 22; pointer-events: stroke; cursor: pointer; }
+.arrow.selected .arrow-line { stroke: var(--color-accent); stroke-width: 3.5; }
+.arrow-draft { stroke-dasharray: 8 6; }
+
+/* Frames: a labelled area under everything */
+.board-frame {
+  position: absolute; box-sizing: border-box; border-radius: 10px;
+  border: 2px solid var(--color-border-strong); background: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
+.board-frame.selected { border-color: var(--color-accent); }
+.board-frame.draft { border-style: dashed; border-color: var(--color-accent); background: rgba(75, 68, 214, 0.05); }
+.frame-label {
+  position: absolute; left: 10px; top: -15px; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 3px 12px; border-radius: 999px; background: var(--color-surface); border: 2px solid var(--color-border-strong);
+  font-size: 15px; font-weight: 600; color: var(--color-ink); pointer-events: auto; cursor: grab;
+}
+.board-frame.selected .frame-label { border-color: var(--color-accent); }
+.frame-resize {
+  position: absolute; right: -11px; bottom: -11px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--color-surface); border: 2px solid var(--color-accent); cursor: nwse-resize; pointer-events: auto; touch-action: none;
+}
+.frame-title { min-width: 0; width: 14em; }

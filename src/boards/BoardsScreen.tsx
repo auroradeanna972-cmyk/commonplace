@@ -7,7 +7,7 @@ import { go, type Route } from '../app/router';
 import { Icon } from '../app/icons';
 import type { BoardItem } from '../db/model';
 import { Board } from './Board';
-import { bounds, boardLine, FOCUS_KEY, newBoard } from './boards';
+import { allBoxes, bounds, boardLine, FOCUS_KEY, newBoard } from './boards';
 import './boards.css';
 
 export function BoardsScreen({ route }: { route: Extract<Route, { name: 'boards' | 'board' | 'note' }> }) {
@@ -97,11 +97,14 @@ function BoardList() {
 
 /** A small picture of where the notes sit. */
 function Preview({ board }: { board: BoardItem }) {
-  const b = bounds(board.cards);
+  const b = bounds(allBoxes(board.cards, board.frames));
   if (!b) return <span class="board-preview" aria-hidden="true" />;
   const pad = Math.max(b.w, b.h) * 0.08 + 20;
   return (
     <svg class="board-preview" viewBox={`${b.x - pad} ${b.y - pad} ${b.w + pad * 2} ${b.h + pad * 2}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      {(board.frames ?? []).map((f) => (
+        <rect key={f.id} x={f.x} y={f.y} width={f.w} height={f.h} rx={10} fill="rgba(255,255,255,0.6)" stroke="var(--color-border-strong)" stroke-width={Math.max(2, (b.w + b.h) / 300)} />
+      ))}
       {board.cards
         .slice()
         .sort((x, y) => x.z - y.z)
