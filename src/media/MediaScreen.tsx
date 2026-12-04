@@ -14,10 +14,14 @@ import { upTo } from './seasons';
 import { fillShow } from './fill';
 import { tmdbKey, type TmdbFound } from './tmdb';
 import { Poster, TmdbResults, useTmdb } from './TmdbResults';
+import { WatchImportScreen } from './WatchImportScreen';
+import { WatchingScreen } from './WatchingScreen';
 import './media.css';
 
-export function MediaScreen({ route }: { route: Extract<Route, { name: 'media' | 'show' }> }) {
+export function MediaScreen({ route }: { route: Extract<Route, { name: 'media' | 'show' | 'media-import' | 'watching' }> }) {
   if (route.name === 'show') return <ShowPage id={route.id} />;
+  if (route.name === 'media-import') return <WatchImportScreen />;
+  if (route.name === 'watching') return <WatchingScreen />;
   return <Media />;
 }
 
@@ -173,6 +177,16 @@ function Media() {
           )}
         </>
       )}
+      <div class="button-row media-links">
+        {shows.some((s) => s.watches.length) && (
+          <a class="btn" href="#/watching">
+            Your watching
+          </a>
+        )}
+        <a class="btn" href="#/media-import">
+          Bring in from Netflix or Letterboxd
+        </a>
+      </div>
     </div>
   );
 }

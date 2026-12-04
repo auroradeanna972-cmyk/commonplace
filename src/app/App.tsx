@@ -23,7 +23,7 @@ const MAIN: NavItem[] = [
   { label: 'Notebooks', icon: 'notebooks', route: { name: 'notebooks' }, match: ['notebooks', 'notebook'] },
   { label: 'Library', icon: 'library', route: { name: 'library' }, match: ['library', 'book', 'scan', 'import', 'reading'] },
   { label: 'Topics', icon: 'topics', route: { name: 'topics' }, match: ['topics', 'topic', 'contents'] },
-  { label: 'Media', icon: 'films', route: { name: 'media' }, match: ['media', 'show'] },
+  { label: 'Media', icon: 'films', route: { name: 'media' }, match: ['media', 'show', 'media-import', 'watching'] },
   { label: 'Search', icon: 'search', route: { name: 'search', q: '' }, match: ['search'] },
 ];
 
@@ -33,7 +33,7 @@ const LATER: NavItem[] = [
 ];
 
 // On the phone Media lives inside Topics, so Topics stays lit there.
-const PHONE_TOPICS: NavItem = { ...MAIN[3], match: [...MAIN[3].match, 'media', 'show'] };
+const PHONE_TOPICS: NavItem = { ...MAIN[3], match: [...MAIN[3].match, 'media', 'show', 'media-import', 'watching'] };
 
 const SETTINGS: NavItem = { label: 'Settings', icon: 'settings', route: { name: 'settings' }, match: ['settings'] };
 
@@ -78,6 +78,8 @@ function Screen({ route }: { route: Route }) {
       return <TopicsScreen route={route} />;
     case 'media':
     case 'show':
+    case 'media-import':
+    case 'watching':
       return <MediaScreen route={route} />;
     case 'search':
       return <SearchScreen q={route.q} />;

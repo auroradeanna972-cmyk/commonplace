@@ -76,6 +76,11 @@ export function timesWord(n: number): string {
   return TIMES[n] ?? `${n} times`;
 }
 
+/** Watches of the whole film or series; imported episode watches are kept apart. */
+export function wholeWatches(show: Pick<ShowItem, 'watches'>): Watch[] {
+  return show.watches.filter((w) => w.episode == null);
+}
+
 /** The one-line answer to "Have I seen it?": 'Watched 14 Mar 2025 · 4½ stars'. */
 export function seenAnswer(show: Pick<ShowItem, 'state' | 'rating' | 'watches'> & Partial<Pick<ShowItem, 'format' | 'seasonList' | 'seasonMarks' | 'seasons'>>): string {
   const parts: string[] = [];
@@ -85,7 +90,7 @@ export function seenAnswer(show: Pick<ShowItem, 'state' | 'rating' | 'watches'> 
     if (show.state === 'stopped') parts.push('Stopped watching');
     else if (show.state === 'watching') parts.push('Watching');
     else parts.push(last ? `Watched ${dayShort(last)}` : 'Watched');
-    const n = show.watches.length;
+    const n = wholeWatches(show).length;
     if (n > 1) parts.push(`seen ${timesWord(n)}`);
   } else parts.push(watchStateLabel(show.state));
   if (far) parts.push(far[0].toLowerCase() + far.slice(1));

@@ -12,7 +12,7 @@ import { MentionedIn, openRef } from '../pages/PageBody';
 import { createTopic, TopicChips, TopicPicker } from '../topics/TopicPicker';
 import { titleEntry } from '../pages/titles';
 import { newBook } from '../library/library';
-import { changeWatchState, cleanFeeling, FEELINGS, FORMATS, newWatch, ownFeelings, placesIn, recommendersIn, sortWatches, timesWord, WATCH_STATES, dayShort } from './media';
+import { changeWatchState, cleanFeeling, FEELINGS, FORMATS, newWatch, ownFeelings, placesIn, recommendersIn, sortWatches, timesWord, WATCH_STATES, dayShort, wholeWatches } from './media';
 import { coverId, pictureIn, saveCover } from '../library/covers';
 import { fillShow, refreshShow } from './fill';
 import { availabilityLines, tmdbKey } from './tmdb';
@@ -84,6 +84,8 @@ function ShowView({ show, all, cover }: { show: ShowItem; all: ShowItem[]; cover
 
   const setWatch = (w: Watch, fields: Partial<Watch>) => save({ watches: show.watches.map((x) => (x.id === w.id ? { ...x, ...fields } : x)) });
   const places = placesIn(all);
+  const whole = wholeWatches(show);
+  const episodes = show.watches.filter((w) => w.episode != null && w.day).sort((a, b) => a.day!.localeCompare(b.day!));
 
   return (
     <div class="page-wrap book-wrap">
@@ -229,11 +231,16 @@ function ShowView({ show, all, cover }: { show: ShowItem; all: ShowItem[]; cover
 
       <section class="card watches-card">
         <div class="card-head">
-          <h2>{show.watches.length > 1 ? `Watched ${timesWord(show.watches.length)}` : 'When you watched it'}</h2>
+          <h2>{whole.length > 1 ? `Watched ${timesWord(whole.length)}` : 'When you watched it'}</h2>
           <button class="btn btn-add" type="button" onClick={() => save({ watches: [newWatch(dayKey()), ...show.watches], ...(show.state === 'want' ? { state: 'watched' as const } : {}) })}>
-            + {show.watches.length ? 'Add a rewatch' : 'Add a watch'}
+            + {whole.length ? 'Add a rewatch' : 'Add a watch'}
           </button>
         </div>
+        {episodes.length > 0 && (
+          <p class="caption">
+            {episodes.length === 1 ? '1 episode watch' : `${episodes.length} episode watches`} brought in, from {dayShort(episodes[0].day!)} to {dayShort(episodes[episodes.length - 1].day!)}. Your seasons above show how far you got.
+          </p>
+        )}
         {!show.watches.length && <p class="caption">Add each time you watch it: the date, where and who with. Rewatches are kept too.</p>}
         <datalist id="watch-places">
           {places.map((p) => (
@@ -241,7 +248,7 @@ function ShowView({ show, all, cover }: { show: ShowItem; all: ShowItem[]; cover
           ))}
         </datalist>
         <ul class="watch-list">
-          {sortWatches(show.watches).map((w) => (
+          {sortWatches(whole).map((w) => (
             <li key={w.id} class="watch-row">
               <input class="field date-field" type="date" value={w.day ?? ''} max={dayKey()} aria-label="Date watched" onChange={(e) => setWatch(w, { day: (e.target as HTMLInputElement).value || null })} />
               <WatchText value={w.where} label="Where" placeholder="Where (cinema, Netflix…)" list="watch-places" onSave={(v) => setWatch(w, { where: v })} />

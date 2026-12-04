@@ -74,6 +74,10 @@ export function SettingsScreen() {
             <span class="caption">Add the books from a Notion database export (its CSV files)</span>
           </li>
           <li>
+            <a href="#/media-import">Bring in films and series</a>
+            <span class="caption">From your Netflix viewing history or a Letterboxd export</span>
+          </li>
+          <li>
             <a href="./pen-test.html">Pen test</a>
             <span class="caption">Check how the pen feels on this device</span>
           </li>

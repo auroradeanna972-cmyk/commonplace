@@ -15,6 +15,8 @@ export type Route =
   | { name: 'reading' }
   | { name: 'media' }
   | { name: 'show'; id: string }
+  | { name: 'media-import' }
+  | { name: 'watching' }
   | { name: 'topics' }
   | { name: 'topic'; id: string }
   | { name: 'contents' }
@@ -47,6 +49,10 @@ export function parseRoute(hash: string): Route {
       return { name: 'media' };
     case 'show':
       return arg ? { name: 'show', id: arg } : { name: 'media' };
+    case 'media-import':
+      return { name: 'media-import' };
+    case 'watching':
+      return { name: 'watching' };
     case 'topics':
       return { name: 'topics' };
     case 'topic':

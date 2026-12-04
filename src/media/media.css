@@ -107,3 +107,7 @@
 .linked-show-list a { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; text-decoration: none; color: var(--color-ink); }
 .linked-show-list a:hover .book-line-title { color: var(--color-accent); }
 .linked-show-list .book-line { flex: 1; min-width: 0; }
+
+/* Bringing in history, and Your watching */
+.media-links { margin-top: var(--space-4); }
+.watching-wrap .bar-rows { grid-template-columns: minmax(3em, max-content) minmax(40%, 1fr) 3.5em; }

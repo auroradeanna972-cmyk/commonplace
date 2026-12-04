@@ -163,7 +163,7 @@ export function ReadingScreen() {
 }
 
 /** Upright bars with their numbers on top; the whole chart is described in words. */
-function Columns({ bars, unit, short = false }: { bars: Bar[]; unit: [string, string]; short?: boolean }) {
+export function Columns({ bars, unit, short = false }: { bars: Bar[]; unit: [string, string]; short?: boolean }) {
   const max = Math.max(1, ...bars.map((b) => b.value));
   const show = (v: number) => (short && v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(v));
   return (
@@ -182,12 +182,12 @@ function Columns({ bars, unit, short = false }: { bars: Bar[]; unit: [string, st
 }
 
 /** Rows of name, bar and count, for categories, authors and stars. */
-function Rows({ rows }: { rows: { name: string; spoken?: string; count: number }[] }) {
-  const max = Math.max(1, ...rows.map((r) => r.count));
+export function Rows({ rows, unit = ['book', 'books'], max: top }: { rows: { name: string; spoken?: string; count: number; shown?: string }[]; unit?: [string, string]; max?: number }) {
+  const max = top ?? Math.max(1, ...rows.map((r) => r.count));
   return (
     <ul class="bar-rows">
       {rows.map((r) => (
-        <li key={r.name} aria-label={`${r.spoken ?? r.name}: ${n(r.count, 'book', 'books')}`}>
+        <li key={r.name} aria-label={r.shown ? (r.spoken ?? `${r.name}: ${r.shown}`) : `${r.spoken ?? r.name}: ${n(r.count, unit[0], unit[1])}`}>
           <span class="bar-name" aria-hidden="true">
             {r.name}
           </span>
@@ -195,7 +195,7 @@ function Rows({ rows }: { rows: { name: string; spoken?: string; count: number }
             <span class="bar-fill" style={{ width: `${(r.count / max) * 100}%` }} />
           </span>
           <span class="bar-count" aria-hidden="true">
-            {r.count}
+            {r.shown ?? r.count}
           </span>
         </li>
       ))}

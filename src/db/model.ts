@@ -135,6 +135,9 @@ export interface Watch {
   day: string | null; // 'YYYY-MM-DD', or null when you don't know when
   where: string; // 'Cinema', 'At home', 'Netflix'… in your words
   with: string; // who with, optional
+  // An episode of a series (imported from Netflix); left out for a whole watch.
+  season?: number | null;
+  episode?: number | null;
 }
 
 /** A film or a series in Media, with how you felt about it. */
