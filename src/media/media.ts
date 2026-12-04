@@ -172,9 +172,10 @@ export interface ShowFilter {
   genre: string | null;
   year: number | null; // the year it came out
   service: string | null; // where you watched it, or where it's streaming now
+  topic: string | null; // a topic id
 }
 
-export const NO_SHOW_FILTER: ShowFilter = { format: 'all', state: 'all', minRating: null, feeling: null, recommendedBy: null, genre: null, year: null, service: null };
+export const NO_SHOW_FILTER: ShowFilter = { format: 'all', state: 'all', minRating: null, feeling: null, recommendedBy: null, genre: null, year: null, service: null, topic: null };
 
 const same = (a: string, b: string) => a.toLocaleLowerCase('en-GB') === b.toLocaleLowerCase('en-GB');
 
@@ -198,13 +199,14 @@ export function filterShows<T extends ShowItem>(shows: T[], f: ShowFilter): T[] 
       (!f.recommendedBy || same(s.recommendedBy, f.recommendedBy)) &&
       (!f.genre || (s.genres ?? []).some((g) => same(g, f.genre!))) &&
       (f.year === null || s.year === f.year) &&
-      (!f.service || servicesOf(s).some((x) => same(x, f.service!))),
+      (!f.service || servicesOf(s).some((x) => same(x, f.service!))) &&
+      (!f.topic || !!s.topics?.includes(f.topic)),
   );
 }
 
 /** Whether any filter beyond film or series and state is on. */
 export function moreFilters(f: ShowFilter): boolean {
-  return f.minRating !== null || !!f.feeling || !!f.recommendedBy || !!f.genre || f.year !== null || !!f.service;
+  return f.minRating !== null || !!f.feeling || !!f.recommendedBy || !!f.genre || f.year !== null || !!f.service || !!f.topic;
 }
 
 /** What's in use across your list, for the filter menus: each A to Z (years newest first). */
@@ -219,6 +221,7 @@ export function filterChoices(shows: ShowItem[]) {
     recommenders: collect((s) => [s.recommendedBy]),
     genres: collect((s) => s.genres ?? []),
     services: collect(servicesOf),
+    topics: [...new Set(shows.flatMap((s) => s.topics ?? []))],
     years: [...new Set(shows.map((s) => s.year).filter((y): y is number => !!y))].sort((a, b) => b - a),
   };
 }

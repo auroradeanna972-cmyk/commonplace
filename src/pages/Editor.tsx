@@ -13,6 +13,7 @@ import { RefNode } from './refNode';
 import { QuoteNode } from './quoteNode';
 import { useStore } from '../app/context';
 import { newBook } from '../library/library';
+import { newShow } from '../media/media';
 
 export interface EditorChange {
   doc: unknown;
@@ -62,6 +63,7 @@ export function PageEditor(props: Props) {
           createPage: (t) => latest.current.createPage(t),
           createTopic: (t) => latest.current.createTopic(t),
           createBook: async (t) => (await store.create('book', newBook(t, [], 'wish'))).id,
+          createShow: async (t) => (await store.create('show', newShow(t))).id,
           open: (id) => latest.current.open(id),
         }),
         QuoteNode.configure({ open: (id) => latest.current.open(id) }),

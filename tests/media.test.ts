@@ -94,6 +94,8 @@ describe('filters and years', () => {
     expect(filterShows([a, b, c], { ...NO_SHOW_FILTER, service: 'cinema' }).map((s) => s.title)).toEqual(['Alpha']);
     expect(filterShows([a, b, c], { ...NO_SHOW_FILTER, service: 'BBC iPlayer' }).map((s) => s.title)).toEqual(['Bravo']);
     expect(moreFilters(NO_SHOW_FILTER)).toBe(false);
+    const d = show('Delta', { topics: ['t1'] });
+    expect(filterShows([a, d], { ...NO_SHOW_FILTER, topic: 't1' }).map((s) => s.title)).toEqual(['Delta']);
   });
   it('lists the choices in use', () => {
     const ch = filterChoices([a, b, c]);
@@ -112,5 +114,13 @@ describe('filters and years', () => {
   it('sorts by stars and by last watched', () => {
     expect(sortShowsBy([c, b, a], 'rating').map((s) => s.title)).toEqual(['Alpha', 'Bravo', 'Charlie']);
     expect(sortShowsBy([b, c, a], 'watched').map((s) => s.title)).toEqual(['Alpha', 'Charlie', 'Bravo']);
+  });
+});
+
+describe('links', () => {
+  it("a film points at its topics, its book and what its comments link to", async () => {
+    const { refsOf } = await import('../src/db/model');
+    const s = show('Echo', { topics: ['topic-1'], book: 'book-1', links: ['page-1'] });
+    expect(refsOf(s).sort()).toEqual(['book-1', 'page-1', 'topic-1']);
   });
 });

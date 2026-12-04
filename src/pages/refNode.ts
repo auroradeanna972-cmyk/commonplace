@@ -11,7 +11,7 @@ import { allQuotes, kindLabel, linkables, onTitles, titleEntry, type TitleEntry 
 
 export type RefChoice =
   | { type: 'existing'; entry: TitleEntry }
-  | { type: 'new'; title: string; kind: 'page' | 'topic' | 'book' }
+  | { type: 'new'; title: string; kind: 'page' | 'topic' | 'book' | 'show' }
   | { type: 'quote'; quote: QuoteItem };
 
 export interface RefOptions {
@@ -21,6 +21,8 @@ export interface RefOptions {
   createTopic: (title: string) => Promise<string>;
   /** Add a book with this title (to the Wish list) and return its id. */
   createBook: (title: string) => Promise<string>;
+  /** Add a film with this title (to Want to watch) and return its id. */
+  createShow: (title: string) => Promise<string>;
   /** Open a link. */
   open: (id: string) => void;
 }
@@ -57,7 +59,7 @@ export const RefNode = Node.create<RefOptions>({
   selectable: true,
 
   addOptions() {
-    return { createPage: async () => '', createTopic: async () => '', createBook: async () => '', open: () => {} };
+    return { createPage: async () => '', createTopic: async () => '', createBook: async () => '', createShow: async () => '', open: () => {} };
   },
 
   addAttributes() {
@@ -114,14 +116,18 @@ export const RefNode = Node.create<RefOptions>({
         allowSpaces: true,
         allowedPrefixes,
         items: ({ query }) => {
-          const all = linkables().filter((e) => !kind || e.kind === kind);
+          // @ finds books and films; # finds topics; [[ finds anything.
+          const all = linkables().filter((e) => !kind || e.kind === kind || (kind === 'book' && e.kind === 'show'));
           const found: RefChoice[] = matchTitles(query, all, 7).map((entry) => ({ type: 'existing', entry: entry as TitleEntry }));
           const title = query.replace(/\]+$/, '').trim();
           if (kind === 'book') {
             // Quotes from your books, by their words or their book's title.
             for (const quote of matchQuotes(title, allQuotes(), (id) => titleEntry(id)?.title ?? '')) found.push({ type: 'quote', quote });
           }
-          if (title && !hasExactTitle(title, all)) found.push({ type: 'new', title, kind: kind ?? 'page' });
+          if (title && !hasExactTitle(title, all)) {
+            found.push({ type: 'new', title, kind: kind ?? 'page' });
+            if (kind === 'book') found.push({ type: 'new', title, kind: 'show' });
+          }
           return found;
         },
         command: ({ editor, range, props }) => void insertRef(editor, range, props, options),
@@ -131,7 +137,7 @@ export const RefNode = Node.create<RefOptions>({
       // [[ links to any page or topic; # picks a topic (after a space or at a line start).
       suggest(KEY, '[[', null, null),
       suggest(TOPIC_KEY, '#', 'topic', [' ']),
-      // @ picks a book, or a quote from one (after a space or at a line start).
+      // @ picks a book, a film or series, or a quote from a book (after a space or at a line start).
       suggest(BOOK_KEY, '@', 'book', [' ']),
     ];
   },
@@ -161,7 +167,7 @@ async function insertRef(editor: Editor, range: Range, choice: RefChoice, option
     // Take the typed text out first, so nothing is left behind while the page is made.
     editor.chain().focus().deleteRange(range).run();
     range = { from: range.from, to: range.from };
-    id = choice.kind === 'topic' ? await options.createTopic(choice.title) : choice.kind === 'book' ? await options.createBook(choice.title) : await options.createPage(choice.title);
+    id = choice.kind === 'topic' ? await options.createTopic(choice.title) : choice.kind === 'book' ? await options.createBook(choice.title) : choice.kind === 'show' ? await options.createShow(choice.title) : await options.createPage(choice.title);
     label = choice.title;
   }
   // Swallow a closing ]] typed out of habit.
@@ -203,7 +209,7 @@ function suggestionPopup() {
       const kind = document.createElement('span');
       kind.className = 'suggest-kind';
       if (item.type === 'new') {
-        name.textContent = `${item.kind === 'topic' ? 'New topic' : item.kind === 'book' ? 'New book (Wish list)' : 'New page'}: ${item.title}`;
+        name.textContent = `${item.kind === 'topic' ? 'New topic' : item.kind === 'book' ? 'New book (Wish list)' : item.kind === 'show' ? 'New film (Want to watch)' : 'New page'}: ${item.title}`;
         kind.textContent = '';
       } else if (item.type === 'quote') {
         name.textContent = `“${quoteSnippet(item.quote.text, 60)}”`;

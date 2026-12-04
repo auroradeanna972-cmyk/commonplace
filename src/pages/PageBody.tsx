@@ -135,7 +135,7 @@ export function PageBody({ page, day, autofocus, sheet, titlePlaceholder }: Prop
         key={fresh.n}
         doc={(fresh.doc ?? null) as PageItem['doc']}
         label="Page text"
-        placeholder={day ? 'Write anything. Type [[ to link a page, # for a topic, @ for a book or a quote.' : 'Start writing. Type [[ to link a page, # for a topic, @ for a book or a quote.'}
+        placeholder={day ? 'Write anything. Type [[ to link a page, # for a topic, @ for a book, a film or a quote.' : 'Start writing. Type [[ to link a page, # for a topic, @ for a book, a film or a quote.'}
         autofocus={autofocus && fresh.n === 0}
         onChange={(change) => {
           // A topic typed with # in the text joins the page's topics.
@@ -161,10 +161,11 @@ export function PageBody({ page, day, autofocus, sheet, titlePlaceholder }: Prop
 }
 
 /** Everything that links to this page or topic. */
-export function MentionedIn({ id }: { id: string | undefined }) {
+export function MentionedIn({ id, hide }: { id: string | undefined; hide?: string[] }) {
   const store = useStore();
   const label = useLive(async (s) => (id ? ((await s.get(id)) ?? null) : null), [id]);
-  const items = useLive((s) => (id ? s.referencedBy(id) : Promise.resolve([])), [id, store]);
+  const all = useLive((s) => (id ? s.referencedBy(id) : Promise.resolve([])), [id, store]);
+  const items = hide?.length ? all?.filter((i) => !hide.includes(i.id)) : all; // shown in their own card above
   const name = label ? titleFor(label) : '';
   return (
     <section class="card mentioned" aria-labelledby="mentioned-h">

@@ -128,7 +128,7 @@ html, body, #app { height: 100%; }
 }
 .ref:hover { background: var(--color-accent-tint); border-radius: 4px; }
 .ref-topic::before { content: '#'; opacity: .6; margin-right: 1px; }
-.ref-book::before { content: '@'; opacity: .6; margin-right: 1px; }
+.ref-book::before, .ref-show::before { content: '@'; opacity: .6; margin-right: 1px; }
 .ref-gone { color: var(--color-muted); text-decoration: line-through; border-bottom-color: transparent; }
 .ref.ProseMirror-selectednode { background: var(--color-accent-tint); border-radius: 4px; }
 

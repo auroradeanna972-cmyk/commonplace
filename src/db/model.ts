@@ -151,6 +151,8 @@ export interface ShowItem extends Base {
   doc: unknown | null; // your comments (editor document)
   text: string;
   links: string[];
+  topics?: string[]; // topic ids
+  book?: string | null; // the book in your Library it was adapted from
   // Filled in from TMDB (left out until looked up):
   tmdb?: { id: number; type: 'movie' | 'tv' } | null;
   genres?: string[];
@@ -208,6 +210,10 @@ export function refsOf(item: Item): string[] {
     item.parents.forEach((r) => out.add(r));
   } else if (item.kind === 'book' || item.kind === 'show') {
     item.links.forEach((r) => out.add(r));
+    if (item.kind === 'show') {
+      item.topics?.forEach((r) => out.add(r));
+      if (item.book) out.add(item.book);
+    }
   } else if (item.kind === 'contents') {
     item.chapters.forEach((c) => c.topics.forEach((r) => out.add(r)));
   }

@@ -38,9 +38,11 @@ interface PickerProps {
   create: (title: string) => Promise<string>;
   /** Refuse some choices (a loop), with a reason. */
   refuse?: (id: string) => string | null;
+  /** What it picks: topics (the default), or books in the Library. */
+  kind?: 'topic' | 'book';
 }
 
-export function TopicPicker({ label, exclude, onPick, create, refuse }: PickerProps) {
+export function TopicPicker({ label, exclude, onPick, create, refuse, kind = 'topic' }: PickerProps) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
@@ -66,9 +68,9 @@ export function TopicPicker({ label, exclude, onPick, create, refuse }: PickerPr
     );
   }
 
-  const topics = linkables().filter((e) => e.kind === 'topic' && !exclude.includes(e.id));
+  const topics = linkables().filter((e) => e.kind === kind && !exclude.includes(e.id));
   const found = matchTitles(q, topics, 6);
-  const canCreate = q.trim() && !hasExactTitle(q, linkables().filter((e) => e.kind === 'topic'));
+  const canCreate = q.trim() && !hasExactTitle(q, linkables().filter((e) => e.kind === kind));
   const options: { id?: string; title: string }[] = [...found.map((f) => ({ id: f.id, title: f.title })), ...(canCreate ? [{ title: q.trim() }] : [])];
 
   const choose = async (o: { id?: string; title: string }) => {
@@ -88,7 +90,7 @@ export function TopicPicker({ label, exclude, onPick, create, refuse }: PickerPr
         ref={input}
         class="picker-input"
         value={q}
-        placeholder="Type a topic"
+        placeholder={kind === 'book' ? 'Type a book title' : 'Type a topic'}
         aria-label={label.replace('+', '').trim()}
         onInput={(e) => {
           setQ((e.target as HTMLInputElement).value);
@@ -120,10 +122,10 @@ export function TopicPicker({ label, exclude, onPick, create, refuse }: PickerPr
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => void choose(o)}
           >
-            <span>{o.id ? o.title : `New topic: ${o.title}`}</span>
+            <span>{o.id ? o.title : kind === 'book' ? `New book (Wish list): ${o.title}` : `New topic: ${o.title}`}</span>
           </button>
         ))}
-        {!options.length && <p class="suggest-empty">Type to find or make a topic</p>}
+        {!options.length && <p class="suggest-empty">{kind === 'book' ? 'Type to find a book in your Library' : 'Type to find or make a topic'}</p>}
         {why && <p class="suggest-empty">{why}</p>}
       </div>
     </div>

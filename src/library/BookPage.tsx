@@ -7,6 +7,7 @@ import { go, setSection } from '../app/router';
 import { dayKey, type BookItem, type CoverItem, type ReadingState } from '../db/model';
 import { PageEditor, type EditorChange } from '../pages/Editor';
 import { MentionedIn, openRef } from '../pages/PageBody';
+import { ShowsCard, useLinkedShows } from '../media/ShowsCard';
 import { createTopic } from '../topics/TopicPicker';
 import { categoriesIn, changeState, cleanCategory, cleanIsbn, cleanRating, isbnOk, parseAuthors, STATES } from './library';
 import { BookCover, Results, useLookup } from './Lookup';
@@ -56,6 +57,7 @@ function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | n
   const [notes, setNotes] = useState<{ key: number; doc: unknown } | null>(null); // after notes come in from Notion
   const [category, setCategory] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const onScreen = useLinkedShows(book.id, 'book');
   const pending = useRef<Partial<BookItem>>({});
   const timer = useRef<number | undefined>(undefined);
 
@@ -273,7 +275,7 @@ function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | n
           key={notes?.key ?? 0}
           doc={notes ? notes.doc : book.doc}
           label="Your notes on this book"
-          placeholder="What you thought, what stayed with you. Type [[ to link a page, # for a topic, @ for a book or a quote."
+          placeholder="What you thought, what stayed with you. Type [[ to link a page, # for a topic, @ for a book, a film or a quote."
           onChange={(c: EditorChange) => queue({ doc: c.doc, text: c.text, links: c.links })}
           createPage={async (t) => (await store.create('page', { title: t, day: null, doc: null, text: '', topics: [], links: [] })).id}
           createTopic={(t) => createTopic(store, t)}
@@ -288,7 +290,9 @@ function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | n
 
       <QuotesCard bookId={book.id} />
 
-      <MentionedIn id={book.id} />
+      <ShowsCard title="On screen" data={onScreen} />
+
+      <MentionedIn id={book.id} hide={onScreen?.shows.map((s) => s.id)} />
 
       <div class="danger-row">
         {confirming ? (

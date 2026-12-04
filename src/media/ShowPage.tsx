@@ -9,7 +9,9 @@ import { cleanRating } from '../library/library';
 import { StarPicker } from '../library/Stars';
 import { PageEditor, type EditorChange } from '../pages/Editor';
 import { MentionedIn, openRef } from '../pages/PageBody';
-import { createTopic } from '../topics/TopicPicker';
+import { createTopic, TopicChips, TopicPicker } from '../topics/TopicPicker';
+import { titleEntry } from '../pages/titles';
+import { newBook } from '../library/library';
 import { changeWatchState, cleanFeeling, FEELINGS, FORMATS, newWatch, ownFeelings, placesIn, recommendersIn, sortWatches, timesWord, WATCH_STATES, dayShort } from './media';
 import { coverId, pictureIn, saveCover } from '../library/covers';
 import { fillShow, refreshShow } from './fill';
@@ -182,6 +184,28 @@ function ShowView({ show, all, cover }: { show: ShowItem; all: ShowItem[]; cover
           </div>
         </div>
         <div class="fact-row">
+          <span class="label">Topics</span>
+          <div class="chip-row">
+            <TopicChips ids={show.topics ?? []} onRemove={(t) => save({ topics: (show.topics ?? []).filter((x) => x !== t) })} removeLabel="Remove topic" />
+            <TopicPicker label="+ Topic" exclude={show.topics ?? []} onPick={(t) => save({ topics: [...(show.topics ?? []), t] })} create={(t) => createTopic(store, t)} />
+          </div>
+        </div>
+        <div class="fact-row">
+          <span class="label">Adapted from</span>
+          <div class="chip-row">
+            {show.book && titleEntry(show.book) && !titleEntry(show.book)!.deleted ? (
+              <span class="topic-chip">
+                <a href={`#/book/${encodeURIComponent(show.book)}`}>{titleEntry(show.book)!.title}</a>
+                <button type="button" aria-label={`Unlink ${titleEntry(show.book)!.title}`} onClick={() => save({ book: null })}>
+                  ×
+                </button>
+              </span>
+            ) : (
+              <TopicPicker kind="book" label="+ Book from your Library" exclude={[]} onPick={(b) => save({ book: b })} create={async (t) => (await store.create('book', newBook(t, [], 'wish'))).id} />
+            )}
+          </div>
+        </div>
+        <div class="fact-row">
           <span class="label">Recommended by</span>
           <input
             class="field"
@@ -235,7 +259,7 @@ function ShowView({ show, all, cover }: { show: ShowItem; all: ShowItem[]; cover
         <PageEditor
           doc={show.doc}
           label="Your comments"
-          placeholder="What you thought, what stayed with you. Type [[ to link a page, # for a topic, @ for a book."
+          placeholder="What you thought, what stayed with you. Type [[ to link a page, # for a topic, @ for a book or a film."
           onChange={(c: EditorChange) => queue({ doc: c.doc, text: c.text, links: c.links })}
           createPage={async (t) => (await store.create('page', { title: t, day: null, doc: null, text: '', topics: [], links: [] })).id}
           createTopic={(t) => createTopic(store, t)}

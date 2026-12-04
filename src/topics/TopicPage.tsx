@@ -7,6 +7,7 @@ import { go } from '../app/router';
 import { CONTENTS_ID, type ContentsItem, type TopicItem } from '../db/model';
 import { PageEditor, type EditorChange } from '../pages/Editor';
 import { MentionedIn, openRef } from '../pages/PageBody';
+import { ShowsCard, useLinkedShows } from '../media/ShowsCard';
 import { indexTopics, placesOf, wouldLoop } from './places';
 import { createTopic, TopicChips, TopicPicker } from './TopicPicker';
 
@@ -49,6 +50,7 @@ export function TopicPage({ id }: { id: string }) {
 
 function TopicView({ topic, topics, chapters }: { topic: TopicItem; topics: TopicItem[]; chapters: ContentsItem['chapters'] }) {
   const store = useStore();
+  const linked = useLinkedShows(topic.id, 'topic');
   const index = indexTopics(topics);
   const places = placesOf(topic.id, index, chapters);
   const children = topics.filter((t) => t.parents.includes(topic.id)).sort((a, b) => a.title.localeCompare(b.title, 'en-GB'));
@@ -169,7 +171,7 @@ function TopicView({ topic, topics, chapters }: { topic: TopicItem; topics: Topi
         <PageEditor
           doc={topic.doc}
           label="Notes on this topic"
-          placeholder="What it's about, or a summary. Type [[ to link a page, # for a topic, @ for a book or a quote."
+          placeholder="What it's about, or a summary. Type [[ to link a page, # for a topic, @ for a book, a film or a quote."
           onChange={(c: EditorChange) => queue({ doc: c.doc, text: c.text, links: c.links })}
           createPage={async (t) => (await store.create('page', { title: t, day: null, doc: null, text: '', topics: [topic.id], links: [] })).id}
           createTopic={(t) => createTopic(store, t)}
@@ -180,7 +182,9 @@ function TopicView({ topic, topics, chapters }: { topic: TopicItem; topics: Topi
         />
       </article>
 
-      <MentionedIn id={topic.id} />
+      <ShowsCard title="Films and series" data={linked} />
+
+      <MentionedIn id={topic.id} hide={linked?.shows.map((s) => s.id)} />
 
       <div class="danger-row">
         {confirming ? (

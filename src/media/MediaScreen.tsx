@@ -8,6 +8,7 @@ import { Stars } from '../library/Stars';
 import { TopicsTabs } from '../topics/TopicsHome';
 import { byYearWatched, filterChoices, filterShows, findShows, formatLabel, hasTitle, moreFilters, newShow, newWatch, NO_SHOW_FILTER, seenAnswer, showLine, SHOW_SORTS, sortShowsBy, watchStateLabel, WATCH_STATES, type ShowFilter, type ShowSort } from './media';
 import { PosterWall } from './PosterWall';
+import { titleEntry } from '../pages/titles';
 import { ShowPage } from './ShowPage';
 import { upTo } from './seasons';
 import { fillShow } from './fill';
@@ -142,8 +143,16 @@ function Media() {
                 <Choice label="Genre" all="Any genre" value={filter.genre} options={choices.genres} onPick={(v) => setFilter({ genre: pick(v) })} />
                 <Choice label="Year it came out" all="Any year" value={filter.year === null ? null : String(filter.year)} options={choices.years.map(String)} onPick={(v) => setFilter({ year: v ? Number(v) : null })} />
                 <Choice label="Service" all="Anywhere" value={filter.service} options={choices.services} onPick={(v) => setFilter({ service: pick(v) })} />
+                <Choice
+                  label="Topic"
+                  all="Any topic"
+                  value={filter.topic}
+                  options={choices.topics.filter((t) => titleEntry(t) && !titleEntry(t)!.deleted).sort((a, b) => titleEntry(a)!.title.localeCompare(titleEntry(b)!.title, 'en-GB'))}
+                  name={(t) => titleEntry(t)?.title ?? t}
+                  onPick={(v) => setFilter({ topic: pick(v) })}
+                />
                 {extra && (
-                  <button type="button" class="btn btn-small" onClick={() => setFilter({ minRating: null, feeling: null, recommendedBy: null, genre: null, year: null, service: null })}>
+                  <button type="button" class="btn btn-small" onClick={() => setFilter({ minRating: null, feeling: null, recommendedBy: null, genre: null, year: null, service: null, topic: null })}>
                     Clear these
                   </button>
                 )}
@@ -168,7 +177,7 @@ function Media() {
   );
 }
 
-function Choice({ label, all, value, options, onPick }: { label: string; all: string; value: string | null; options: string[]; onPick: (v: string) => void }) {
+function Choice({ label, all, value, options, onPick, name = (o) => o }: { label: string; all: string; value: string | null; options: string[]; onPick: (v: string) => void; name?: (o: string) => string }) {
   if (!options.length && !value) return null;
   return (
     <label class="tool-select">
@@ -177,7 +186,7 @@ function Choice({ label, all, value, options, onPick }: { label: string; all: st
         <option value="">{all}</option>
         {options.map((o) => (
           <option key={o} value={o}>
-            {o}
+            {name(o)}
           </option>
         ))}
       </select>
