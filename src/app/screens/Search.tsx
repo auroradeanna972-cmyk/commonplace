@@ -43,7 +43,7 @@ export function SearchScreen({ q }: { q: string }) {
     for (const r of recs) {
       if (r.kind !== 'record') continue;
       const c = cols.get(r.collection)!;
-      const vals = c.props.filter((p) => p.id !== NAME_ID).map((p) => showValue(p, r.values[p.id], (id) => names.get(id))).filter(Boolean);
+      const vals = c.props.filter((p) => p.id !== NAME_ID && p.type !== 'photo').map((p) => showValue(p, r.values[p.id], (id) => names.get(id))).filter(Boolean);
       places.push({ id: r.id, kind: 'record', title: recordName(r), aliases: [], text: [vals.join(' · '), r.text].filter(Boolean).join(' · '), updated: r.updated, day: null, label: c.title.trim() || 'Collection' });
     }
     return all

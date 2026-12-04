@@ -5,7 +5,7 @@
 import type { CollectionItem, CollectionProp, CollectionView, FilterOp, PropType, RecordItem, RecordValue, ViewFilter, ViewLayout } from '../db/model';
 import { byOrder, isEmpty, NAME_ID, recordName, shortDay, showValue } from './collections';
 
-export const LAYOUT_LABELS: Record<ViewLayout, string> = { table: 'Table', list: 'List', gallery: 'Gallery', board: 'Board' };
+export const LAYOUT_LABELS: Record<ViewLayout, string> = { table: 'Table', list: 'List', gallery: 'Gallery', board: 'Board', calendar: 'Calendar', shelf: 'Shelf' };
 export const LAYOUTS = Object.keys(LAYOUT_LABELS) as ViewLayout[];
 
 export const DEFAULT_VIEW: CollectionView = { id: 'all', name: 'All', layout: 'table', filters: [], sort: [], group: null };
@@ -64,6 +64,8 @@ export function opsFor(type: PropType): FilterOp[] {
       return ['has', 'hasNot', 'empty', 'notEmpty'];
     case 'check':
       return ['checked', 'unchecked'];
+    case 'photo':
+      return ['empty', 'notEmpty'];
   }
 }
 
@@ -224,7 +226,7 @@ export function filterWords(f: ViewFilter, prop: CollectionProp | undefined, tit
 export function previewValues(r: RecordItem, props: CollectionProp[], titleOf: (id: string) => string | undefined, skip: string | null = null, max = 3): { prop: CollectionProp; text: string }[] {
   const out: { prop: CollectionProp; text: string }[] = [];
   for (const p of props) {
-    if (p.id === NAME_ID || p.id === skip || p.type === 'check') continue;
+    if (p.id === NAME_ID || p.id === skip || p.type === 'check' || p.type === 'photo') continue;
     const text = showValue(p, r.values[p.id], titleOf);
     if (text) out.push({ prop: p, text });
     if (out.length >= max) break;
@@ -233,3 +235,71 @@ export function previewValues(r: RecordItem, props: CollectionProp[], titleOf: (
 }
 
 export { recordName };
+
+// ---- calendar ----
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** Date properties a calendar can use. */
+export function dateProps(props: CollectionProp[]): CollectionProp[] {
+  return props.filter((p) => p.type === 'date');
+}
+
+/** '2026-12' → 'December 2026'. */
+export function monthTitle(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return `${MONTH_NAMES[m - 1]} ${y}`;
+}
+
+/** '2026-12' moved on (or back) by some months. */
+export function shiftMonth(month: string, by: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const total = y * 12 + (m - 1) + by;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+}
+
+/** A month as weeks, Monday first; days outside the month are null. */
+export function monthGrid(month: string): (string | null)[][] {
+  const [y, m] = month.split('-').map(Number);
+  const days = new Date(y, m, 0).getDate();
+  const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7; // Monday = 0
+  const cells: (string | null)[] = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)];
+  while (cells.length % 7) cells.push(null);
+  const weeks: (string | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
+}
+
+/** Records by the day in a date property (in the order given), and the ones with no date. */
+export function recordsByDay(records: RecordItem[], propId: string): { days: Map<string, RecordItem[]>; undated: RecordItem[] } {
+  const days = new Map<string, RecordItem[]>();
+  const undated: RecordItem[] = [];
+  for (const r of records) {
+    const v = r.values[propId];
+    if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) days.set(v, [...(days.get(v) ?? []), r]);
+    else undated.push(r);
+  }
+  return { days, undated };
+}
+
+// ---- links both ways ----
+
+export interface LinkedFrom {
+  collection: CollectionItem;
+  prop: CollectionProp;
+  records: RecordItem[];
+}
+
+/** The records whose link properties point at a record, by collection and property. */
+export function linkedFrom(id: string, records: RecordItem[], collections: CollectionItem[]): LinkedFrom[] {
+  const out: LinkedFrom[] = [];
+  for (const c of collections) {
+    if (c.deleted) continue;
+    for (const p of c.props) {
+      if (p.type !== 'link') continue;
+      const from = byOrder(records.filter((r) => !r.deleted && r.collection === c.id && r.id !== id && Array.isArray(r.values[p.id]) && (r.values[p.id] as string[]).includes(id)));
+      if (from.length) out.push({ collection: c, prop: p, records: from });
+    }
+  }
+  return out;
+}

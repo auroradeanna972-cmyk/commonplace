@@ -8,14 +8,16 @@ import { PageEditor, type EditorChange } from '../pages/Editor';
 import { MentionedIn, openRef } from '../pages/PageBody';
 import { createTopic } from '../topics/TopicPicker';
 import { NAME_ID, recordName } from './collections';
-import { saveValue, TextInput, ValueCell } from './cells';
+import { linkedFrom, type LinkedFrom } from './views';
+import { removePhotos, saveValue, TextInput, ValueCell } from './cells';
 
 export function RecordPage({ id }: { id: string }) {
   const data = useLive(async (s) => {
     const record = await s.get<'record'>(id);
     const col = record?.kind === 'record' ? await s.get<'collection'>(record.collection) : undefined;
     const all = await s.all('record');
-    return { record, col, names: new Map(all.map((r) => [r.id, recordName(r)])) };
+    const back = record?.kind === 'record' ? linkedFrom(record.id, all, await s.all('collection')) : [];
+    return { record, col, names: new Map(all.map((r) => [r.id, recordName(r)])), back };
   }, [id]);
   if (!data) return null;
   const { record, col } = data;
@@ -31,10 +33,10 @@ export function RecordPage({ id }: { id: string }) {
       </div>
     );
   }
-  return <RecordView record={record} col={col} names={data.names} />;
+  return <RecordView record={record} col={col} names={data.names} back={data.back} />;
 }
 
-function RecordView({ record, col, names }: { record: RecordItem; col: CollectionItem; names: Map<string, string> }) {
+function RecordView({ record, col, names, back }: { record: RecordItem; col: CollectionItem; names: Map<string, string>; back: LinkedFrom[] }) {
   const store = useStore();
   const [confirming, setConfirming] = useState(false);
   const pending = useRef<Partial<RecordItem>>({});
@@ -99,7 +101,30 @@ function RecordView({ record, col, names }: { record: RecordItem; col: Collectio
         />
       </article>
 
-      <MentionedIn id={record.id} />
+      {back.length > 0 && (
+        <section class="card linked-from" aria-labelledby="linked-from-h">
+          <h2 id="linked-from-h">Linked from</h2>
+          <ul class="linked-list">
+            {back.map((b) => (
+              <li key={`${b.collection.id}:${b.prop.id}`}>
+                <span class="label">
+                  {b.collection.title.trim() || 'Untitled collection'} · {b.prop.name}
+                </span>
+                <span class="cell-links">
+                  {b.records.map((r) => (
+                    <a key={r.id} class="choice choice-link" href={`#/record/${encodeURIComponent(r.id)}`}>
+                      {recordName(r)}
+                    </a>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Records that only link here through a property are in Linked from, not again here. */}
+      <MentionedIn id={record.id} hide={back.flatMap((b) => b.records.filter((r) => !r.links.includes(record.id)).map((r) => r.id))} />
 
       <div class="danger-row">
         {confirming ? (
@@ -108,6 +133,7 @@ function RecordView({ record, col, names }: { record: RecordItem; col: Collectio
             <button
               class="btn btn-primary"
               onClick={async () => {
+                await removePhotos(store, col.props, [record]);
                 await store.remove(record.id);
                 go({ name: 'collection', id: col.id });
               }}

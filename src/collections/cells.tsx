@@ -7,6 +7,7 @@ import { useLive, useStore } from '../app/context';
 import type { CollectionProp, RecordItem, RecordValue } from '../db/model';
 import type { Store } from '../db/store';
 import { StarPicker } from '../library/Stars';
+import { savePicture } from '../boards/pictures';
 import { addOption, byOrder, newRecord, parseNumber, recordName, safeUrl, setValue, showValue, tidyUrl } from './collections';
 
 /** Saves one value onto the latest copy of the record. */
@@ -164,9 +165,98 @@ export function ValueCell({ prop, props, record, names, onProp, label }: CellPro
     case 'select':
     case 'multi':
       return <ChoiceCell prop={prop} value={value} label={label} onSave={save} onProp={onProp} />;
+    case 'photo':
+      return <PhotoCell prop={prop} props={props} record={record} label={label} />;
     case 'link':
       return <LinkCell prop={prop} value={value} label={label} names={names} onSave={save} self={record.id} />;
   }
+}
+
+/** Removes photos that are no longer used (a record, a property or a collection was deleted). */
+export async function removePhotos(store: Store, props: CollectionProp[], records: RecordItem[], only?: string): Promise<void> {
+  for (const p of props) {
+    if (p.type !== 'photo' || (only && p.id !== only)) continue;
+    for (const r of records) {
+      const v = r.values[p.id];
+      if (typeof v === 'string') await store.remove(v);
+    }
+  }
+}
+
+/** A record's photo: added from a file or the camera, shrunk and synced like board pictures. */
+function PhotoCell({ prop, props, record, label }: { prop: CollectionProp; props: CollectionProp[]; record: RecordItem; label: string }) {
+  const store = useStore();
+  const value = record.values[prop.id];
+  const id = typeof value === 'string' ? value : null;
+  const pic = useLive(async (s) => (id ? ((await s.get<'picture'>(id)) ?? null) : null), [id]);
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const use = async (file: File) => {
+    setBusy(true);
+    setProblem('');
+    try {
+      const p = await savePicture(store, record.id, file);
+      await saveValue(store, props, record.id, prop.id, p.id);
+      if (id) await store.remove(id);
+    } catch {
+      setProblem('That picture couldn’t be opened. Try a JPEG or PNG.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async () => {
+    setAnchor(null);
+    await saveValue(store, props, record.id, prop.id, null);
+    if (id) await store.remove(id);
+  };
+  const shown = pic && !pic.deleted && pic.kind === 'picture' ? pic : null;
+  return (
+    <span class="cell-photo">
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const f = (e.target as HTMLInputElement).files?.[0];
+          (e.target as HTMLInputElement).value = '';
+          if (f) void use(f);
+        }}
+      />
+      {shown ? (
+        <button type="button" class="photo-button" aria-label={`${label}: change or remove`} aria-expanded={!!anchor} onClick={(e) => setAnchor(anchor ? null : (e.currentTarget as HTMLElement))}>
+          <img src={shown.data} alt="" />
+        </button>
+      ) : (
+        <button type="button" class="cell-button" aria-label={`${label}: add a photo`} disabled={busy} onClick={() => input.current?.click()}>
+          <span class="cell-empty">{busy ? 'Shrinking…' : 'Add photo'}</span>
+        </button>
+      )}
+      {problem && <span class="caption" role="alert">{problem}</span>}
+      {anchor && shown && (
+        <Popover anchor={anchor} onClose={() => setAnchor(null)} label={label}>
+          <img class="photo-preview" src={shown.data} alt={label} />
+          <div class="prop-actions">
+            <button
+              type="button"
+              class="btn btn-small"
+              onClick={() => {
+                setAnchor(null);
+                input.current?.click();
+              }}
+            >
+              Change photo
+            </button>
+            <button type="button" class="btn btn-small" onClick={() => void remove()}>
+              Remove photo
+            </button>
+          </div>
+        </Popover>
+      )}
+    </span>
+  );
 }
 
 function NumberInput({ value, label, onCommit }: { value: number | null; label: string; onCommit: (n: number | null) => void }) {

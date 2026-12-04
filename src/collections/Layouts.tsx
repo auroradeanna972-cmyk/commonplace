@@ -5,9 +5,15 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { CollectionProp, RecordItem } from '../db/model';
 import { Popover } from './cells';
 import { recordName } from './collections';
-import { previewValues, type Group } from './views';
+import { dayKey } from '../db/model';
+import { covers as coverColours } from '../theme/tokens';
+import { plainCover } from '../library/library';
+import { neonColours, spineSize } from '../library/shelves';
+import { monthGrid, monthTitle, previewValues, recordsByDay, shiftMonth, type Group } from './views';
 
 type TitleOf = (id: string) => string | undefined;
+/** A record's first photo, as a picture's data address. */
+export type PhotoOf = (r: RecordItem) => string | undefined;
 
 const recordHref = (id: string) => `#/record/${encodeURIComponent(id)}`;
 
@@ -26,14 +32,17 @@ function Values({ r, props, titleOf, skip }: { r: RecordItem; props: CollectionP
   );
 }
 
-export function ListLayout({ records, props, titleOf, skip }: { records: RecordItem[]; props: CollectionProp[]; titleOf: TitleOf; skip: string | null }) {
+export function ListLayout({ records, props, titleOf, skip, photoOf }: { records: RecordItem[]; props: CollectionProp[]; titleOf: TitleOf; skip: string | null; photoOf: PhotoOf }) {
   return (
     <ul class="rec-list">
       {records.map((r) => (
         <li key={r.id}>
           <a href={recordHref(r.id)}>
-            <span class="rec-name">{recordName(r)}</span>
-            <Values r={r} props={props} titleOf={titleOf} skip={skip} />
+            {photoOf(r) && <img class="rec-thumb" src={photoOf(r)} alt="" />}
+            <span class="rec-text">
+              <span class="rec-name">{recordName(r)}</span>
+              <Values r={r} props={props} titleOf={titleOf} skip={skip} />
+            </span>
           </a>
         </li>
       ))}
@@ -41,15 +50,19 @@ export function ListLayout({ records, props, titleOf, skip }: { records: RecordI
   );
 }
 
-export function GalleryLayout({ records, props, titleOf, skip }: { records: RecordItem[]; props: CollectionProp[]; titleOf: TitleOf; skip: string | null }) {
+export function GalleryLayout({ records, props, titleOf, skip, photoOf }: { records: RecordItem[]; props: CollectionProp[]; titleOf: TitleOf; skip: string | null; photoOf: PhotoOf }) {
   return (
     <ul class="rec-gallery">
       {records.map((r) => (
         <li key={r.id}>
           <a href={recordHref(r.id)}>
-            <span class="rec-band" aria-hidden="true">
-              {recordName(r).slice(0, 1).toLocaleUpperCase('en-GB')}
-            </span>
+            {photoOf(r) ? (
+              <img class="rec-photo" src={photoOf(r)} alt="" />
+            ) : (
+              <span class="rec-band" aria-hidden="true">
+                {recordName(r).slice(0, 1).toLocaleUpperCase('en-GB')}
+              </span>
+            )}
             <span class="rec-name">{recordName(r)}</span>
             <Values r={r} props={props} titleOf={titleOf} skip={skip} />
           </a>
@@ -71,7 +84,7 @@ interface Drag {
 }
 
 /** A column per group. Drag a card to another column, or use Move to…; + New adds a record to that column. */
-export function BoardLayout({ groups, prop, props, titleOf, onMove, onAdd }: { groups: Group[]; prop: CollectionProp; props: CollectionProp[]; titleOf: TitleOf; onMove: (r: RecordItem, from: string, to: string) => void; onAdd: (key: string) => void }) {
+export function BoardLayout({ groups, prop, props, titleOf, photoOf, onMove, onAdd }: { groups: Group[]; prop: CollectionProp; props: CollectionProp[]; titleOf: TitleOf; photoOf: PhotoOf; onMove: (r: RecordItem, from: string, to: string) => void; onAdd: (key: string) => void }) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [moving, setMoving] = useState<{ r: RecordItem; from: string; anchor: HTMLElement } | null>(null);
   const press = useRef<{ id: string; from: string; x: number; y: number; el: HTMLElement; touch: boolean; held: boolean; timer?: number } | null>(null);
@@ -191,6 +204,7 @@ export function BoardLayout({ groups, prop, props, titleOf, onMove, onAdd }: { g
                     if (press.current?.touch) e.preventDefault();
                   }}
                 >
+                  {photoOf(r) && <img class="kcard-photo" src={photoOf(r)} alt="" draggable={false} />}
                   <span class="rec-name">{recordName(r)}</span>
                   <Values r={r} props={props} titleOf={titleOf} skip={prop.id} />
                 </a>
@@ -233,6 +247,155 @@ export function BoardLayout({ groups, prop, props, titleOf, onMove, onAdd }: { g
           </div>
         </Popover>
       )}
+    </div>
+  );
+}
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** A month with records on their dates. Tap a day to see its records and add one on that day. */
+export function CalendarLayout({ records, dateProp, photoOf, onAdd }: { records: RecordItem[]; dateProp: CollectionProp; photoOf: PhotoOf; onAdd: (day: string) => void }) {
+  const today = dayKey();
+  const { days, undated } = recordsByDay(records, dateProp.id);
+  // Open on this month, or the latest month with something in it if this one is empty and nothing is to come.
+  const [month, setMonth] = useState(() => {
+    const now = today.slice(0, 7);
+    const dated = [...days.keys()].sort();
+    if (!dated.length || dated.some((d) => d.slice(0, 7) >= now)) return now;
+    return dated[dated.length - 1].slice(0, 7);
+  });
+  const [picked, setPicked] = useState<string | null>(null);
+  const grid = monthGrid(month);
+  const inMonth = [...days.entries()].filter(([d]) => d.startsWith(month)).reduce((n, [, rs]) => n + rs.length, 0);
+  const pickedRecords = picked ? (days.get(picked) ?? []) : [];
+
+  return (
+    <div class="cal">
+      <div class="cal-head">
+        <button type="button" class="btn btn-small" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>
+          ‹
+        </button>
+        <h3 aria-live="polite">
+          {monthTitle(month)} <span class="caption">{inMonth === 1 ? '1 record' : `${inMonth} records`}</span>
+        </h3>
+        <button type="button" class="btn btn-small" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}>
+          ›
+        </button>
+        {month !== today.slice(0, 7) && (
+          <button type="button" class="btn btn-small" onClick={() => setMonth(today.slice(0, 7))}>
+            This month
+          </button>
+        )}
+      </div>
+      <table class="cal-grid">
+        <caption class="sr-only">
+          {monthTitle(month)}, by {dateProp.name}
+        </caption>
+        <thead>
+          <tr>
+            {WEEKDAYS.map((d) => (
+              <th key={d} scope="col">
+                {d}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {grid.map((week, i) => (
+            <tr key={i}>
+              {week.map((day, j) => {
+                if (!day) return <td key={j} class="cal-off" />;
+                const rs = days.get(day) ?? [];
+                const n = Number(day.slice(8));
+                return (
+                  <td key={day} class={`${day === today ? 'cal-today' : ''}${picked === day ? ' cal-picked' : ''}`}>
+                    <button type="button" class="cal-day" aria-pressed={picked === day} aria-label={`${n} ${monthTitle(month)}${rs.length ? `, ${rs.length === 1 ? '1 record' : `${rs.length} records`}` : ''}`} onClick={() => setPicked(picked === day ? null : day)}>
+                      {n}
+                    </button>
+                    <ul class="cal-recs">
+                      {rs.slice(0, 3).map((r) => (
+                        <li key={r.id}>
+                          <a href={recordHref(r.id)} tabIndex={-1}>
+                            {photoOf(r) && <img src={photoOf(r)} alt="" />}
+                            {recordName(r)}
+                          </a>
+                        </li>
+                      ))}
+                      {rs.length > 3 && <li class="caption">+{rs.length - 3} more</li>}
+                    </ul>
+                    {rs.length > 0 && <span class="cal-dots" aria-hidden="true">{rs.length}</span>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {picked && (
+        <section class="card cal-day-card" aria-label={`On ${Number(picked.slice(8))} ${monthTitle(month)}`}>
+          <h3>
+            {Number(picked.slice(8))} {monthTitle(month)}
+          </h3>
+          {pickedRecords.length ? (
+            <ul class="cal-day-list">
+              {pickedRecords.map((r) => (
+                <li key={r.id}>
+                  <a href={recordHref(r.id)}>{recordName(r)}</a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="caption">Nothing on this day.</p>
+          )}
+          <button type="button" class="btn btn-small btn-add" onClick={() => onAdd(picked)}>
+            + New on this day
+          </button>
+        </section>
+      )}
+      {undated.length > 0 && (
+        <details class="cal-undated">
+          <summary>
+            No {dateProp.name.toLocaleLowerCase('en-GB')}: {undated.length === 1 ? '1 record' : `${undated.length} records`}
+          </summary>
+          <ul class="cal-day-list">
+            {undated.map((r) => (
+              <li key={r.id}>
+                <a href={recordHref(r.id)}>{recordName(r)}</a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+/** Records as lit spines on dark shelves, like the Library's; one shelf per group. */
+export function ShelfLayout({ shelves, props, titleOf, skip = null }: { shelves: { key: string; label: string; records: RecordItem[] }[]; props: CollectionProp[]; titleOf: TitleOf; skip?: string | null }) {
+  return (
+    <div class="shelves rec-shelves">
+      {shelves.map((sh) => (
+        <section key={sh.key} class="bookcase" aria-label={`${sh.label}, ${sh.records.length === 1 ? '1 record' : `${sh.records.length} records`}`}>
+          <h2 class="shelf-label">
+            {sh.label} <span class="chip-count">{sh.records.length}</span>
+          </h2>
+          <ol class="shelf-row">
+            {sh.records.map((r) => {
+              const size = spineSize({ id: r.id, pages: null });
+              const { neon, text } = neonColours(coverColours[plainCover(r.id)].deep);
+              const sub = previewValues(r, props, titleOf, skip, 1)[0]?.text ?? '';
+              return (
+                <li key={r.id} class="spine-slot">
+                  <a class="spine" href={recordHref(r.id)} style={{ width: `${size.width + 6}px`, height: `${size.height}px`, '--neon': neon, '--neon-text': text }} aria-label={sub ? `${recordName(r)}, ${sub}` : recordName(r)}>
+                    <span class="spine-title">{recordName(r)}</span>
+                    {sub && size.width >= 30 && <span class="spine-author">{sub}</span>}
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))}
     </div>
   );
 }

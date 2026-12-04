@@ -17,6 +17,7 @@ export const TYPE_LABELS: Record<PropType, string> = {
   rating: 'Stars',
   url: 'Web address',
   link: 'Link to a collection',
+  photo: 'Photo',
 };
 
 export const PROP_TYPES = Object.keys(TYPE_LABELS) as PropType[];
@@ -177,6 +178,8 @@ export function showValue(prop: CollectionProp, value: RecordValue | undefined, 
       return Array.isArray(value) ? value.map((id) => titleOf(id) ?? 'A deleted record').join(', ') : '';
     case 'url':
       return typeof value === 'string' ? value.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '') : '';
+    case 'photo':
+      return typeof value === 'string' ? 'Photo' : '';
     default:
       return String(value);
   }
@@ -199,6 +202,7 @@ export function addOption(prop: CollectionProp, option: string): CollectionProp 
 export function convertValue(from: PropType, to: PropType, value: RecordValue | undefined, titleOf: (id: string) => string | undefined = () => undefined): RecordValue {
   if (isEmpty(value) && value !== false) return null;
   if (from === to) return value ?? null;
+  if (from === 'photo') return null; // a photo can't become anything else
   const asText = showValue({ id: '', name: '', type: from }, value ?? null, titleOf);
   switch (to) {
     case 'text':
@@ -220,6 +224,7 @@ export function convertValue(from: PropType, to: PropType, value: RecordValue | 
     case 'url':
       return from === 'text' && asText && !/\s/.test(asText) ? tidyUrl(asText) : null;
     case 'link':
+    case 'photo':
       return null;
   }
 }

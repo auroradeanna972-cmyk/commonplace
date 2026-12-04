@@ -135,3 +135,38 @@ describe('previews', () => {
     expect(previewValues(a, props, () => undefined, 'type').map((x) => x.text)).toEqual(['Calm', '4 stars', '1 Mar 2026']);
   });
 });
+
+import { dateProps, linkedFrom, monthGrid, monthTitle, recordsByDay, shiftMonth } from '../src/collections/views';
+import type { CollectionItem } from '../src/db/model';
+
+describe('calendar', () => {
+  it('names and moves months', () => {
+    expect(monthTitle('2026-12')).toBe('December 2026');
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+    expect(shiftMonth('2027-01', -1)).toBe('2026-12');
+    expect(shiftMonth('2026-03', -15)).toBe('2024-12');
+  });
+  it('lays a month out in weeks starting on Monday', () => {
+    const g = monthGrid('2026-12'); // 1 Dec 2026 is a Tuesday
+    expect(g[0]).toEqual([null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+    expect(g.flat().filter(Boolean)).toHaveLength(31);
+    expect(g.every((w) => w.length === 7)).toBe(true);
+    expect(monthGrid('2026-02')[0][6]).toBe('2026-02-01'); // a Sunday
+  });
+  it('puts records on their days and keeps the undated apart', () => {
+    const { days, undated } = recordsByDay(all, 'day');
+    expect(days.get('2026-03-01')?.map((r) => r.id)).toEqual(['Sample café']);
+    expect(undated.map((r) => r.id)).toEqual(['Another shop', 'Unsorted place']);
+    expect(dateProps(props).map((p) => p.id)).toEqual(['day']);
+  });
+});
+
+describe('links both ways', () => {
+  it('finds the records that link to one, by collection and property', () => {
+    const col = { id: 'c1', kind: 'collection', title: 'Places', colour: 'sky', props, deleted: false } as unknown as CollectionItem;
+    const gone = { ...rec('Gone', { near: ['Sample café'] }), deleted: true };
+    const found = linkedFrom('Sample café', [...all, gone], [col]);
+    expect(found.map((f) => [f.collection.title, f.prop.name, f.records.map((r) => r.id)])).toEqual([['Places', 'Near', ['Sample walk']]]);
+    expect(linkedFrom('Another shop', all, [col])).toEqual([]);
+  });
+});

@@ -248,16 +248,16 @@ export interface NoteItem extends Base {
   links: string[];
 }
 
-/** A picture placed on a board: a shrunk copy, synced like covers. It belongs to that board. */
+/** A picture placed on a board, or a record's photo: a shrunk copy, synced like covers. It belongs to that board or record. */
 export interface PictureItem extends Base {
   kind: 'picture';
-  board: string;
+  board: string; // the board (or record) it belongs to
   data: string; // WebP (or JPEG) as a data: address, at most 1200 px on its longest side
   w: number; // its size in px, for its shape
   h: number;
 }
 
-export type PropType = 'text' | 'number' | 'date' | 'select' | 'multi' | 'check' | 'rating' | 'url' | 'link';
+export type PropType = 'text' | 'number' | 'date' | 'select' | 'multi' | 'check' | 'rating' | 'url' | 'link' | 'photo';
 
 /** A property (a column) of a collection. The first is always the record's name (id 'name', text). */
 export interface CollectionProp {
@@ -268,7 +268,7 @@ export interface CollectionProp {
   target?: string | null; // link: the collection its records link to
 }
 
-export type ViewLayout = 'table' | 'list' | 'gallery' | 'board';
+export type ViewLayout = 'table' | 'list' | 'gallery' | 'board' | 'calendar' | 'shelf';
 export type FilterOp = 'contains' | 'is' | 'isNot' | 'has' | 'hasNot' | 'eq' | 'gt' | 'lt' | 'before' | 'after' | 'checked' | 'unchecked' | 'empty' | 'notEmpty';
 
 /** One rule a record must meet to show in a view. */
@@ -292,6 +292,7 @@ export interface CollectionView {
   filters: ViewFilter[];
   sort: ViewSort[];
   group: string | null; // a choice, several-choices or tick-box property
+  date?: string | null; // calendar: the date property records sit on
 }
 
 /** A collection: a table of your own, such as Places or Plants. Its records point at it. */
@@ -303,7 +304,7 @@ export interface CollectionItem extends Base {
   views?: CollectionView[]; // left out until you make or change a view (then "All", a table, is the first)
 }
 
-/** One value of a record: text, url and date ('YYYY-MM-DD') are strings; select is a string; multi and link are string arrays; rating is ½ to 5. */
+/** One value of a record: text, url and date ('YYYY-MM-DD') are strings; select and photo (a picture item's id) are strings; multi and link are string arrays; rating is ½ to 5. */
 export type RecordValue = string | number | boolean | string[] | null;
 
 /** A record in a collection: its name, its property values (by property id) and your notes on it. */

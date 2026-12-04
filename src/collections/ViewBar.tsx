@@ -7,7 +7,7 @@ import { newId } from '../lib/id';
 import { StarPicker } from '../library/Stars';
 import { NAME_ID, parseNumber, recordName } from './collections';
 import { Popover, TextInput } from './cells';
-import { filterWords, groupable, LAYOUT_LABELS, LAYOUTS, needsValue, newView, OP_LABELS, opsFor } from './views';
+import { dateProps, filterWords, groupable, LAYOUT_LABELS, LAYOUTS, needsValue, newView, OP_LABELS, opsFor } from './views';
 import { useLive } from '../app/context';
 
 export function ViewTabs({ views, current, onPick, onAdd }: { views: CollectionView[]; current: string; onPick: (id: string) => void; onAdd: (layout: ViewLayout) => void }) {
@@ -58,7 +58,9 @@ export function ViewBar({ col, view, views, save, remove, shown, total, titleOf 
   const setLayout = (layout: ViewLayout) => {
     // A board needs groups: start it on the first property it can group by.
     const g = layout === 'board' && !group ? (groupable(col.props)[0]?.id ?? null) : view.group;
-    save({ ...view, layout, group: g });
+    // A calendar needs dates: start it on the first date property.
+    const date = layout === 'calendar' && !(view.date && byId.get(view.date)) ? (dateProps(col.props)[0]?.id ?? null) : (view.date ?? null);
+    save({ ...view, layout, group: g, date });
   };
 
   return (
@@ -76,9 +78,21 @@ export function ViewBar({ col, view, views, save, remove, shown, total, titleOf 
       <button type="button" class="btn btn-small" aria-expanded={open?.what === 'sort'} onClick={toggle('sort')}>
         {sorts.length ? `Sorted by ${byId.get(sorts[0].prop)!.name}${sorts.length > 1 ? ` +${sorts.length - 1}` : ''}` : 'Sort'}
       </button>
-      <button type="button" class="btn btn-small" aria-expanded={open?.what === 'group'} onClick={toggle('group')}>
-        {group ? `Grouped by ${group.name}` : 'Group'}
-      </button>
+      {view.layout === 'calendar' ? (
+        dateProps(col.props).length > 1 && (
+          <select class="btn btn-small" aria-label="Dates from" value={view.date ?? ''} onChange={(e) => save({ ...view, date: (e.target as HTMLSelectElement).value })}>
+            {dateProps(col.props).map((p) => (
+              <option key={p.id} value={p.id}>
+                By {p.name}
+              </option>
+            ))}
+          </select>
+        )
+      ) : (
+        <button type="button" class="btn btn-small" aria-expanded={open?.what === 'group'} onClick={toggle('group')}>
+          {group ? `Grouped by ${group.name}` : 'Group'}
+        </button>
+      )}
       <button type="button" class="btn btn-small" aria-expanded={open?.what === 'view'} onClick={toggle('view')}>
         View…
       </button>

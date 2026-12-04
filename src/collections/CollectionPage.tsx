@@ -4,13 +4,13 @@
 import { useState } from 'preact/hooks';
 import { useLive, useStore } from '../app/context';
 import { go } from '../app/router';
-import type { CollectionItem, CollectionProp, CollectionView, PropType, RecordItem, ViewLayout } from '../db/model';
+import type { CollectionItem, CollectionProp, CollectionView, PropType, RecordItem, RecordValue, ViewLayout } from '../db/model';
 import { newId } from '../lib/id';
 import { byOrder, changeOption, COLLECTION_COLOURS, convertValue, countLine, isEmpty, NAME_ID, newProp, newRecord, optionsAfter, PROP_TYPES, recordName, relatedOf, setValue, TYPE_LABELS } from './collections';
-import { Popover, saveValue, TextInput, ValueCell } from './cells';
-import { BoardLayout, GalleryLayout, ListLayout } from './Layouts';
+import { Popover, removePhotos, saveValue, TextInput, ValueCell } from './cells';
+import { BoardLayout, CalendarLayout, GalleryLayout, ListLayout, ShelfLayout } from './Layouts';
 import { ViewBar, ViewTabs } from './ViewBar';
-import { applyView, groupable, groupRecords, moveValue, newView, putView, startValues, viewsOf } from './views';
+import { applyView, dateProps, groupable, groupRecords, moveValue, newView, putView, startValues, viewsOf } from './views';
 
 const VIEW_KEY = 'collectionView:';
 
@@ -19,7 +19,20 @@ export function CollectionPage({ id }: { id: string }) {
     const col = await s.get<'collection'>(id);
     const all = await s.all('record');
     const cols = await s.all('collection');
-    return { col, records: byOrder(all.filter((r) => r.collection === id)), names: new Map(all.map((r) => [r.id, recordName(r)])), cols };
+    const records = byOrder(all.filter((r) => r.collection === id));
+    // The pictures for photo properties (only this collection's).
+    const pics = new Map<string, string>();
+    if (col && col.kind === 'collection')
+      for (const p of col.props)
+        if (p.type === 'photo')
+          for (const r of records) {
+            const v = r.values[p.id];
+            if (typeof v === 'string' && !pics.has(v)) {
+              const pic = await s.get<'picture'>(v);
+              if (pic && pic.kind === 'picture' && !pic.deleted) pics.set(v, pic.data);
+            }
+          }
+    return { col, records, names: new Map(all.map((r) => [r.id, recordName(r)])), cols, pics };
   }, [id]);
   if (!data) return null;
   const { col } = data;
@@ -35,10 +48,10 @@ export function CollectionPage({ id }: { id: string }) {
       </div>
     );
   }
-  return <CollectionScreen col={col} records={data.records} names={data.names} cols={data.cols} />;
+  return <CollectionScreen col={col} records={data.records} names={data.names} cols={data.cols} pics={data.pics} />;
 }
 
-function CollectionScreen({ col, records, names, cols }: { col: CollectionItem; records: RecordItem[]; names: Map<string, string>; cols: CollectionItem[] }) {
+function CollectionScreen({ col, records, names, cols, pics }: { col: CollectionItem; records: RecordItem[]; names: Map<string, string>; cols: CollectionItem[]; pics: Map<string, string> }) {
   const store = useStore();
   const [editing, setEditing] = useState<{ prop: string; anchor: HTMLElement } | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
@@ -70,9 +83,19 @@ function CollectionScreen({ col, records, names, cols }: { col: CollectionItem; 
   const groups = groupProp ? groupRecords(shown, groupProp) : null;
 
   /** A new record, with what the view (and the group it's added in) asks for. */
-  const addRecord = async (key?: string) => {
+  const photoProps = col.props.filter((p) => p.type === 'photo');
+  const photoOf = (r: RecordItem) => {
+    for (const p of photoProps) {
+      const v = r.values[p.id];
+      if (typeof v === 'string' && pics.has(v)) return pics.get(v);
+    }
+    return undefined;
+  };
+  const dateProp = view.layout === 'calendar' ? (dateProps(col.props).find((p) => p.id === view.date) ?? dateProps(col.props)[0]) : undefined;
+
+  const addRecord = async (key?: string, extra: Record<string, RecordValue> = {}) => {
     const order = records.reduce((m, r) => Math.max(m, r.order ?? r.created), 0) + 1;
-    const values = startValues(view, col.props, groupProp && key !== undefined ? { prop: groupProp, key } : undefined);
+    const values = { ...startValues(view, col.props, groupProp && key !== undefined ? { prop: groupProp, key } : undefined), ...extra };
     const r = await store.create('record', { ...newRecord(col.id, '', order), values, related: relatedOf(col.props, values) });
     if (view.layout === 'table') setFresh(r.id);
     else go({ name: 'record', id: r.id });
@@ -110,13 +133,29 @@ function CollectionScreen({ col, records, names, cols }: { col: CollectionItem; 
 
       {view.layout === 'board' ? (
         groupProp ? (
-          <BoardLayout groups={groups!} prop={groupProp} props={col.props} titleOf={titleOf} onMove={moveRecord} onAdd={(key) => void addRecord(key)} />
+          <BoardLayout groups={groups!} prop={groupProp} props={col.props} titleOf={titleOf} photoOf={photoOf} onMove={moveRecord} onAdd={(key) => void addRecord(key)} />
         ) : (
           <div class="card empty">
             <h2>Nothing to make columns from yet</h2>
             <p>A board has a column for each choice. Add a choice or tick-box property (+ Property in the Table layout), then group by it.</p>
           </div>
         )
+      ) : view.layout === 'calendar' ? (
+        dateProp ? (
+          <CalendarLayout records={shown} dateProp={dateProp} photoOf={photoOf} onAdd={(day) => void addRecord(undefined, { [dateProp.id]: day })} />
+        ) : (
+          <div class="card empty">
+            <h2>No dates to put on a calendar yet</h2>
+            <p>A calendar places records on a date property. Add one (+ Property in the Table layout, type Date), then come back.</p>
+          </div>
+        )
+      ) : view.layout === 'shelf' ? (
+        <>
+          <ShelfLayout shelves={(groups ? groups.filter((g) => g.records.length) : [{ key: 'all', label: col.title.trim() || 'Untitled collection', records: shown }]).map((g) => ({ key: g.key, label: g.label, records: g.records }))} props={col.props} titleOf={titleOf} skip={groups ? (groupProp?.id ?? null) : null} />
+          <button type="button" class="btn btn-add coll-add" onClick={() => void addRecord()}>
+            + New record
+          </button>
+        </>
       ) : (
         <>
           {(groups ? groups.filter((g) => g.records.length) : [{ key: 'all', label: '', records: shown }]).map((g) => (
@@ -129,9 +168,9 @@ function CollectionScreen({ col, records, names, cols }: { col: CollectionItem; 
               {view.layout === 'table' ? (
                 <Table col={col} records={g.records} names={names} fresh={fresh} editing={editing?.prop ?? null} onHead={(p, anchor) => setEditing(editing?.prop === p ? null : { prop: p, anchor })} onAddProp={addProp} putProp={putProp} />
               ) : view.layout === 'list' ? (
-                <ListLayout records={g.records} props={col.props} titleOf={titleOf} skip={groupProp?.id ?? null} />
+                <ListLayout records={g.records} props={col.props} titleOf={titleOf} skip={groupProp?.id ?? null} photoOf={photoOf} />
               ) : (
-                <GalleryLayout records={g.records} props={col.props} titleOf={titleOf} skip={groupProp?.id ?? null} />
+                <GalleryLayout records={g.records} props={col.props} titleOf={titleOf} skip={groupProp?.id ?? null} photoOf={photoOf} />
               )}
             </section>
           ))}
@@ -155,6 +194,7 @@ function CollectionScreen({ col, records, names, cols }: { col: CollectionItem; 
             <button
               class="btn btn-primary"
               onClick={async () => {
+                await removePhotos(store, col.props, records);
                 for (const r of records) await store.remove(r.id);
                 await store.remove(col.id);
                 go({ name: 'collections' });
@@ -237,6 +277,7 @@ function PropEditor({ col, prop, records, cols, saveProps, close }: { col: Colle
   const put = (p: CollectionProp) => saveProps(col.props.map((x) => (x.id === p.id ? p : x)));
 
   const changeType = async (to: PropType) => {
+    if (prop.type === 'photo') await removePhotos(store, col.props, records, prop.id);
     const converted = records.map((r) => ({ r, v: convertValue(prop.type, to, r.values[prop.id]) }));
     const next: CollectionProp = { id: prop.id, name: prop.name, type: to };
     if (to === 'select' || to === 'multi') next.options = optionsAfter({ ...prop, type: to }, converted.map((c) => c.v));
@@ -267,6 +308,7 @@ function PropEditor({ col, prop, records, cols, saveProps, close }: { col: Colle
     saveProps(props);
   };
   const remove = async () => {
+    await removePhotos(store, col.props, records, prop.id);
     const props = col.props.filter((p) => p.id !== prop.id);
     saveProps(props);
     for (const r of records) if (prop.id in r.values) await store.update<'record'>(r.id, setValue(props, r, prop.id, null));
