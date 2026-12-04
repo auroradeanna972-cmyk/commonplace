@@ -98,6 +98,11 @@ describe('notebooks for a book', () => {
     await store.create('notebook', { title: 'Loose', cover: 'sky', paper: 'blank', size: 'a4' });
     const gone = await store.create('notebook', { title: 'Gone', cover: 'sky', paper: 'blank', size: 'a4', book: 'b1' });
     await store.remove(gone.id);
-    expect(notebooksFor(await store.all('notebook', true), 'b1').map((n) => n.id)).toEqual([a.id, b.id]);
+    // Made in the same moment, so only which ones matters here; the order is checked below.
+    expect(notebooksFor(await store.all('notebook', true), 'b1').map((n) => n.id).sort()).toEqual([a.id, b.id].sort());
+  });
+  it('lists them oldest first', () => {
+    const nb = (id: string, created: number) => ({ id, created, deleted: false, book: 'b1' });
+    expect(notebooksFor([nb('late', 30), nb('early', 10), nb('mid', 20)], 'b1').map((n) => n.id)).toEqual(['early', 'mid', 'late']);
   });
 });
