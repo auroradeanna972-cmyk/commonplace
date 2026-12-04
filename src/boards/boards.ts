@@ -4,6 +4,7 @@
 
 import type { BoardArrow, BoardCard, BoardFrame, BoardItem, CardStyle, StickyColour } from '../db/model';
 import { newId } from '../lib/id';
+import { fold, words } from '../search/search';
 
 export const STICKY_COLOURS: { key: StickyColour; label: string }[] = [
   { key: 'butter', label: 'Butter' },
@@ -222,4 +223,21 @@ export function besideAll(board: Pick<BoardItem, 'cards' | 'frames'>, size: { w:
   const b = bounds(allBoxes(board.cards, board.frames));
   if (!b) return { cx: 0, cy: 0 };
   return { cx: b.x + b.w + 48 + size.w / 2, cy: b.y + size.h / 2 };
+}
+
+/**
+ * Cards whose words contain every word typed (any order, accents and capitals ignored),
+ * in reading order: top to bottom, then left to right. Hidden cards are left out.
+ */
+export function findCards(cards: BoardCard[], textOf: (c: BoardCard) => string, query: string, hidden: Set<string> = new Set()): string[] {
+  const ws = words(query);
+  if (!ws.length) return [];
+  return cards
+    .filter((c) => !hidden.has(c.id))
+    .filter((c) => {
+      const t = fold(textOf(c));
+      return ws.every((w) => t.includes(w));
+    })
+    .sort((a, b) => a.y - b.y || a.x - b.x)
+    .map((c) => c.id);
 }

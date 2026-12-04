@@ -26,7 +26,7 @@ export function linksIn(doc: unknown): string[] {
 export interface Linkable {
   id: string;
   title: string;
-  kind: 'page' | 'topic' | 'book' | 'show';
+  kind: 'page' | 'topic' | 'book' | 'show' | 'board';
   format?: 'film' | 'series'; // shows only
   aliases?: string[];
   day?: string | null;

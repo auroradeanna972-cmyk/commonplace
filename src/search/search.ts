@@ -3,8 +3,10 @@
 
 export interface Searchable {
   id: string;
-  kind: 'page' | 'topic' | 'book' | 'show';
+  kind: 'page' | 'topic' | 'book' | 'show' | 'board' | 'note';
   format?: 'film' | 'series';
+  /** For notes: what it is and where it sits, e.g. "Idea · on Garden plans". */
+  label?: string;
   title: string;
   aliases: string[];
   text: string;

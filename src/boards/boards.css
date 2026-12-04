@@ -181,3 +181,18 @@
 /* Put on a board, from a page, book, film or topic */
 .put-on-board { margin-top: var(--space-5); }
 .put-list { list-style: none; margin: var(--space-3) 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* Find on this board */
+.board-find {
+  position: absolute; top: var(--space-3); right: var(--space-3); z-index: 6;
+  display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2);
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; box-shadow: 0 4px 16px rgba(25, 28, 34, 0.1);
+}
+.board-find input { width: 200px; min-height: 40px; padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: 10px; font: inherit; }
+.board-find .caption { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+.find-mark { position: absolute; border: 2px dashed var(--color-accent); border-radius: 18px; pointer-events: none; z-index: 9998; }
+.find-mark.current { border-style: solid; border-width: 3px; }
+@media (max-width: 719px) {
+  .board-find { left: var(--space-3); }
+  .board-find input { flex: 1 1 auto; width: auto; min-width: 0; }
+}

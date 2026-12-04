@@ -28,6 +28,7 @@ export function titleFor(item: Item): string {
 const quotes = new Map<string, QuoteItem>();
 /** Boards and notes aren't linkable yet, but links to where they are still need to know them. */
 const places = new Map<string, 'board' | 'note'>();
+const boards = new Map<string, TitleEntry>();
 
 /** 'board' or 'note' for those ids; anything else is in titleEntry. */
 export function placeKind(id: string): 'board' | 'note' | undefined {
@@ -42,6 +43,10 @@ function put(item: Item) {
   if (item.kind === 'board' || item.kind === 'note') {
     if (item.deleted) places.delete(item.id);
     else places.set(item.id, item.kind);
+    if (item.kind === 'board') {
+      if (item.deleted) boards.delete(item.id);
+      else boards.set(item.id, { id: item.id, kind: 'board', title: item.title.trim() || 'Untitled board', deleted: false, updated: item.updated });
+    }
     return;
   }
   if (item.kind === 'contents' || item.kind === 'notebook' || item.kind === 'ink' || item.kind === 'cover' || item.kind === 'picture') return; // not linkable (yet)
@@ -74,9 +79,15 @@ export function linkables(): TitleEntry[] {
   return [...entries.values()].filter((e) => !e.deleted);
 }
 
+/** Boards, for Jump to (they aren't linked from pages). */
+export function boardEntries(): TitleEntry[] {
+  return [...boards.values()];
+}
+
 /** What to call an entry in lists and suggestions. */
 export function kindLabel(e: { kind: Linkable['kind']; day?: string | null; format?: 'film' | 'series' }): string {
   if (e.kind === 'show') return e.format === 'series' ? 'Series' : 'Film';
+  if (e.kind === 'board') return 'Board';
   return e.kind === 'topic' ? 'Topic' : e.kind === 'book' ? 'Book' : e.day ? 'Day' : 'Page';
 }
 

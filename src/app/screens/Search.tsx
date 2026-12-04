@@ -1,7 +1,8 @@
 // Search: every title, other name and typed word, on the device, offline.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { dayTitle, shortDate, type TopicItem } from '../../db/model';
+import { dayTitle, shortDate, type BoardItem, type TopicItem } from '../../db/model';
+import { noteTitle } from '../../boards/boards';
 import { refHref } from '../../pages/refNode';
 import { kindLabel } from '../../pages/titles';
 import { search, type Searchable } from '../../search/search';
@@ -15,6 +16,21 @@ export function SearchScreen({ q }: { q: string }) {
 
   const items = useLive(async (s) => {
     const all = await s.all();
+    // Notes are found by their writing and say which board they're on.
+    const boards = all.filter((i): i is BoardItem => i.kind === 'board' && !i.deleted);
+    const onBoards = new Map<string, { board: BoardItem; style: string }[]>();
+    for (const b of boards) for (const c of b.cards) onBoards.set(c.item, [...(onBoards.get(c.item) ?? []), { board: b, style: c.style }]);
+    const boardName = (b: BoardItem) => b.title.trim() || 'Untitled board';
+    const places: Searchable[] = [];
+    for (const b of boards) places.push({ id: b.id, kind: 'board', title: boardName(b), aliases: [], text: '', updated: b.updated, day: null, label: `Board · ${b.cards.length === 1 ? '1 card' : `${b.cards.length} cards`}` });
+    for (const n of all) {
+      if (n.kind !== 'note' || n.deleted || !n.text.trim()) continue;
+      const on = onBoards.get(n.id);
+      if (!on) continue;
+      const what = on[0].style === 'node' ? 'Idea' : on[0].style === 'text' ? 'Text' : 'Sticky';
+      const where = on.length === 1 ? boardName(on[0].board) : `${boardName(on[0].board)} and ${on.length - 1} more`;
+      places.push({ id: n.id, kind: 'note', title: noteTitle(n.text), aliases: [], text: n.text, updated: n.updated, day: null, label: `${what} · on ${where}` });
+    }
     return all
       .filter((i) => i.kind === 'page' || i.kind === 'topic' || i.kind === 'book' || i.kind === 'show')
       .map((i): Searchable => {
@@ -25,7 +41,8 @@ export function SearchScreen({ q }: { q: string }) {
           return { id: i.id, kind: 'show', format: i.format, title: i.title.trim() || 'Untitled', aliases: [], text: [i.feelings.join(' '), i.recommendedBy, i.text].filter(Boolean).join(' · '), updated: i.updated, day: null };
         const t = i as TopicItem;
         return { id: t.id, kind: 'topic', title: t.title.trim() || 'Untitled', aliases: t.aliases, text: t.text, updated: t.updated, day: null };
-      });
+      })
+      .concat(places);
   }, []);
 
   const hits = items ? search(query, items) : [];
@@ -44,7 +61,7 @@ export function SearchScreen({ q }: { q: string }) {
           ref={input}
           type="search"
           value={query}
-          placeholder="Search every page, topic, book and film"
+          placeholder="Search pages, topics, books, films and boards"
           aria-label="Search"
           onInput={(e) => {
             const v = (e.target as HTMLInputElement).value;
@@ -64,7 +81,7 @@ export function SearchScreen({ q }: { q: string }) {
                 <a href={refHref(h.item.id)}>
                   <span class="hit-title">
                     {h.item.title}
-                    <span class="suggest-kind">{kindLabel(h.item)}</span>
+                    <span class="suggest-kind">{h.item.label ?? kindLabel(h.item as Parameters<typeof kindLabel>[0])}</span>
                   </span>
                   {h.snippet.length > 0 && (
                     <span class="hit-snippet">

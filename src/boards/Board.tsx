@@ -20,6 +20,7 @@ import { openRef } from '../pages/PageBody';
 import { docHtml } from '../pages/docHtml';
 import { createTopic } from '../topics/TopicPicker';
 import { pictureIn } from '../library/covers';
+import { quoteEntry, titleEntry } from '../pages/titles';
 import { AddPicker } from './AddPicker';
 import { savePicture } from './pictures';
 import { ThingCard, thingLabel, thingName } from './ThingCard';
@@ -33,6 +34,7 @@ import {
   cardsInFrame,
   clampScale,
   fitView,
+  findCards,
   FOCUS_KEY,
   frameFromDrag,
   MIN_FRAME,
@@ -117,6 +119,9 @@ export function Board({ id }: { id: string }) {
   const [draft, setDraft] = useState<BoardFrame | null>(null);
   const [frameTitleFocus, setFrameTitleFocus] = useState(0);
   const [adding, setAdding] = useState(false);
+  const [find, setFind] = useState<string | null>(null);
+  const [foundAt, setFoundAt] = useState(0);
+  const findInput = useRef<HTMLInputElement>(null);
   const area = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const pointers = useRef(new Map<number, [number, number]>());
@@ -240,7 +245,7 @@ export function Board({ id }: { id: string }) {
   const down = (e: PointerEvent) => {
     if (e.defaultPrevented || !view || e.button > 0) return; // the pen layer took it
     const target = e.target as Element;
-    if (target.closest('.board-tools')) return;
+    if (target.closest('.board-tools, .board-find')) return;
     const fold = target.closest<HTMLElement>('.node-fold');
     if (fold?.dataset.card) {
       toggleFold(fold.dataset.card);
@@ -458,6 +463,42 @@ export function Board({ id }: { id: string }) {
     reveal(card);
   };
 
+  /** Moves the board so a box sits in the middle of the screen. */
+  const centre = (b: Box) => {
+    const v = viewRef.current;
+    if (!v || !area.current) return;
+    const r = area.current.getBoundingClientRect();
+    setView({ ...v, x: r.width / 2 - (b.x + b.w / 2) * v.scale, y: r.height / 2 - (b.y + b.h / 2) * v.scale });
+  };
+
+  // Find on this board: notes by their writing, things by their name.
+  const textOf = (c: BoardCard) => (c.style === 'thing' ? (titleEntry(c.item)?.title ?? quoteEntry(c.item)?.text ?? '') : (notes?.get(c.item)?.text ?? ''));
+  const found = find ? findCards(cards, textOf, find, hiddenIds(cards)) : [];
+  const goFound = (i: number) => {
+    if (!found.length) return;
+    const n = (i + found.length) % found.length;
+    setFoundAt(n);
+    const c = live.current.cards.find((x) => x.id === found[n]);
+    if (!c) return;
+    setEditing(null);
+    setPicked({ kind: 'card', id: c.id });
+    centre({ ...c, h: Math.max(c.h, heights[c.id] ?? 0) });
+  };
+  const openFind = () => {
+    setFind((f) => f ?? '');
+    setTimeout(() => findInput.current?.select());
+  };
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        openFind();
+      }
+    };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, []);
+
   /** Pans just enough to show a box that's off screen. */
   const reveal = (b: Box) => {
     const v = viewRef.current;
@@ -636,7 +677,7 @@ export function Board({ id }: { id: string }) {
 
   const dbl = (e: MouseEvent) => {
     const t = e.target as Element;
-    if (t.closest('.board-tools')) return;
+    if (t.closest('.board-tools, .board-find')) return;
     const frameEl = t.closest<HTMLElement>('[data-frame]');
     if (frameEl?.dataset.frame) {
       pick({ kind: 'frame', id: frameEl.dataset.frame });
@@ -801,6 +842,9 @@ export function Board({ id }: { id: string }) {
               </button>
             ))}
           </span>
+          <button type="button" class="btn find-button" aria-pressed={find !== null} title="Find on this board (Ctrl F)" onClick={() => (find === null ? openFind() : setFind(null))}>
+            Find
+          </button>
           {tool === 'arrow' && <span class="caption">Drag from one note to another.</span>}
           {tool === 'frame' && <span class="caption">Drag out an area. Move a frame by its label to bring what’s inside.</span>}
         </div>
@@ -813,6 +857,41 @@ export function Board({ id }: { id: string }) {
       }} onPick={(item, kind) => addThing(item, kind)} onPicture={(f) => void addPicture(f)} onClose={() => setAdding(false)} />}
 
       <div class={`board-area tool-${tool}`} ref={area} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={click} onDblClick={dbl} onDragOver={dragOver} onDrop={drop}>
+        {find !== null && (
+          <div class="board-find" role="search">
+            <input
+              ref={findInput}
+              type="search"
+              value={find}
+              placeholder="Find on this board"
+              aria-label="Find on this board"
+              autofocus
+              onInput={(e) => {
+                setFind((e.target as HTMLInputElement).value);
+                setFoundAt(0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.stopPropagation();
+                  setFind(null);
+                } else if (e.key === 'Enter') {
+                  e.preventDefault();
+                  goFound(e.shiftKey ? foundAt - 1 : found[foundAt] === selected ? foundAt + 1 : foundAt);
+                }
+              }}
+            />
+            <span class="caption" aria-live="polite">{find.trim() ? (found.length ? `${Math.min(foundAt + 1, found.length)} of ${found.length}` : 'None') : ''}</span>
+            <button type="button" class="btn icon-btn" aria-label="Previous" disabled={!found.length} onClick={() => goFound(foundAt - 1)}>
+              ↑
+            </button>
+            <button type="button" class="btn icon-btn" aria-label="Next" disabled={!found.length} onClick={() => goFound(found[foundAt] === selected ? foundAt + 1 : foundAt)}>
+              ↓
+            </button>
+            <button type="button" class="btn icon-btn" aria-label="Close find" onClick={() => setFind(null)}>
+              ×
+            </button>
+          </div>
+        )}
         {view && (
           <div class="board-plane" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}>
             {[...frames, ...(draft ? [draft] : [])].map((f) => (
@@ -862,6 +941,11 @@ export function Board({ id }: { id: string }) {
                 />
               )}
             </svg>
+            {found.map((fid) => {
+              const c = byId.get(fid);
+              if (!c) return null;
+              return <div key={'find-' + fid} class={`find-mark${fid === found[foundAt] ? ' current' : ''}`} style={{ left: `${c.x - 6}px`, top: `${c.y - 6}px`, width: `${c.w + 12}px`, height: `${Math.max(c.h, heights[c.id] ?? 0) + 12}px` }} aria-hidden="true" />;
+            })}
             {sorted.map((c) => {
               const onHeight = (h: number) => setHeights((m) => (m[c.id] === h ? m : { ...m, [c.id]: h }));
               return c.style === 'thing' ? (

@@ -5,7 +5,7 @@ import { useStore } from '../app/context';
 import { CONTENTS_ID, type Chapter } from '../db/model';
 import { matchTitles } from '../pages/links';
 import { refHref } from '../pages/refNode';
-import { kindLabel, linkables } from '../pages/titles';
+import { boardEntries, kindLabel, linkables } from '../pages/titles';
 import { indexTopics, placesOf, type TopicIndex } from './places';
 
 export const OPEN_JUMP = 'commonplace:jump';
@@ -57,7 +57,7 @@ export function Jump() {
 
   if (!open) return null;
 
-  const results = matchTitles(q, linkables(), 10);
+  const results = matchTitles(q, [...linkables(), ...boardEntries()], 10);
   const pick = (id: string) => {
     setOpen(false);
     location.hash = refHref(id);
@@ -70,7 +70,7 @@ export function Jump() {
           ref={input}
           class="jump-input"
           value={q}
-          placeholder="Jump to a topic, page or day"
+          placeholder="Jump to a topic, page, day or board"
           aria-label="Jump to"
           onInput={(e) => {
             setQ((e.target as HTMLInputElement).value);
