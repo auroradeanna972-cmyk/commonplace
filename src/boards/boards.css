@@ -213,3 +213,13 @@
 .note-dialog .button-row { justify-content: flex-end; }
 .board-tools .places-line { max-width: 360px; }
 .board-tools .places-line a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+/* A bigger place to tap the fold circle than it looks */
+.node-fold::after { content: ''; position: absolute; inset: -12px; }
+@media (max-width: 719px) {
+  /* The note toolbar in two rows on the phone, not four */
+  .board-tools { gap: 6px; padding: var(--space-2); }
+  .board-tools .btn { padding-left: 10px; padding-right: 10px; }
+  .board-tools .swatches { gap: 4px; }
+  .board-tools .swatch { width: 26px; height: 26px; }
+  .board-tools .segmented button { padding-left: 10px; padding-right: 10px; }
+}

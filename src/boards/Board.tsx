@@ -110,6 +110,8 @@ export function Board({ id }: { id: string }) {
   const [view, setView] = useState<View | null>(() => savedView(id));
   const [picked, setPicked] = useState<Picked>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const editingRef = useRef(editing);
+  editingRef.current = editing;
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [tool, setToolState] = useState<Tool>(savedTool);
   const [pen, setPen] = usePenChoice();
@@ -507,14 +509,43 @@ export function Board({ id }: { id: string }) {
     if (!v || !area.current) return;
     const r = area.current.getBoundingClientRect();
     const m = 24;
+    // What's really visible: above the on-screen keyboard, and clear of the toolbar.
+    const seen = Math.min(r.height, (window.visualViewport?.height ?? window.innerHeight) - r.top);
+    const tools = area.current.querySelector<HTMLElement>('.board-tools')?.offsetHeight ?? 80;
     const left = b.x * v.scale + v.x;
     const top = b.y * v.scale + v.y;
     const right = left + b.w * v.scale;
     const bottom = top + b.h * v.scale;
     const dx = left < m ? m - left : right > r.width - m ? r.width - m - right : 0;
-    const dy = top < m ? m - top : bottom > r.height - 120 ? r.height - 120 - bottom : 0;
+    const low = seen - tools - 32;
+    const dy = top < m ? m - top : bottom > low ? Math.max(m - top, low - bottom) : 0;
     if (dx || dy) setView({ ...v, x: v.x + dx, y: v.y + dy });
   };
+
+  // Something picked or being typed in stays in view (above the keyboard and the toolbar).
+  const revealRef = useRef(reveal);
+  revealRef.current = reveal;
+  useEffect(() => {
+    const id = editing ?? selected;
+    if (!id) return;
+    const t = window.setTimeout(() => {
+      if (gesture.current) return;
+      const c = live.current.cards.find((x) => x.id === id);
+      if (c) revealRef.current({ ...c, h: Math.max(c.h, heights[c.id] ?? 0) });
+    }, 120);
+    return () => window.clearTimeout(t);
+  }, [selected, editing]);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onResize = () => {
+      const id = editingRef.current;
+      const c = id && live.current.cards.find((x) => x.id === id);
+      if (c) revealRef.current(c);
+    };
+    vv.addEventListener('resize', onResize);
+    return () => vv.removeEventListener('resize', onResize);
+  }, []);
 
   /** A mind map node: a new map's centre, or a child or sibling of a node, ready to type in. */
   const addNode = async (how: 'map' | 'child' | 'sibling', from?: BoardCard) => {
