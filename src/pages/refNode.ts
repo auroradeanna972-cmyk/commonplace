@@ -7,7 +7,7 @@ import Suggestion, { type SuggestionKeyDownProps, type SuggestionProps } from '@
 import { hasExactTitle, matchTitles } from './links';
 import type { QuoteItem } from '../db/model';
 import { matchQuotes, quoteSnippet } from '../library/quotes';
-import { allQuotes, kindLabel, linkables, onTitles, titleEntry, type TitleEntry } from './titles';
+import { allQuotes, kindLabel, linkables, onTitles, placeKind, titleEntry, type TitleEntry } from './titles';
 
 export type RefChoice =
   | { type: 'existing'; entry: TitleEntry }
@@ -28,6 +28,8 @@ export interface RefOptions {
 }
 
 export function refHref(id: string): string {
+  const place = placeKind(id);
+  if (place) return `#/${place}/${encodeURIComponent(id)}`;
   const e = titleEntry(id);
   if (e?.kind === 'topic') return `#/topic/${encodeURIComponent(id)}`;
   if (e?.kind === 'book') return `#/book/${encodeURIComponent(id)}`;

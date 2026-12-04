@@ -2,7 +2,7 @@
 // Every item has created / updated stamps and a deleted marker (kept so sync can
 // pass deletions on), plus `refs`: every id it points at, for "Mentioned in".
 
-export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover' | 'quote' | 'show';
+export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover' | 'quote' | 'show' | 'board' | 'note';
 
 export type Paper = 'blank' | 'lined' | 'squared' | 'dotted';
 export type PageSize = 'a4' | 'a5' | 'endless';
@@ -193,7 +193,38 @@ export interface ShowAvailability {
   checked: string; // 'YYYY-MM-DD'
 }
 
-export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem;
+export type StickyColour = 'butter' | 'peach' | 'pink' | 'lilac' | 'sky' | 'mint';
+export type CardStyle = 'sticky' | 'text';
+
+/** Where a note sits on a board, in board px (the board is endless; 0, 0 is where it started). Colour and style belong to the place, not the note. */
+export interface BoardCard {
+  id: string;
+  item: string; // the note's id (later also a page, book, film…)
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  z: number; // stacking order, higher is on top
+  style: CardStyle;
+  colour: StickyColour;
+}
+
+/** A board: an endless canvas of cards. */
+export interface BoardItem extends Base {
+  kind: 'board';
+  title: string;
+  cards: BoardCard[];
+}
+
+/** A note on its own: a sticky or text box's writing, so the same note can sit in several places. */
+export interface NoteItem extends Base {
+  kind: 'note';
+  doc: unknown | null;
+  text: string;
+  links: string[];
+}
+
+export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem | BoardItem | NoteItem;
 export type ItemOf<K extends Kind> = Extract<Item, { kind: K }>;
 
 /** Fields a caller provides when creating an item. */
@@ -217,6 +248,10 @@ export function refsOf(item: Item): string[] {
       item.topics?.forEach((r) => out.add(r));
       if (item.book) out.add(item.book);
     }
+  } else if (item.kind === 'note') {
+    item.links.forEach((r) => out.add(r));
+  } else if (item.kind === 'board') {
+    item.cards.forEach((c) => out.add(c.item));
   } else if (item.kind === 'contents') {
     item.chapters.forEach((c) => c.topics.forEach((r) => out.add(r)));
   }

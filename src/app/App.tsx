@@ -9,6 +9,7 @@ import { SearchScreen } from './screens/Search';
 import { NotebooksScreen } from '../notebooks/NotebooksScreen';
 import { LibraryScreen } from '../library/LibraryScreen';
 import { MediaScreen } from '../media/MediaScreen';
+import { BoardsScreen } from '../boards/BoardsScreen';
 import { Jump, openJump } from '../topics/Jump';
 
 interface NavItem {
@@ -18,22 +19,21 @@ interface NavItem {
   match: Route['name'][];
 }
 
-const MAIN: NavItem[] = [
-  { label: 'Today', icon: 'today', route: { name: 'today' }, match: ['today', 'day', 'page'] },
-  { label: 'Notebooks', icon: 'notebooks', route: { name: 'notebooks' }, match: ['notebooks', 'notebook'] },
-  { label: 'Library', icon: 'library', route: { name: 'library' }, match: ['library', 'book', 'scan', 'import', 'reading'] },
-  { label: 'Topics', icon: 'topics', route: { name: 'topics' }, match: ['topics', 'topic', 'contents'] },
-  { label: 'Media', icon: 'films', route: { name: 'media' }, match: ['media', 'show', 'media-import', 'watching'] },
-  { label: 'Search', icon: 'search', route: { name: 'search', q: '' }, match: ['search'] },
-];
+const TODAY: NavItem = { label: 'Today', icon: 'today', route: { name: 'today' }, match: ['today', 'day', 'page'] };
+const NOTEBOOKS: NavItem = { label: 'Notebooks', icon: 'notebooks', route: { name: 'notebooks' }, match: ['notebooks', 'notebook'] };
+const BOARDS: NavItem = { label: 'Boards', icon: 'boards', route: { name: 'boards' }, match: ['boards', 'board', 'note'] };
+const LIBRARY: NavItem = { label: 'Library', icon: 'library', route: { name: 'library' }, match: ['library', 'book', 'scan', 'import', 'reading'] };
+const TOPICS: NavItem = { label: 'Topics', icon: 'topics', route: { name: 'topics' }, match: ['topics', 'topic', 'contents'] };
+const MEDIA: NavItem = { label: 'Media', icon: 'films', route: { name: 'media' }, match: ['media', 'show', 'media-import', 'watching'] };
+const SEARCH: NavItem = { label: 'Search', icon: 'search', route: { name: 'search', q: '' }, match: ['search'] };
 
-const LATER: NavItem[] = [
-  { label: 'Boards', icon: 'boards', match: [] },
-  { label: 'Collections', icon: 'collections', match: [] },
-];
+const MAIN: NavItem[] = [TODAY, NOTEBOOKS, BOARDS, LIBRARY, TOPICS, MEDIA, SEARCH];
 
-// On the phone Media lives inside Topics, so Topics stays lit there.
-const PHONE_TOPICS: NavItem = { ...MAIN[3], match: [...MAIN[3].match, 'media', 'show', 'media-import', 'watching'] };
+const LATER: NavItem[] = [{ label: 'Collections', icon: 'collections', match: [] }];
+
+// On the phone Boards lives inside Notebooks and Media inside Topics, so those stay lit there.
+const PHONE_NOTEBOOKS: NavItem = { ...NOTEBOOKS, match: [...NOTEBOOKS.match, ...BOARDS.match] };
+const PHONE_TOPICS: NavItem = { ...TOPICS, match: [...TOPICS.match, ...MEDIA.match] };
 
 const SETTINGS: NavItem = { label: 'Settings', icon: 'settings', route: { name: 'settings' }, match: ['settings'] };
 
@@ -81,6 +81,10 @@ function Screen({ route }: { route: Route }) {
     case 'media-import':
     case 'watching':
       return <MediaScreen route={route} />;
+    case 'boards':
+    case 'board':
+    case 'note':
+      return <BoardsScreen route={route} />;
     case 'search':
       return <SearchScreen q={route.q} />;
     case 'settings':
@@ -121,14 +125,14 @@ export function App() {
       <Jump />
 
       <nav class="bottombar" aria-label="Sections">
-        <NavLink item={MAIN[0]} current={route} />
-        <NavLink item={MAIN[1]} current={route} />
+        <NavLink item={TODAY} current={route} />
+        <NavLink item={PHONE_NOTEBOOKS} current={route} />
         <a class="bottom-plus" href="#/today" aria-label="Write on today's page">
           <Icon name="plus" size={26} />
         </a>
-        <NavLink item={MAIN[2]} current={route} />
+        <NavLink item={LIBRARY} current={route} />
         <NavLink item={PHONE_TOPICS} current={route} />
-        <NavLink item={MAIN[5]} current={route} />
+        <NavLink item={SEARCH} current={route} />
       </nav>
     </div>
   );

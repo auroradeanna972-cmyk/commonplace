@@ -6,6 +6,7 @@ import type { Store } from '../db/store';
 import { useLive, useStore } from '../app/context';
 import { go, type Route } from '../app/router';
 import { inkId } from '../ink/ink';
+import { NotebookTabs } from '../boards/BoardsScreen';
 import { COVERS, orderAtEnd, pageCount, pagesIn, PAPERS, SIZES } from './notebooks';
 
 export function NotebooksScreen({ route }: { route: Extract<Route, { name: 'notebooks' | 'notebook' }> }) {
@@ -47,6 +48,7 @@ function Shelf() {
             + New notebook
           </button>
         )}
+        <NotebookTabs current="notebooks" />
       </header>
 
       {making && (

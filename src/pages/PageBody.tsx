@@ -180,7 +180,7 @@ export function MentionedIn({ id, hide }: { id: string | undefined; hide?: strin
             .map((it) => (
               <li key={it.id}>
                 <a href={refHref(it.id)}>{titleFor(it)}</a>
-                {'text' in it && it.text && <p class="caption">{snippetAround(it.text, name)}</p>}
+                {'text' in it && it.text && it.text.trim() !== titleFor(it) && <p class="caption">{snippetAround(it.text, name)}</p>}
               </li>
             ))}
         </ul>

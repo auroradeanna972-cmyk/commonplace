@@ -16,6 +16,9 @@ export type Route =
   | { name: 'media' }
   | { name: 'show'; id: string }
   | { name: 'media-import' }
+  | { name: 'boards' }
+  | { name: 'board'; id: string }
+  | { name: 'note'; id: string }
   | { name: 'watching' }
   | { name: 'topics' }
   | { name: 'topic'; id: string }
@@ -51,6 +54,12 @@ export function parseRoute(hash: string): Route {
       return arg ? { name: 'show', id: arg } : { name: 'media' };
     case 'media-import':
       return { name: 'media-import' };
+    case 'boards':
+      return { name: 'boards' };
+    case 'board':
+      return arg ? { name: 'board', id: arg } : { name: 'boards' };
+    case 'note':
+      return arg ? { name: 'note', id: arg } : { name: 'boards' };
     case 'watching':
       return { name: 'watching' };
     case 'topics':
@@ -80,6 +89,10 @@ export function href(route: Route): string {
       return `#/notebook/${encodeURIComponent(route.id)}`;
     case 'show':
       return `#/show/${encodeURIComponent(route.id)}`;
+    case 'board':
+      return `#/board/${encodeURIComponent(route.id)}`;
+    case 'note':
+      return `#/note/${encodeURIComponent(route.id)}`;
     case 'book':
       return `#/book/${encodeURIComponent(route.id)}`;
     case 'search':

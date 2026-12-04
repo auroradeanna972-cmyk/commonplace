@@ -50,6 +50,8 @@ export const sticky = {
   pink: { fill: '#FFD9E6', text: '#4A1028' },
   mint: { fill: '#CFF5E1', text: '#0F3D2A' },
   sky: { fill: '#D6E8FF', text: '#12305A' },
+  peach: { fill: '#FFDCC2', text: '#4A2208' },
+  lilac: { fill: '#E6DDFF', text: '#2E1F66' },
 } as const;
 
 // Pen inks

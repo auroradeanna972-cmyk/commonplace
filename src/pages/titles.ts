@@ -4,6 +4,7 @@
 import { dayTitle, type Item, type QuoteItem } from '../db/model';
 import type { Store } from '../db/store';
 import type { Linkable } from './links';
+import { noteTitle } from '../boards/boards';
 
 export interface TitleEntry extends Linkable {
   deleted: boolean;
@@ -18,15 +19,28 @@ export function titleFor(item: Item): string {
   if (item.kind === 'ink') return 'Handwriting';
   if (item.kind === 'cover') return 'Cover';
   if (item.kind === 'quote') return 'Quote';
+  if (item.kind === 'note') return noteTitle(item.text);
   if (item.kind === 'page' && item.day) return dayTitle(item.day);
   return item.title.trim() || 'Untitled';
 }
 
 const quotes = new Map<string, QuoteItem>();
+/** Boards and notes aren't linkable yet, but links to where they are still need to know them. */
+const places = new Map<string, 'board' | 'note'>();
+
+/** 'board' or 'note' for those ids; anything else is in titleEntry. */
+export function placeKind(id: string): 'board' | 'note' | undefined {
+  return places.get(id);
+}
 
 function put(item: Item) {
   if (item.kind === 'quote') {
     quotes.set(item.id, item);
+    return;
+  }
+  if (item.kind === 'board' || item.kind === 'note') {
+    if (item.deleted) places.delete(item.id);
+    else places.set(item.id, item.kind);
     return;
   }
   if (item.kind === 'contents' || item.kind === 'notebook' || item.kind === 'ink' || item.kind === 'cover') return; // not linkable (yet)

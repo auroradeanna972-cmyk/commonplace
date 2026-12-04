@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import type { BoardCard } from '../src/db/model';
+import { boardLine, bounds, clampScale, fitView, MIN_W, newCard, noteTitle, resized, toBoard, toFront, zoomAt } from '../src/boards/boards';
+
+const card = (x: number, y: number, w = 100, h = 100, z = 1): BoardCard => ({ id: `c${x}${y}${z}`, item: 'n', x, y, w, h, z, style: 'sticky', colour: 'butter' });
+
+describe('boards', () => {
+  it('titles a note by its first line', () => {
+    expect(noteTitle('\n  Seed swap  \nbring envelopes')).toBe('Seed swap');
+    expect(noteTitle('')).toBe('Sticky note');
+    expect(noteTitle('x'.repeat(80))).toHaveLength(58);
+  });
+  it('centres a new card, on top, nudged off one already there', () => {
+    const a = newCard([], 'n1', 0, 0);
+    expect([a.x, a.y, a.w, a.h, a.z]).toEqual([-110, -100, 220, 200, 1]);
+    const b = newCard([a], 'n2', 0, 0);
+    expect([b.x, b.y, b.z]).toEqual([-86, -76, 2]);
+    expect(newCard([], 'n3', 0, 0, 'text').h).toBe(60);
+  });
+  it('brings a card to the front only when something covers it', () => {
+    const cards = [card(0, 0, 100, 100, 1), card(50, 50, 100, 100, 2)];
+    expect(toFront(cards, cards[1].id)).toBeNull();
+    expect(toFront(cards, cards[0].id)?.[0].z).toBe(3);
+  });
+  it('keeps a minimum size', () => {
+    expect(resized(card(0, 0), -500, 30)).toEqual({ w: MIN_W, h: 130 });
+  });
+  it('fits every card in view, never past 100%', () => {
+    const cards = [card(0, 0), card(900, 400)];
+    expect(bounds(cards)).toEqual({ x: 0, y: 0, w: 1000, h: 500 });
+    const v = fitView(cards, 564, 800);
+    expect(v.scale).toBe(0.5);
+    expect(toBoard(v, 282, 400)).toEqual([500, 250]);
+    expect(fitView([card(0, 0)], 1000, 1000).scale).toBe(1);
+    expect(fitView([], 400, 300)).toEqual({ x: 200, y: 150, scale: 1 });
+  });
+  it('zooms around a point', () => {
+    const v = zoomAt({ x: 0, y: 0, scale: 1 }, 2, 100, 100);
+    expect(toBoard(v, 100, 100)).toEqual([100, 100]);
+    expect(clampScale(99)).toBe(3);
+  });
+  it('describes a board', () => {
+    expect(boardLine({ cards: [] })).toBe('Empty');
+    expect(boardLine({ cards: [card(0, 0)] })).toBe('1 note');
+  });
+});
