@@ -4,10 +4,15 @@
 import { useState } from 'preact/hooks';
 import { useLive, useStore } from '../app/context';
 import { go } from '../app/router';
-import type { CollectionItem, CollectionProp, PropType, RecordItem } from '../db/model';
+import type { CollectionItem, CollectionProp, CollectionView, PropType, RecordItem, ViewLayout } from '../db/model';
 import { newId } from '../lib/id';
-import { byOrder, changeOption, COLLECTION_COLOURS, convertValue, countLine, isEmpty, NAME_ID, newProp, newRecord, optionsAfter, PROP_TYPES, recordName, setValue, TYPE_LABELS } from './collections';
+import { byOrder, changeOption, COLLECTION_COLOURS, convertValue, countLine, isEmpty, NAME_ID, newProp, newRecord, optionsAfter, PROP_TYPES, recordName, relatedOf, setValue, TYPE_LABELS } from './collections';
 import { Popover, saveValue, TextInput, ValueCell } from './cells';
+import { BoardLayout, GalleryLayout, ListLayout } from './Layouts';
+import { ViewBar, ViewTabs } from './ViewBar';
+import { applyView, groupable, groupRecords, moveValue, newView, putView, startValues, viewsOf } from './views';
+
+const VIEW_KEY = 'collectionView:';
 
 export function CollectionPage({ id }: { id: string }) {
   const data = useLive(async (s) => {
@@ -30,10 +35,10 @@ export function CollectionPage({ id }: { id: string }) {
       </div>
     );
   }
-  return <CollectionView col={col} records={data.records} names={data.names} cols={data.cols} />;
+  return <CollectionScreen col={col} records={data.records} names={data.names} cols={data.cols} />;
 }
 
-function CollectionView({ col, records, names, cols }: { col: CollectionItem; records: RecordItem[]; names: Map<string, string>; cols: CollectionItem[] }) {
+function CollectionScreen({ col, records, names, cols }: { col: CollectionItem; records: RecordItem[]; names: Map<string, string>; cols: CollectionItem[] }) {
   const store = useStore();
   const [editing, setEditing] = useState<{ prop: string; anchor: HTMLElement } | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
@@ -41,10 +46,39 @@ function CollectionView({ col, records, names, cols }: { col: CollectionItem; re
   const saveProps = (props: CollectionProp[]) => void store.update<'collection'>(col.id, { props });
   const putProp = (p: CollectionProp) => saveProps(col.props.map((x) => (x.id === p.id ? p : x)));
 
-  const addRecord = async () => {
+  const views = viewsOf(col);
+  const [viewId, setViewId] = useState(() => localStorage.getItem(VIEW_KEY + col.id) ?? views[0].id);
+  const view = views.find((v) => v.id === viewId) ?? views[0];
+  const pickView = (vid: string) => {
+    setViewId(vid);
+    localStorage.setItem(VIEW_KEY + col.id, vid);
+  };
+  const saveView = (v: CollectionView) => void store.update<'collection'>(col.id, { views: putView(views, v) });
+  const addView = (layout: ViewLayout) => {
+    const v = newView(newId(), layout, undefined, layout === 'board' ? (groupable(col.props)[0]?.id ?? null) : null);
+    void store.update<'collection'>(col.id, { views: putView(views, v) });
+    pickView(v.id);
+  };
+  const removeView = () => {
+    const rest = views.filter((v) => v.id !== view.id);
+    void store.update<'collection'>(col.id, { views: rest });
+    pickView(rest[0].id);
+  };
+  const titleOf = (rid: string) => names.get(rid);
+  const shown = applyView(records, view, col.props, titleOf);
+  const groupProp = view.group ? groupable(col.props).find((p) => p.id === view.group) : undefined;
+  const groups = groupProp ? groupRecords(shown, groupProp) : null;
+
+  /** A new record, with what the view (and the group it's added in) asks for. */
+  const addRecord = async (key?: string) => {
     const order = records.reduce((m, r) => Math.max(m, r.order ?? r.created), 0) + 1;
-    const r = await store.create('record', newRecord(col.id, '', order));
-    setFresh(r.id);
+    const values = startValues(view, col.props, groupProp && key !== undefined ? { prop: groupProp, key } : undefined);
+    const r = await store.create('record', { ...newRecord(col.id, '', order), values, related: relatedOf(col.props, values) });
+    if (view.layout === 'table') setFresh(r.id);
+    else go({ name: 'record', id: r.id });
+  };
+  const moveRecord = (r: RecordItem, from: string, to: string) => {
+    if (groupProp) void saveValue(store, col.props, r.id, groupProp.id, moveValue(groupProp, r.values[groupProp.id], from, to));
   };
   const addProp = (anchor: HTMLElement) => {
     const p = newProp('text', newId(), 'Property');
@@ -71,52 +105,42 @@ function CollectionView({ col, records, names, cols }: { col: CollectionItem; re
         </div>
       </header>
 
-      <div class="coll-table-wrap">
-        <table class="coll-table">
-          <thead>
-            <tr>
-              {col.props.map((p) => (
-                <th key={p.id} scope="col" class={`th-${p.type}${p.id === NAME_ID ? ' th-name' : ''}`}>
-                  <button type="button" class="th-button" aria-expanded={editing?.prop === p.id} aria-label={`${p.name}, ${TYPE_LABELS[p.type]}. Change this property`} onClick={(e) => setEditing(editing?.prop === p.id ? null : { prop: p.id, anchor: e.currentTarget as HTMLElement })}>
-                    {p.name}
-                  </button>
-                </th>
-              ))}
-              <th class="th-add">
-                <button type="button" class="th-button" onClick={(e) => addProp(e.currentTarget as HTMLElement)}>
-                  + Property
-                </button>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {records.map((r) => (
-              <tr key={r.id}>
-                {col.props.map((p) =>
-                  p.id === NAME_ID ? (
-                    <th key={p.id} scope="row" class="td-name">
-                      <span class="name-cell">
-                        <TextInput value={r.title} label={p.name} placeholder="Untitled" autoFocus={fresh === r.id} onCommit={(t) => void saveValue(store, col.props, r.id, NAME_ID, t)} />
-                        <a class="row-open" href={`#/record/${encodeURIComponent(r.id)}`} aria-label={`Open ${recordName(r)}`}>
-                          Open
-                        </a>
-                      </span>
-                    </th>
-                  ) : (
-                    <td key={p.id} class={`td-${p.type}`}>
-                      <ValueCell prop={p} props={col.props} record={r} names={names} onProp={putProp} label={`${p.name} for ${recordName(r)}`} />
-                    </td>
-                  ),
-                )}
-                <td />
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <button type="button" class="btn btn-add coll-add" onClick={addRecord}>
-        + New record
-      </button>
+      <ViewTabs views={views} current={view.id} onPick={pickView} onAdd={addView} />
+      <ViewBar col={col} view={view} views={views} save={saveView} remove={removeView} shown={shown.length} total={records.length} titleOf={titleOf} />
+
+      {view.layout === 'board' ? (
+        groupProp ? (
+          <BoardLayout groups={groups!} prop={groupProp} props={col.props} titleOf={titleOf} onMove={moveRecord} onAdd={(key) => void addRecord(key)} />
+        ) : (
+          <div class="card empty">
+            <h2>Nothing to make columns from yet</h2>
+            <p>A board has a column for each choice. Add a choice or tick-box property (+ Property in the Table layout), then group by it.</p>
+          </div>
+        )
+      ) : (
+        <>
+          {(groups ? groups.filter((g) => g.records.length) : [{ key: 'all', label: '', records: shown }]).map((g) => (
+            <section key={g.key} class="rec-group" aria-label={g.label || undefined}>
+              {groups && (
+                <h3 class="group-head">
+                  {g.label} <span class="caption">{g.records.length}</span>
+                </h3>
+              )}
+              {view.layout === 'table' ? (
+                <Table col={col} records={g.records} names={names} fresh={fresh} editing={editing?.prop ?? null} onHead={(p, anchor) => setEditing(editing?.prop === p ? null : { prop: p, anchor })} onAddProp={addProp} putProp={putProp} />
+              ) : view.layout === 'list' ? (
+                <ListLayout records={g.records} props={col.props} titleOf={titleOf} skip={groupProp?.id ?? null} />
+              ) : (
+                <GalleryLayout records={g.records} props={col.props} titleOf={titleOf} skip={groupProp?.id ?? null} />
+              )}
+            </section>
+          ))}
+          {!shown.length && records.length > 0 && <p class="caption">No records match this view’s filters.</p>}
+          <button type="button" class="btn btn-add coll-add" onClick={() => void addRecord()}>
+            + New record
+          </button>
+        </>
+      )}
 
       {editing && prop && (
         <Popover anchor={editing.anchor} onClose={() => setEditing(null)} label={`${prop.name} property`}>
@@ -148,6 +172,56 @@ function CollectionView({ col, records, names, cols }: { col: CollectionItem; re
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** The table: type straight into cells; each heading opens its property's settings. */
+function Table({ col, records, names, fresh, editing, onHead, onAddProp, putProp }: { col: CollectionItem; records: RecordItem[]; names: Map<string, string>; fresh: string | null; editing: string | null; onHead: (prop: string, anchor: HTMLElement) => void; onAddProp: (anchor: HTMLElement) => void; putProp: (p: CollectionProp) => void }) {
+  const store = useStore();
+  return (
+    <div class="coll-table-wrap">
+      <table class="coll-table">
+        <thead>
+          <tr>
+            {col.props.map((p) => (
+              <th key={p.id} scope="col" class={`th-${p.type}${p.id === NAME_ID ? ' th-name' : ''}`}>
+                <button type="button" class="th-button" aria-expanded={editing === p.id} aria-label={`${p.name}, ${TYPE_LABELS[p.type]}. Change this property`} onClick={(e) => onHead(p.id, e.currentTarget as HTMLElement)}>
+                  {p.name}
+                </button>
+              </th>
+            ))}
+            <th class="th-add">
+              <button type="button" class="th-button" onClick={(e) => onAddProp(e.currentTarget as HTMLElement)}>
+                + Property
+              </button>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {records.map((r) => (
+            <tr key={r.id}>
+              {col.props.map((p) =>
+                p.id === NAME_ID ? (
+                  <th key={p.id} scope="row" class="td-name">
+                    <span class="name-cell">
+                      <TextInput value={r.title} label={p.name} placeholder="Untitled" autoFocus={fresh === r.id} onCommit={(t) => void saveValue(store, col.props, r.id, NAME_ID, t)} />
+                      <a class="row-open" href={`#/record/${encodeURIComponent(r.id)}`} aria-label={`Open ${recordName(r)}`}>
+                        Open
+                      </a>
+                    </span>
+                  </th>
+                ) : (
+                  <td key={p.id} class={`td-${p.type}`}>
+                    <ValueCell prop={p} props={col.props} record={r} names={names} onProp={putProp} label={`${p.name} for ${recordName(r)}`} />
+                  </td>
+                ),
+              )}
+              <td />
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

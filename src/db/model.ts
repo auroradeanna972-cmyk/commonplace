@@ -267,12 +267,39 @@ export interface CollectionProp {
   target?: string | null; // link: the collection its records link to
 }
 
+export type ViewLayout = 'table' | 'list' | 'gallery' | 'board';
+export type FilterOp = 'contains' | 'is' | 'isNot' | 'has' | 'hasNot' | 'eq' | 'gt' | 'lt' | 'before' | 'after' | 'checked' | 'unchecked' | 'empty' | 'notEmpty';
+
+/** One rule a record must meet to show in a view. */
+export interface ViewFilter {
+  id: string;
+  prop: string;
+  op: FilterOp;
+  value: string | number | null; // what to compare with (text, a choice, a number, a date or a record id)
+}
+
+export interface ViewSort {
+  prop: string;
+  desc: boolean;
+}
+
+/** A saved way of looking at a collection: its layout, which records show, their order and grouping. */
+export interface CollectionView {
+  id: string;
+  name: string;
+  layout: ViewLayout;
+  filters: ViewFilter[];
+  sort: ViewSort[];
+  group: string | null; // a choice, several-choices or tick-box property
+}
+
 /** A collection: a table of your own, such as Places or Plants. Its records point at it. */
 export interface CollectionItem extends Base {
   kind: 'collection';
   title: string;
   colour: CoverColour;
   props: CollectionProp[];
+  views?: CollectionView[]; // left out until you make or change a view (then "All", a table, is the first)
 }
 
 /** One value of a record: text, url and date ('YYYY-MM-DD') are strings; select is a string; multi and link are string arrays; rating is ½ to 5. */
