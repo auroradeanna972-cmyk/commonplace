@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useLive } from '../app/context';
 import { setSection } from '../app/router';
+import { bookSource } from '../collections/charts';
+import { ChartsCard } from '../collections/ChartView';
 import { dayKey } from '../db/model';
 import {
   averageStars,
@@ -158,6 +160,8 @@ export function ReadingScreen() {
           </ul>
         </section>
       )}
+
+      <ChartsCard sourceId="books" sourceFor={() => bookSource(books)} intro="Make a chart of your own from your books: count them by author, category or stars, by month finished, or add up their pages." />
     </div>
   );
 }

@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useLive } from '../app/context';
 import { setSection } from '../app/router';
+import { filmSource } from '../collections/charts';
+import { ChartsCard } from '../collections/ChartView';
 import { Columns, Rows } from '../library/ReadingScreen';
 import type { Span } from '../library/stats';
 import { averageRating, starsByGenre, topPlaces, watchedOverTime, watchSummary, yearsWatched } from './watchStats';
@@ -116,6 +118,8 @@ export function WatchingScreen() {
           )}
         </>
       )}
+
+      <ChartsCard sourceId="films" sourceFor={() => filmSource(shows)} intro="Make a chart of your own from your films and series: count them by genre, feeling or stars, by month last watched, or average your stars by year released." />
     </div>
   );
 }

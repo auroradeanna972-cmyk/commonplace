@@ -73,7 +73,7 @@ function put(item: Item) {
     else notes.set(item.id, item);
     return;
   }
-  if (item.kind === 'contents' || item.kind === 'notebook' || item.kind === 'ink' || item.kind === 'cover' || item.kind === 'picture') return; // not linkable (yet)
+  if (item.kind === 'contents' || item.kind === 'notebook' || item.kind === 'ink' || item.kind === 'cover' || item.kind === 'picture' || item.kind === 'chart') return; // not linkable (yet; charts come in 6e)
   entries.set(item.id, {
     id: item.id,
     kind: item.kind,

@@ -289,7 +289,7 @@ function ChoiceCell({ prop, value, label, onSave, onProp }: { prop: CollectionPr
       <button type="button" class="cell-button" aria-label={`${label}: ${chosen.length ? chosen.join(', ') : 'none'}`} aria-expanded={!!anchor} onClick={(e) => setAnchor(anchor ? null : (e.currentTarget as HTMLElement))}>
         {chosen.length ? (
           chosen.map((c) => (
-            <span class="choice" key={c}>
+            <span class="value-chip" key={c}>
               {c}
             </span>
           ))
@@ -332,7 +332,7 @@ function LinkCell({ prop, value, label, names, onSave, self }: { prop: Collectio
   return (
     <span class="cell-links">
       {chosen.map((id) => (
-        <a key={id} class="choice choice-link" href={`#/record/${encodeURIComponent(id)}`}>
+        <a key={id} class="value-chip value-chip-link" href={`#/record/${encodeURIComponent(id)}`}>
           {names.get(id) ?? 'A deleted record'}
         </a>
       ))}

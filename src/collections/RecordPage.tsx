@@ -112,7 +112,7 @@ function RecordView({ record, col, names, back }: { record: RecordItem; col: Col
                 </span>
                 <span class="cell-links">
                   {b.records.map((r) => (
-                    <a key={r.id} class="choice choice-link" href={`#/record/${encodeURIComponent(r.id)}`}>
+                    <a key={r.id} class="value-chip value-chip-link" href={`#/record/${encodeURIComponent(r.id)}`}>
                       {recordName(r)}
                     </a>
                   ))}

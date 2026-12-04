@@ -10,6 +10,8 @@ import { byOrder, changeOption, COLLECTION_COLOURS, convertValue, countLine, isE
 import { Popover, removePhotos, saveValue, TextInput, ValueCell } from './cells';
 import { BoardLayout, CalendarLayout, GalleryLayout, ListLayout, ShelfLayout } from './Layouts';
 import { ViewBar, ViewTabs } from './ViewBar';
+import { ChartsCard } from './ChartView';
+import { collectionSource } from './charts';
 import { applyView, dateProps, groupable, groupRecords, moveValue, newView, putView, startValues, viewsOf } from './views';
 
 const VIEW_KEY = 'collectionView:';
@@ -181,6 +183,8 @@ function CollectionScreen({ col, records, names, cols, pics }: { col: Collection
         </>
       )}
 
+      <ChartsCard sourceId={col.id} sourceFor={(v) => collectionSource(col, records, v, titleOf)} views={views.map((v) => ({ id: v.id, name: v.name }))} currentView={view.id} />
+
       {editing && prop && (
         <Popover anchor={editing.anchor} onClose={() => setEditing(null)} label={`${prop.name} property`}>
           <PropEditor key={prop.id} col={col} prop={prop} records={records} cols={cols} saveProps={saveProps} close={() => setEditing(null)} />
@@ -190,12 +194,13 @@ function CollectionScreen({ col, records, names, cols, pics }: { col: Collection
       <div class="danger-row">
         {confirming ? (
           <>
-            <span>Delete this collection and its {countLine(records.length)}? Links to them from pages will show as deleted.</span>
+            <span>Delete this collection, its charts and its {countLine(records.length)}? Links to them from pages will show as deleted.</span>
             <button
               class="btn btn-primary"
               onClick={async () => {
                 await removePhotos(store, col.props, records);
                 for (const r of records) await store.remove(r.id);
+                for (const c of await store.all('chart')) if (c.source === col.id) await store.remove(c.id);
                 await store.remove(col.id);
                 go({ name: 'collections' });
               }}

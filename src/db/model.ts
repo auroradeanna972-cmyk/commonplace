@@ -2,7 +2,7 @@
 // Every item has created / updated stamps and a deleted marker (kept so sync can
 // pass deletions on), plus `refs`: every id it points at, for "Mentioned in".
 
-export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover' | 'quote' | 'show' | 'board' | 'note' | 'picture' | 'collection' | 'record';
+export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover' | 'quote' | 'show' | 'board' | 'note' | 'picture' | 'collection' | 'record' | 'chart';
 
 export type Paper = 'blank' | 'lined' | 'squared' | 'dotted';
 export type PageSize = 'a4' | 'a5' | 'endless';
@@ -320,7 +320,23 @@ export interface RecordItem extends Base {
   order?: number; // the order rows were added in; smaller comes first
 }
 
-export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem | BoardItem | NoteItem | PictureItem | CollectionItem | RecordItem;
+export type ChartType = 'bar' | 'line' | 'ring' | 'scatter';
+export type ChartSummary = 'count' | 'sum' | 'average';
+
+/** A chart of your own, drawn from a collection (through one of its views) or from your books or films. */
+export interface ChartItem extends Base {
+  kind: 'chart';
+  title: string; // '' = worded from what it shows
+  source: string; // a collection's id, or 'books' / 'films'
+  view: string | null; // a collection's view whose filters it uses (null = every record)
+  type: ChartType;
+  x: string; // the field it groups by (bar, line, ring) or plots across (scatter)
+  step: 'month' | 'year'; // how a date field is grouped
+  summary: ChartSummary; // scatter ignores it
+  y: string | null; // the number added up or averaged; plotted up on a scatter
+}
+
+export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem | BoardItem | NoteItem | PictureItem | CollectionItem | RecordItem | ChartItem;
 export type ItemOf<K extends Kind> = Extract<Item, { kind: K }>;
 
 /** Fields a caller provides when creating an item. */
