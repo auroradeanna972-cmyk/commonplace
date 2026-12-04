@@ -158,7 +158,25 @@ export interface ShowItem extends Base {
   seasons?: number | null;
   cast?: string[];
   available?: ShowAvailability | null; // where to watch in the UK when last checked
+  seasonList?: SeasonInfo[]; // a series' seasons (from TMDB, or the ones you add)
+  seasonMarks?: SeasonMark[]; // what you've watched of each season, and your stars for it
   lookup?: 'pending' | null; // added offline: details to fill in when back online
+}
+
+/** A season of a series. Season 0 is TMDB's "Specials". */
+export interface SeasonInfo {
+  number: number;
+  name: string;
+  episodes: number | null; // how many, when known
+  year: number | null;
+}
+
+/** Your progress through a season: all of it, or the episodes you've ticked. */
+export interface SeasonMark {
+  season: number;
+  done: boolean;
+  episodes: number[]; // episode numbers watched (when not done as a whole)
+  rating: number | null; // ½ to 5
 }
 
 export interface ShowAvailability {

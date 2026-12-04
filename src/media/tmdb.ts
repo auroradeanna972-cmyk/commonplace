@@ -2,8 +2,9 @@
 // UK (from JustWatch, through TMDB). Your own free key is kept on each device only,
 // never synced or in the code. The parsing is pure, so it's tested with made-up answers.
 
-import type { ShowAvailability, ShowFormat, ShowItem } from '../db/model';
+import type { SeasonInfo, ShowAvailability, ShowFormat, ShowItem } from '../db/model';
 import { titleKey } from '../library/library';
+import { parseSeasons } from './seasons';
 
 const API = 'https://api.themoviedb.org/3';
 const IMAGES = 'https://image.tmdb.org/t/p/';
@@ -48,6 +49,7 @@ export interface TmdbDetails {
   genres: string[];
   runtime: number | null; // minutes (a typical episode for a series)
   seasons: number | null;
+  seasonList: SeasonInfo[];
   cast: string[];
   poster: string | null;
   available: Availability | null;
@@ -109,6 +111,7 @@ export function parseDetails(json: unknown, type: 'movie' | 'tv', today: string)
     genres,
     runtime,
     seasons: type === 'tv' && typeof j.number_of_seasons === 'number' ? j.number_of_seasons : null,
+    seasonList: type === 'tv' ? parseSeasons(j.seasons) : [],
     cast,
     poster: typeof j.poster_path === 'string' ? j.poster_path : null,
     available: gb
@@ -139,6 +142,7 @@ export function fieldsFromTmdb(show: Pick<ShowItem, 'title' | 'year'>, found: Pi
     genres: d.genres,
     runtime: d.runtime,
     seasons: d.seasons,
+    ...(d.seasonList.length ? { seasonList: d.seasonList } : {}),
     cast: d.cast,
     available: d.available,
     lookup: null,
@@ -194,4 +198,14 @@ export async function fetchPoster(path: string): Promise<Blob | null> {
   } catch {
     return null;
   }
+}
+
+/** Episode names for a season (shown when you open it; not kept). */
+export function parseEpisodes(json: unknown): Map<number, string> {
+  const eps = ((json as Record<string, unknown>)?.episodes as Record<string, unknown>[] | undefined) ?? [];
+  return new Map(eps.filter((e) => typeof e.episode_number === 'number').map((e) => [e.episode_number as number, String(e.name ?? '').trim()]));
+}
+
+export async function episodeNames(tvId: number, season: number, signal?: AbortSignal): Promise<Map<number, string>> {
+  return parseEpisodes(await call(`/tv/${tvId}/season/${season}`, {}, signal));
 }

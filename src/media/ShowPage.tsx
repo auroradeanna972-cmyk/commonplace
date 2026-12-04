@@ -15,6 +15,7 @@ import { coverId, pictureIn, saveCover } from '../library/covers';
 import { fillShow, refreshShow } from './fill';
 import { availabilityLines, tmdbKey } from './tmdb';
 import { Poster, TmdbResults, useTmdb } from './TmdbResults';
+import { SeasonsCard } from './SeasonsCard';
 
 export function ShowPage({ id }: { id: string }) {
   const data = useLive(async (s) => ({ show: await s.get<'show'>(id), all: await s.all('show'), cover: await s.get<'cover'>(coverId(id)) }), [id]);
@@ -65,6 +66,10 @@ function ShowView({ show, all, cover }: { show: ShowItem; all: ShowItem[]; cover
     void flush();
   };
   useEffect(() => () => void flush(), []);
+  // Series looked up before seasons came in: bring them in once.
+  useEffect(() => {
+    if (show.format === 'series' && show.tmdb?.type === 'tv' && !show.seasonList && tmdbKey() && navigator.onLine) void refreshShow(store, show).catch(() => undefined);
+  }, [show.id]);
 
   const toggleFeeling = (f: string) => save({ feelings: show.feelings.includes(f) ? show.feelings.filter((x) => x !== f) : [...show.feelings, f] });
   const addFeeling = (raw: string) => {
@@ -146,6 +151,8 @@ function ShowView({ show, all, cover }: { show: ShowItem; all: ShowItem[]; cover
       />
 
       <Details show={show} />
+
+      {show.format === 'series' && <SeasonsCard show={show} save={save} />}
 
       <section class="card topic-facts book-facts">
         <div class="fact-row feelings-row">

@@ -29,7 +29,7 @@ export async function fillShow(store: Store, showId: string, found: TmdbFound): 
 export async function refreshShow(store: Store, show: ShowItem): Promise<void> {
   if (!show.tmdb) return;
   const d = await tmdbDetails(show.tmdb, dayKey());
-  await store.update<'show'>(show.id, { available: d.available, genres: d.genres, runtime: d.runtime, seasons: d.seasons, cast: d.cast });
+  await store.update<'show'>(show.id, { available: d.available, genres: d.genres, runtime: d.runtime, seasons: d.seasons, cast: d.cast, ...(d.seasonList.length ? { seasonList: d.seasonList } : {}) });
 }
 
 let running = false;

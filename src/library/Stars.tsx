@@ -36,18 +36,18 @@ export function Stars({ rating, size = 16, always = false }: { rating: number | 
 }
 
 /** Tap a star to rate; tap the same star again for a half. */
-export function StarPicker({ rating, onChange }: { rating: number | null; onChange: (r: number | null) => void }) {
+export function StarPicker({ rating, onChange, compact = false, label = 'Rating' }: { rating: number | null; onChange: (r: number | null) => void; compact?: boolean; label?: string }) {
   return (
-    <div class="star-picker">
-      <div class="stars" role="group" aria-label={`Rating: ${ratingWords(rating)}`}>
+    <div class={`star-picker${compact ? ' compact' : ''}`}>
+      <div class="stars" role="group" aria-label={`${label}: ${ratingWords(rating)}`}>
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" class="star-button" aria-label={`${n} ${n === 1 ? 'star' : 'stars'}${rating === n ? ' (tap again for a half)' : ''}`} onClick={() => onChange(tapStar(rating, n))}>
-            <Star fill={fillFor(rating, n)} size={28} />
+            <Star fill={fillFor(rating, n)} size={compact ? 20 : 28} />
           </button>
         ))}
       </div>
-      <span class="caption">{ratingWords(rating)}</span>
-      {rating !== null && (
+      {!compact && <span class="caption">{ratingWords(rating)}</span>}
+      {rating !== null && !compact && (
         <button type="button" class="btn btn-small" onClick={() => onChange(null)}>
           Clear
         </button>

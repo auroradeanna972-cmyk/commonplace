@@ -8,6 +8,7 @@ import { Stars } from '../library/Stars';
 import { TopicsTabs } from '../topics/TopicsHome';
 import { findShows, formatLabel, hasTitle, newShow, newWatch, seenAnswer, showLine, sortShows, watchStateLabel, WATCH_STATES } from './media';
 import { ShowPage } from './ShowPage';
+import { upTo } from './seasons';
 import { fillShow } from './fill';
 import { tmdbKey, type TmdbFound } from './tmdb';
 import { Poster, TmdbResults, useTmdb } from './TmdbResults';
@@ -98,7 +99,7 @@ export function ShowList({ shows, covers, label, answers = false }: { shows: Sho
             <Poster show={s} cover={covers?.get(s.id)} />
             <span class="book-line">
               <span class="book-line-title">{s.title.trim() || 'Untitled'}</span>
-              <span class="caption">{answers ? showLine(s) : [showLine(s), s.recommendedBy && `from ${s.recommendedBy}`].filter(Boolean).join(' · ')}</span>
+              <span class="caption">{answers ? showLine(s) : [showLine(s), s.format === 'series' && s.state !== 'watched' ? upTo(s) : null, s.recommendedBy && `from ${s.recommendedBy}`].filter(Boolean).join(' · ')}</span>
               {answers && <span class="seen-answer">{seenAnswer(s)}</span>}
             </span>
             {!answers && (

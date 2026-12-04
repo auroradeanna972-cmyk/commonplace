@@ -5,6 +5,7 @@ import type { Base, ShowFormat, ShowItem, Watch, WatchState } from '../db/model'
 import { newId } from '../lib/id';
 import { ratingWords, titleKey } from '../library/library';
 import { fold, words } from '../search/search';
+import { upTo } from './seasons';
 
 export const WATCH_STATES: { key: WatchState; label: string }[] = [
   { key: 'watching', label: 'Watching' },
@@ -76,8 +77,9 @@ export function timesWord(n: number): string {
 }
 
 /** The one-line answer to "Have I seen it?": 'Watched 14 Mar 2025 · 4½ stars'. */
-export function seenAnswer(show: Pick<ShowItem, 'state' | 'rating' | 'watches'>): string {
+export function seenAnswer(show: Pick<ShowItem, 'state' | 'rating' | 'watches'> & Partial<Pick<ShowItem, 'format' | 'seasonList' | 'seasonMarks' | 'seasons'>>): string {
   const parts: string[] = [];
+  const far = show.format === 'series' && show.state !== 'watched' ? upTo(show) : null;
   const last = lastWatched(show);
   if (show.state === 'watched' || (show.state !== 'want' && show.watches.length)) {
     if (show.state === 'stopped') parts.push('Stopped watching');
@@ -86,6 +88,7 @@ export function seenAnswer(show: Pick<ShowItem, 'state' | 'rating' | 'watches'>)
     const n = show.watches.length;
     if (n > 1) parts.push(`seen ${timesWord(n)}`);
   } else parts.push(watchStateLabel(show.state));
+  if (far) parts.push(far[0].toLowerCase() + far.slice(1));
   if (show.rating !== null) parts.push(ratingWords(show.rating));
   return parts.join(' · ');
 }
