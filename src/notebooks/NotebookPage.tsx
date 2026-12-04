@@ -10,6 +10,7 @@ import { go, setSection } from '../app/router';
 import { addPage, Choice, deleteNotebook, NotebookForm } from './NotebooksScreen';
 import { InkHost, InkToolbar, usePenChoice, WriteSwitch, ZoomControls } from './InkTools';
 import { drawThumb } from '../ink/render';
+import { titleEntry } from '../pages/titles';
 import { PageZoom } from './zoom';
 import type { InkLayer, InkState } from '../ink/layer';
 import { inkId } from '../ink/ink';
@@ -169,6 +170,11 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
             <span class="nb-mark" style={{ '--c': `var(--cover-${nb?.cover ?? 'violet'})` }} aria-hidden="true" />
             {nb ? nb.title.trim() || 'Untitled' : 'Notebook not found'}
           </h1>
+          {nb?.book && titleEntry(nb.book) && !titleEntry(nb.book)!.deleted && (
+            <a class="label nb-for" href={`#/book/${encodeURIComponent(nb.book)}`}>
+              For {titleEntry(nb.book)!.title} ›
+            </a>
+          )}
         </div>
         {nb && (
           <div class="day-nav">

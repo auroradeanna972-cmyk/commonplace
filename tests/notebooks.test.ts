@@ -2,7 +2,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import type { NotebookItem, PageItem } from '../src/db/model';
 import { Store } from '../src/db/store';
-import { orderAtEnd, orderBetween, orderForMove, pageCount, pageLabel, pagesIn, paperOf, SHEET, sizeOf } from '../src/notebooks/notebooks';
+import { notebooksFor, orderAtEnd, orderBetween, orderForMove, pageCount, pageLabel, pagesIn, paperOf, SHEET, sizeOf } from '../src/notebooks/notebooks';
 
 let n = 0;
 const page = (over: Partial<PageItem>): PageItem => ({
@@ -86,5 +86,18 @@ describe('in the store', () => {
     const nb = await store.create('notebook', { title: 'Garden', cover: 'sage', paper: 'lined', size: 'a4' });
     await store.create('page', { title: 'Seeds', day: null, doc: null, text: '', topics: [], links: [], notebook: nb.id, order: 1 });
     expect((await store.referencedBy(nb.id)).map((i) => (i as PageItem).title)).toEqual(['Seeds']);
+  });
+});
+
+describe('notebooks for a book', () => {
+  it('finds a book’s notebooks, oldest first, leaving out deleted ones and other books’', async () => {
+    const store = await Store.open({ factory: new IDBFactory() });
+    const a = await store.create('notebook', { title: 'Sample novel notes', cover: 'violet', paper: 'lined', size: 'a5', book: 'b1' });
+    const b = await store.create('notebook', { title: 'Second read', cover: 'sage', paper: 'dotted', size: 'a5', book: 'b1' });
+    await store.create('notebook', { title: 'Other book', cover: 'rose', paper: 'lined', size: 'a5', book: 'b2' });
+    await store.create('notebook', { title: 'Loose', cover: 'sky', paper: 'blank', size: 'a4' });
+    const gone = await store.create('notebook', { title: 'Gone', cover: 'sky', paper: 'blank', size: 'a4', book: 'b1' });
+    await store.remove(gone.id);
+    expect(notebooksFor(await store.all('notebook', true), 'b1').map((n) => n.id)).toEqual([a.id, b.id]);
   });
 });

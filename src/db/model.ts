@@ -41,6 +41,7 @@ export interface NotebookItem extends Base {
   cover: CoverColour;
   paper: Paper;
   size: PageSize;
+  book?: string | null; // the book in your Library this notebook is for (left out on other notebooks)
 }
 
 export type InkTool = 'pen' | 'pencil' | 'highlighter';

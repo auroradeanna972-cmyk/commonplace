@@ -16,6 +16,7 @@ import { coverId, pictureIn, saveCover } from './covers';
 import { fillFrom } from './fill';
 import { QuotesCard } from './QuotesCard';
 import { NotionNotes } from './NotionNotes';
+import { BookNotebooks } from './BookNotebooks';
 import { StarPicker } from './Stars';
 
 export function BookPage({ id }: { id: string }) {
@@ -290,6 +291,8 @@ function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | n
       <NotionNotes book={book} before={flush} onDone={(doc) => setNotes({ key: (notes?.key ?? 0) + 1, doc })} />
 
       <QuotesCard bookId={book.id} />
+
+      <BookNotebooks book={book} />
 
       <ShowsCard title="On screen" data={onScreen} />
 

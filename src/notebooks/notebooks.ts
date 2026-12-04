@@ -75,3 +75,8 @@ export function pageLabel(page: PageItem, index: number): string {
 export function pageCount(n: number): string {
   return n === 0 ? 'No pages yet' : n === 1 ? '1 page' : `${n} pages`;
 }
+
+/** The notebooks kept for a book, oldest first. */
+export function notebooksFor<T extends { book?: string | null; created: number; deleted: boolean }>(notebooks: T[], bookId: string): T[] {
+  return notebooks.filter((n) => n.book === bookId && !n.deleted).sort((a, b) => a.created - b.created);
+}
