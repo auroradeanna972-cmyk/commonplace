@@ -44,8 +44,8 @@ export function topZ(cards: BoardCard[]): number {
 }
 
 /** A new card centred on (cx, cy), on top of the rest. A text box starts narrower and short. */
-export function newCard(cards: BoardCard[], item: string, cx: number, cy: number, style: CardStyle = 'sticky', colour: StickyColour = 'butter'): BoardCard {
-  const { w, h } = style === 'sticky' ? STICKY_SIZES[1] : { w: 280, h: 60 };
+export function newCard(cards: BoardCard[], item: string, cx: number, cy: number, style: CardStyle = 'sticky', colour: StickyColour = 'butter', size?: { w: number; h: number }): BoardCard {
+  const { w, h } = size ?? (style === 'sticky' ? STICKY_SIZES[1] : { w: 280, h: 60 });
   // Nudge away from a card already sitting exactly there (adding several in a row).
   let x = Math.round(cx - w / 2);
   let y = Math.round(cy - h / 2);
@@ -65,6 +65,37 @@ export function toFront(cards: BoardCard[], id: string): BoardCard[] | null {
   const c = cards.find((x) => x.id === id);
   if (!c || !cards.some((x) => x.id !== id && x.z >= c.z)) return null;
   return updateCard(cards, id, { z: topZ(cards) + 1 });
+}
+
+/** What a thing card can show. */
+export type ThingKind = 'page' | 'book' | 'show' | 'topic' | 'quote' | 'picture';
+
+/** How big a thing card starts, in board px (its writing can make it taller). A picture keeps its shape, 320 px on its longest side. */
+export function thingSize(kind: ThingKind, picture?: { w: number; h: number }): { w: number; h: number } {
+  if (kind === 'picture') {
+    const pw = Math.max(1, picture?.w ?? 4);
+    const ph = Math.max(1, picture?.h ?? 3);
+    const k = 320 / Math.max(pw, ph);
+    return { w: Math.max(MIN_W, Math.round(pw * k)), h: Math.max(MIN_H, Math.round(ph * k)) };
+  }
+  if (kind === 'book' || kind === 'show') return { w: 260, h: 130 };
+  if (kind === 'topic') return { w: 220, h: 56 };
+  if (kind === 'quote') return { w: 300, h: 110 };
+  return { w: 260, h: 110 };
+}
+
+/** Whether removing its last card should remove the item too: notes and pictures live on boards; pages, books and the rest never go. */
+export function ownsItem(kind: string | undefined): boolean {
+  return kind === 'note' || kind === 'picture';
+}
+
+/** A picture's new size from dragging its corner, keeping its shape (w ÷ h = ratio). */
+export function resizedKeeping(card: BoardCard, dw: number, dh: number, ratio: number): Pick<BoardCard, 'w' | 'h'> {
+  const r = ratio > 0 ? ratio : card.w / Math.max(1, card.h);
+  const grow = Math.abs(dw) >= Math.abs(dh * r) ? dw : dh * r;
+  const minW = Math.max(MIN_W, MIN_H * r);
+  const w = Math.max(minW, card.w + grow);
+  return { w: Math.round(w), h: Math.round(w / r) };
 }
 
 /** A card's new size from dragging its corner, never smaller than the minimum. */
@@ -184,4 +215,11 @@ export function cardsInFrame(f: Box, cards: BoardCard[]): string[] {
 /** Everything on the board, for fitting it on screen. */
 export function allBoxes(cards: BoardCard[], frames: BoardFrame[] = []): BoardCard[] {
   return [...cards, ...frames.map((f) => ({ ...f, item: '', z: 0, style: 'text' as const, colour: 'butter' as const }))];
+}
+
+/** Where something put on a board from elsewhere goes: just right of everything there, level with its top (or at the start of an empty board). */
+export function besideAll(board: Pick<BoardItem, 'cards' | 'frames'>, size: { w: number; h: number }): { cx: number; cy: number } {
+  const b = bounds(allBoxes(board.cards, board.frames));
+  if (!b) return { cx: 0, cy: 0 };
+  return { cx: b.x + b.w + 48 + size.w / 2, cy: b.y + size.h / 2 };
 }

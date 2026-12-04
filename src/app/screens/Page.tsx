@@ -5,6 +5,7 @@ import { MentionedIn, PageBody } from '../../pages/PageBody';
 import { useLive, useStore } from '../context';
 import { go } from '../router';
 import { NotebookPageScreen } from '../../notebooks/NotebookPage';
+import { PutOnBoard } from '../../boards/PutOnBoard';
 
 export function PageScreen({ id }: { id: string }) {
   const store = useStore();
@@ -36,6 +37,7 @@ export function PageScreen({ id }: { id: string }) {
     <div class="page-wrap">
       <PageBody key={id} page={page} autofocus={!page.text} />
       <MentionedIn id={id} />
+      <PutOnBoard id={id} kind="page" />
       <div class="danger-row">
         {confirming ? (
           <>

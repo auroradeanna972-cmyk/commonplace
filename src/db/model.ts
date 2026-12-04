@@ -2,7 +2,7 @@
 // Every item has created / updated stamps and a deleted marker (kept so sync can
 // pass deletions on), plus `refs`: every id it points at, for "Mentioned in".
 
-export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover' | 'quote' | 'show' | 'board' | 'note';
+export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover' | 'quote' | 'show' | 'board' | 'note' | 'picture';
 
 export type Paper = 'blank' | 'lined' | 'squared' | 'dotted';
 export type PageSize = 'a4' | 'a5' | 'endless';
@@ -194,12 +194,13 @@ export interface ShowAvailability {
 }
 
 export type StickyColour = 'butter' | 'peach' | 'pink' | 'lilac' | 'sky' | 'mint';
-export type CardStyle = 'sticky' | 'text';
+/** sticky and text show a note's writing; thing shows something of yours (a page, book, film, topic, quote or picture). */
+export type CardStyle = 'sticky' | 'text' | 'thing';
 
 /** Where a note sits on a board, in board px (the board is endless; 0, 0 is where it started). Colour and style belong to the place, not the note. */
 export interface BoardCard {
   id: string;
-  item: string; // the note's id (later also a page, book, film…)
+  item: string; // the note's id, or the page, book, film, topic, quote or picture it shows
   x: number;
   y: number;
   w: number;
@@ -243,7 +244,16 @@ export interface NoteItem extends Base {
   links: string[];
 }
 
-export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem | BoardItem | NoteItem;
+/** A picture placed on a board: a shrunk copy, synced like covers. It belongs to that board. */
+export interface PictureItem extends Base {
+  kind: 'picture';
+  board: string;
+  data: string; // WebP (or JPEG) as a data: address, at most 1200 px on its longest side
+  w: number; // its size in px, for its shape
+  h: number;
+}
+
+export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem | BoardItem | NoteItem | PictureItem;
 export type ItemOf<K extends Kind> = Extract<Item, { kind: K }>;
 
 /** Fields a caller provides when creating an item. */

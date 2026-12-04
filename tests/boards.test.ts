@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardCard } from '../src/db/model';
-import { addArrow, arrowLine, arrowsFor, cardsInFrame, edgePoint, frameFromDrag, MIN_FRAME, boardLine, bounds, clampScale, fitView, MIN_W, newCard, noteTitle, resized, toBoard, toFront, zoomAt } from '../src/boards/boards';
+import { addArrow, besideAll, arrowLine, arrowsFor, cardsInFrame, edgePoint, frameFromDrag, MIN_FRAME, boardLine, bounds, clampScale, fitView, MIN_W, newCard, noteTitle, ownsItem, resizedKeeping, thingSize, resized, toBoard, toFront, zoomAt } from '../src/boards/boards';
 
 const card = (x: number, y: number, w = 100, h = 100, z = 1): BoardCard => ({ id: `c${x}${y}${z}`, item: 'n', x, y, w, h, z, style: 'sticky', colour: 'butter' });
 
@@ -68,5 +68,41 @@ describe('arrows and frames', () => {
   it('carries the cards whose middle is inside', () => {
     const cards = [{ ...card(10, 10), id: 'in' }, { ...card(150, 150), id: 'half' }, { ...card(500, 0), id: 'out' }];
     expect(cardsInFrame({ x: 0, y: 0, w: 210, h: 210 }, cards)).toEqual(['in', 'half']);
+  });
+});
+
+describe('things on boards', () => {
+  it('sizes a picture by its shape, 320 on its longest side', () => {
+    expect(thingSize('picture', { w: 1200, h: 800 })).toEqual({ w: 320, h: 213 });
+    expect(thingSize('picture', { w: 600, h: 1200 })).toEqual({ w: 160, h: 320 });
+    expect(thingSize('book')).toEqual({ w: 260, h: 130 });
+  });
+
+  it('places a thing card at the size asked', () => {
+    const c = newCard([], 'book-1', 100, 100, 'thing', 'butter', { w: 260, h: 130 });
+    expect([c.x, c.y, c.w, c.h, c.style]).toEqual([-30, 35, 260, 130, 'thing']);
+  });
+
+  it('only notes and pictures go with their card', () => {
+    expect(ownsItem('note')).toBe(true);
+    expect(ownsItem('picture')).toBe(true);
+    expect(['page', 'book', 'show', 'topic', 'quote', undefined].some(ownsItem)).toBe(false);
+  });
+
+  it('keeps a picture’s shape when resized, and a minimum', () => {
+    const c = newCard([], 'p', 0, 0, 'thing', 'butter', { w: 300, h: 200 });
+    expect(resizedKeeping(c, 60, 0, 1.5)).toEqual({ w: 360, h: 240 });
+    expect(resizedKeeping(c, 0, 40, 1.5)).toEqual({ w: 360, h: 240 });
+    const tiny = resizedKeeping(c, -1000, -1000, 1.5);
+    expect(tiny.w).toBeGreaterThanOrEqual(80);
+    expect(tiny.h).toBeGreaterThanOrEqual(44);
+  });
+});
+
+describe('putting things on a board from elsewhere', () => {
+  it('goes just right of everything, level with the top', () => {
+    const cards = [card(0, 0, 100, 100), card(200, 50, 100, 100)];
+    expect(besideAll({ cards, frames: [] }, { w: 260, h: 130 })).toEqual({ cx: 300 + 48 + 130, cy: 65 });
+    expect(besideAll({ cards: [], frames: [] }, { w: 260, h: 130 })).toEqual({ cx: 0, cy: 0 });
   });
 });

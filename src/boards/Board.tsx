@@ -5,6 +5,7 @@
 // pen: pen, pencil, highlighter, eraser, lasso, and shapes by holding still), Arrow
 // (drag from one note to another) and Frame (drag out a labelled area; moving it by its
 // label carries the notes and writing inside). Pinch, Ctrl and the wheel, or − / + zoom.
+// + Add puts your pages, books, films, topics, quotes and pictures on it as cards.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useLive, useStore } from '../app/context';
@@ -17,6 +18,10 @@ import { PageEditor, type EditorChange } from '../pages/Editor';
 import { openRef } from '../pages/PageBody';
 import { docHtml } from '../pages/docHtml';
 import { createTopic } from '../topics/TopicPicker';
+import { pictureIn } from '../library/covers';
+import { AddPicker } from './AddPicker';
+import { savePicture } from './pictures';
+import { ThingCard, thingLabel, thingName } from './ThingCard';
 import {
   addArrow,
   allBoxes,
@@ -29,6 +34,10 @@ import {
   frameFromDrag,
   MIN_FRAME,
   newCard,
+  ownsItem,
+  resizedKeeping,
+  thingSize,
+  type ThingKind,
   resized,
   STICKY_COLOURS,
   STICKY_SIZES,
@@ -74,7 +83,7 @@ type Picked = { kind: 'card' | 'arrow' | 'frame'; id: string } | null;
 type Gesture =
   | { kind: 'pan'; sx: number; sy: number; v: View; moved: boolean }
   | { kind: 'move'; card: string; sx: number; sy: number; ox: number; oy: number; moved: boolean; target: EventTarget | null }
-  | { kind: 'resize'; card: string; sx: number; sy: number; w: number; h: number }
+  | { kind: 'resize'; card: string; sx: number; sy: number; w: number; h: number; ratio: number | null }
   | { kind: 'pinch'; d0: number; s0: number; mid: [number, number]; v: View }
   | { kind: 'link'; from: string }
   | { kind: 'draw-frame'; start: [number, number] }
@@ -100,6 +109,7 @@ export function Board({ id }: { id: string }) {
   const [linkEnd, setLinkEnd] = useState<[number, number] | null>(null);
   const [draft, setDraft] = useState<BoardFrame | null>(null);
   const [frameTitleFocus, setFrameTitleFocus] = useState(0);
+  const [adding, setAdding] = useState(false);
   const area = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const pointers = useRef(new Map<number, [number, number]>());
@@ -269,7 +279,7 @@ export function Board({ id }: { id: string }) {
     } else if (arrowId) {
       pick({ kind: 'arrow', id: arrowId });
       gesture.current = null;
-    } else if (card && target.closest('.card-resize')) gesture.current = { kind: 'resize', card: card.id, sx: x, sy: y, w: card.w, h: card.h };
+    } else if (card && target.closest('.card-resize')) gesture.current = { kind: 'resize', card: card.id, sx: x, sy: y, w: card.w, h: card.h, ratio: cardEl?.classList.contains('picture') ? card.w / Math.max(1, card.h) : null };
     else if (card) gesture.current = { kind: 'move', card: card.id, sx: x, sy: y, ox: card.x, oy: card.y, moved: false, target: e.target };
     else gesture.current = { kind: 'pan', sx: x, sy: y, v: view, moved: false };
   };
@@ -304,7 +314,10 @@ export function Board({ id }: { id: string }) {
       setCards(updateCard(cur.cards, g.card, { x: Math.round(g.ox + dx / view.scale), y: Math.round(g.oy + dy / view.scale) }));
     } else if (g.kind === 'resize') {
       const c = cur.cards.find((x) => x.id === g.card);
-      if (c) setCards(updateCard(cur.cards, g.card, resized({ ...c, w: g.w, h: g.h }, dx / view.scale, dy / view.scale)));
+      if (c) {
+        const base = { ...c, w: g.w, h: g.h };
+        setCards(updateCard(cur.cards, g.card, g.ratio ? resizedKeeping(base, dx / view.scale, dy / view.scale, g.ratio) : resized(base, dx / view.scale, dy / view.scale)));
+      }
     } else if (g.kind === 'move-frame') {
       if (!g.moved && Math.hypot(dx, dy) < 4) return;
       g.moved = true;
@@ -355,7 +368,10 @@ export function Board({ id }: { id: string }) {
     } else if (g.kind === 'move' && !g.moved) {
       // A tap on a link inside a note opens it; otherwise pick the note, then type in it.
       if ((g.target as Element | null)?.closest?.('a[href]') && editing !== g.card) return;
-      if (selected === g.card) setEditing(g.card);
+      const tapped = cur.cards.find((c) => c.id === g.card);
+      if (selected === g.card) {
+        if (tapped?.style !== 'thing') setEditing(g.card);
+      }
       else {
         pick({ kind: 'card', id: g.card });
         const front = toFront(cur.cards, g.card);
@@ -394,6 +410,63 @@ export function Board({ id }: { id: string }) {
     setEditing(card.id);
   };
 
+  /** Something of yours on the board as a card: in the middle of the screen (or where it was dropped). Already here? Show it. */
+  const addThing = (item: string, kind: ThingKind, at?: [number, number], picture?: { w: number; h: number }) => {
+    if (!view || !area.current) return;
+    setAdding(false);
+    const r = area.current.getBoundingClientRect();
+    const there = kind !== 'picture' ? cards.find((c) => c.item === item) : undefined;
+    if (tool !== 'select') setTool('select');
+    if (there) {
+      setView(fitView([there], r.width, r.height, 48));
+      pick({ kind: 'card', id: there.id });
+      return;
+    }
+    const [cx, cy] = toBoard(view, at?.[0] ?? r.width / 2, at?.[1] ?? r.height / 2);
+    const card = newCard(live.current.cards, item, cx, cy, 'thing', 'butter', thingSize(kind, picture));
+    saveCards([...live.current.cards, card]);
+    pick({ kind: 'card', id: card.id });
+  };
+  const addPicture = async (file: File, at?: [number, number]) => {
+    setAdding(false);
+    try {
+      const p = await savePicture(store, id, file);
+      addThing(p.id, 'picture', at, { w: p.w, h: p.h });
+    } catch {
+      window.alert('That picture couldn’t be read. Try a JPEG, PNG or WebP.');
+    }
+  };
+  const addPictureRef = useRef(addPicture);
+  addPictureRef.current = addPicture;
+
+  // Paste a picture anywhere on the board that isn't a text box.
+  useEffect(() => {
+    const paste = (e: ClipboardEvent) => {
+      if ((e.target as Element | null)?.closest?.('input, textarea, [contenteditable="true"]')) return;
+      const file = pictureIn(e.clipboardData);
+      if (!file) return;
+      e.preventDefault();
+      void addPictureRef.current(file);
+    };
+    window.addEventListener('paste', paste);
+    return () => window.removeEventListener('paste', paste);
+  }, []);
+  const dragOver = (e: DragEvent) => {
+    if (Array.from(e.dataTransfer?.types ?? []).includes('Files')) e.preventDefault();
+  };
+  const drop = (e: DragEvent) => {
+    const file = pictureIn(e.dataTransfer);
+    if (!file) return;
+    e.preventDefault();
+    void addPicture(file, local(e));
+  };
+
+  const openThing = async (item: string) => {
+    const it = await store.get(item);
+    if (!it || it.deleted || it.kind === 'picture') return;
+    openRef(it.kind === 'quote' ? it.book : item);
+  };
+
   const dbl = (e: MouseEvent) => {
     const t = e.target as Element;
     if (t.closest('.board-tools')) return;
@@ -405,6 +478,8 @@ export function Board({ id }: { id: string }) {
     }
     const c = t.closest<HTMLElement>('.board-card');
     if (c?.dataset.card) {
+      const dc = cards.find((x) => x.id === c.dataset.card);
+      if (dc?.style === 'thing') return void openThing(dc.item);
       if (c.dataset.card !== editing) {
         setPicked({ kind: 'card', id: c.dataset.card });
         setEditing(c.dataset.card);
@@ -429,18 +504,21 @@ export function Board({ id }: { id: string }) {
   };
 
   const sel = cards.find((c) => c.id === selected);
-  const selNote = sel ? notes?.get(sel.item) : undefined;
   const selArrow = picked?.kind === 'arrow' ? arrows.find((a) => a.id === picked.id) : undefined;
   const selFrame = picked?.kind === 'frame' ? frames.find((f) => f.id === picked.id) : undefined;
 
   const removeCard = async () => {
     if (!sel) return;
-    if (selNote?.text.trim() && !confirmRemove) return setConfirmRemove(true);
+    const item = await store.get(sel.item);
+    const asks = item?.kind === 'note' ? !!item.text.trim() : item?.kind === 'picture' && !item.deleted;
+    if (asks && !confirmRemove) return setConfirmRemove(true);
     const rest = cards.filter((c) => c.id !== sel.id);
     save({ cards: rest, arrows: arrowsFor(arrows, rest) });
-    // The note goes too unless it's somewhere else as well.
-    const elsewhere = (await store.referencedBy(sel.item)).some((i) => i.kind === 'board' && i.id !== id);
-    if (!elsewhere && !rest.some((c) => c.item === sel.item)) await store.remove(sel.item);
+    // A note or picture goes too unless it's somewhere else as well. Pages, books and the rest stay.
+    if (item && ownsItem(item.kind) && !item.deleted) {
+      const elsewhere = (await store.referencedBy(sel.item)).some((i) => i.kind === 'board' && i.id !== id);
+      if (!elsewhere && !rest.some((c) => c.item === sel.item)) await store.remove(sel.item);
+    }
     pick(null);
   };
   const removePicked = () => {
@@ -499,6 +577,9 @@ export function Board({ id }: { id: string }) {
           <button type="button" class="btn" onClick={() => void add('text')}>
             + Text
           </button>
+          <button type="button" class="btn" onClick={() => setAdding(true)} title="Put a page, book, film, topic, quote or picture on the board">
+            + Add
+          </button>
           <span class="board-zoom" role="group" aria-label="Zoom">
             <button type="button" class="btn icon-btn" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.25)}>
               −
@@ -529,8 +610,9 @@ export function Board({ id }: { id: string }) {
         {tool === 'ink' && <InkToolbar choice={pen} set={setPen} state={inkState} layer={ink} />}
       </header>
       {tool === 'ink' && <WriteSwitch choice={pen} set={setPen} floating />}
+      {adding && <AddPicker onPick={(item, kind) => addThing(item, kind)} onPicture={(f) => void addPicture(f)} onClose={() => setAdding(false)} />}
 
-      <div class={`board-area tool-${tool}`} ref={area} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={click} onDblClick={dbl}>
+      <div class={`board-area tool-${tool}`} ref={area} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={click} onDblClick={dbl} onDragOver={dragOver} onDrop={drop}>
         {view && (
           <div class="board-plane" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}>
             {[...frames, ...(draft ? [draft] : [])].map((f) => (
@@ -574,18 +656,24 @@ export function Board({ id }: { id: string }) {
                 />
               )}
             </svg>
-            {sorted.map((c) => (
-              <Card key={c.id} card={c} note={notes?.get(c.item)} selected={c.id === selected} editing={c.id === editing} onHeight={(h) => setHeights((m) => (m[c.id] === h ? m : { ...m, [c.id]: h }))} />
-            ))}
+            {sorted.map((c) => {
+              const onHeight = (h: number) => setHeights((m) => (m[c.id] === h ? m : { ...m, [c.id]: h }));
+              return c.style === 'thing' ? (
+                <ThingCard key={c.id} card={c} selected={c.id === selected} onHeight={onHeight} />
+              ) : (
+                <Card key={c.id} card={c} note={notes?.get(c.item)} selected={c.id === selected} editing={c.id === editing} onHeight={onHeight} />
+              );
+            })}
           </div>
         )}
         {empty && (
           <div class="board-empty">
-            <p>Add a sticky or some text, or pick the Pen to write.</p>
+            <p>Add a sticky or some text, pick the Pen to write, or + Add your pages, books, films and pictures.</p>
             <p class="caption">Drag the space to move about, pinch or Ctrl and scroll to zoom. Double-click anywhere for a sticky.</p>
           </div>
         )}
-        {sel && (
+        {sel && sel.style === 'thing' && <ThingTools key={sel.id} card={sel} confirm={confirmRemove} onOpen={() => void openThing(sel.item)} onRemove={() => void removeCard()} onKeep={() => setConfirmRemove(false)} />}
+        {sel && sel.style !== 'thing' && (
           <div class="board-tools" role="toolbar" aria-label="This note">
             {confirmRemove ? (
               <>
@@ -647,6 +735,39 @@ export function Board({ id }: { id: string }) {
         )}
         {selFrame && <FrameTools key={selFrame.id} frame={selFrame} focus={frameTitleFocus} onTitle={(t) => save({ frames: frames.map((f) => (f.id === selFrame.id ? { ...f, title: t } : f)) })} onRemove={removePicked} />}
       </div>
+    </div>
+  );
+}
+
+function ThingTools({ card, confirm, onOpen, onRemove, onKeep }: { card: BoardCard; confirm: boolean; onOpen: () => void; onRemove: () => void; onKeep: () => void }) {
+  const item = useLive((s) => s.get(card.item), [card.item]);
+  const gone = item !== undefined && (!item || item.deleted);
+  const picture = item?.kind === 'picture';
+  return (
+    <div class="board-tools" role="toolbar" aria-label={`This ${thingLabel(item ?? undefined).toLowerCase()}`}>
+      {confirm ? (
+        <>
+          <span>Remove this picture from the board?</span>
+          <button type="button" class="btn btn-primary" onClick={onRemove}>
+            Remove
+          </button>
+          <button type="button" class="btn" onClick={onKeep}>
+            Keep it
+          </button>
+        </>
+      ) : (
+        <>
+          <span class="thing-tools-name">{picture ? 'Picture' : `${thingLabel(item ?? undefined)} · ${thingName(item ?? undefined)}`}</span>
+          {!gone && !picture && (
+            <button type="button" class="btn" onClick={onOpen}>
+              Open
+            </button>
+          )}
+          <button type="button" class="btn" onClick={onRemove} title={picture || gone ? undefined : 'Takes it off this board; it stays in Commonplace'}>
+            {picture ? 'Remove' : 'Remove from board'}
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -780,12 +901,14 @@ function DeleteBoard({ id, cards }: { id: string; cards: BoardCard[] }) {
     );
   return (
     <span class="board-confirm" role="group" aria-label="Delete this board?">
-      <span>{cards.length ? 'Delete this board and its notes?' : 'Delete this board?'}</span>
+      <span>{cards.some((c) => c.style !== 'thing') ? 'Delete this board and its notes?' : 'Delete this board?'}</span>
       <button
         type="button"
         class="btn btn-primary"
         onClick={async () => {
           for (const c of cards) {
+            const item = await store.get(c.item);
+            if (!item || item.deleted || !ownsItem(item.kind)) continue; // pages, books and the rest stay
             const elsewhere = (await store.referencedBy(c.item)).some((i) => i.kind === 'board' && i.id !== id);
             if (!elsewhere) await store.remove(c.item);
           }

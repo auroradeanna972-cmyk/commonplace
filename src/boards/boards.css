@@ -66,6 +66,29 @@
   background: var(--color-surface); border: 2px solid var(--color-accent); cursor: nwse-resize; touch-action: none;
 }
 
+/* Your things on a board: pages, books, films, topics, quotes and pictures */
+.board-card.thing {
+  background: var(--color-surface); border: 1px solid var(--color-border); padding: 12px 14px;
+  box-shadow: 0 1px 2px rgba(25, 28, 34, 0.08), 0 6px 14px rgba(25, 28, 34, 0.06); border-radius: 10px;
+}
+.board-card.thing.picture { padding: 0; overflow: visible; background: var(--color-surface); }
+.thing-picture { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 9px; pointer-events: none; user-select: none; }
+.board-card.thing.gone { background: transparent; border-style: dashed; box-shadow: none; color: var(--color-ink-soft); }
+.thing-gone p { margin: 4px 0 0; font-size: 14px; line-height: 20px; }
+.thing-cover-row { display: flex; gap: 12px; align-items: flex-start; }
+.thing-cover { flex: none; width: 68px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 3px 6px 6px 3px; box-shadow: var(--shadow-low); pointer-events: none; }
+.thing-cover.plain { display: block; background: var(--c); box-shadow: inset 4px 0 0 rgba(0, 0, 0, 0.12), var(--shadow-low); }
+.thing-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.thing-kind { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-ink-soft); }
+.thing-title { font-size: 17px; line-height: 22px; }
+.thing-sub { font-size: 14px; line-height: 20px; color: var(--color-ink-soft); }
+.thing-snippet { font-size: 14px; line-height: 20px; color: var(--color-ink-soft); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.board-card.thing .book-quote.thing-quote { margin: -12px -14px; border-radius: 0 10px 10px 0; }
+.thing-quote blockquote { display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+.thing-tools-name { max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-add-pictures { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border); }
+.jump-none { padding: 10px 12px; }
+
 .board-empty {
   position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: var(--space-1);
   padding: var(--space-5); pointer-events: none; color: var(--color-ink-soft);
@@ -89,7 +112,9 @@
   .board-title { font-size: 18px; flex-basis: 0; }
   .board-actions { flex-basis: 100%; }
   .board-zoom .icon-btn { display: none; } /* pinch instead; the % button still fits everything */
-  .zoom-level { min-width: 56px; }
+  .zoom-level { min-width: 52px; }
+  .board-actions { gap: 6px; flex-wrap: nowrap; }
+  .board-actions .btn { padding-left: 10px; padding-right: 10px; }
 }
 
 /* Tools: Select, Pen, Arrow, Frame (and the pen's own toolbar under them) */
@@ -128,3 +153,7 @@
   background: var(--color-surface); border: 2px solid var(--color-accent); cursor: nwse-resize; pointer-events: auto; touch-action: none;
 }
 .frame-title { min-width: 0; width: 14em; }
+
+/* Put on a board, from a page, book, film or topic */
+.put-on-board { margin-top: var(--space-5); }
+.put-list { list-style: none; margin: var(--space-3) 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }

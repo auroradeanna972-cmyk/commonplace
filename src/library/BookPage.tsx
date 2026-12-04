@@ -7,6 +7,7 @@ import { go, setSection } from '../app/router';
 import { dayKey, type BookItem, type CoverItem, type ReadingState } from '../db/model';
 import { PageEditor, type EditorChange } from '../pages/Editor';
 import { MentionedIn, openRef } from '../pages/PageBody';
+import { PutOnBoard } from '../boards/PutOnBoard';
 import { ShowsCard, useLinkedShows } from '../media/ShowsCard';
 import { createTopic } from '../topics/TopicPicker';
 import { categoriesIn, changeState, cleanCategory, cleanIsbn, cleanRating, isbnOk, parseAuthors, STATES } from './library';
@@ -293,6 +294,7 @@ function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | n
       <ShowsCard title="On screen" data={onScreen} />
 
       <MentionedIn id={book.id} hide={onScreen?.shows.map((s) => s.id)} />
+      <PutOnBoard id={book.id} kind="book" />
 
       <div class="danger-row">
         {confirming ? (
