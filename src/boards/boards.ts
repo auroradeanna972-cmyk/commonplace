@@ -241,3 +241,19 @@ export function findCards(cards: BoardCard[], textOf: (c: BoardCard) => string, 
     .sort((a, b) => a.y - b.y || a.x - b.x)
     .map((c) => c.id);
 }
+
+/** The same note as a card for another board: a sticky or text box beside what's there (a mind map idea goes as a sticky). */
+export function cardForOtherBoard(board: Pick<BoardItem, 'cards' | 'frames'>, card: BoardCard): BoardCard {
+  const style: CardStyle = card.style === 'text' ? 'text' : 'sticky';
+  const size = card.style === 'node' ? STICKY_SIZES[1] : { w: card.w, h: card.h };
+  const { cx, cy } = besideAll(board, size);
+  return newCard(board.cards, card.item, cx, cy, style, card.colour, size);
+}
+
+/** A page's document with a board note block added at the end (and a line to keep writing on). */
+export function withNoteBlock(doc: unknown, id: string, text: string): { type: 'doc'; content: unknown[] } {
+  const d = doc && typeof doc === 'object' && Array.isArray((doc as { content?: unknown[] }).content) ? (doc as { content: unknown[] }) : { content: [] };
+  // A page that's only an empty line gets the note in its place.
+  const content = d.content.filter((n, i) => !(d.content.length === 1 && i === 0 && (n as { type?: string; content?: unknown[] }).type === 'paragraph' && !(n as { content?: unknown[] }).content?.length));
+  return { type: 'doc', content: [...content, { type: 'boardNote', attrs: { id, text } }, { type: 'paragraph' }] };
+}

@@ -7,6 +7,7 @@ import TaskList from '@tiptap/extension-task-list';
 import StarterKit from '@tiptap/starter-kit';
 import { QuoteNode } from './quoteNode';
 import { RefNode } from './refNode';
+import { NoteBlock } from './noteNode';
 
 const none = async () => '';
 const extensions = [
@@ -15,6 +16,7 @@ const extensions = [
   TaskItem.configure({ nested: true }),
   RefNode.configure({ createPage: none, createTopic: none, createBook: none, createShow: none, open: () => undefined }),
   QuoteNode.configure({ open: () => undefined }),
+  NoteBlock,
 ];
 
 export function docHtml(doc: unknown): string {

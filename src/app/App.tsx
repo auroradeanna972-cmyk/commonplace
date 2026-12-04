@@ -11,6 +11,7 @@ import { LibraryScreen } from '../library/LibraryScreen';
 import { MediaScreen } from '../media/MediaScreen';
 import { BoardsScreen } from '../boards/BoardsScreen';
 import { Jump, openJump } from '../topics/Jump';
+import { NoteDialog } from '../boards/NoteDialog';
 
 interface NavItem {
   label: string;
@@ -123,6 +124,7 @@ export function App() {
       </main>
 
       <Jump />
+      <NoteDialog />
 
       <nav class="bottombar" aria-label="Sections">
         <NavLink item={TODAY} current={route} />

@@ -16,6 +16,8 @@ export function linksIn(doc: unknown): string[] {
     if (!n || typeof n !== 'object') return;
     if (n.type === 'ref' && typeof n.attrs?.id === 'string' && !out.includes(n.attrs.id)) out.push(n.attrs.id);
     // A quote pulled into a note links the note to the quote's book.
+    // A board note shown in a page links the page to the note.
+    if (n.type === 'boardNote' && typeof n.attrs?.id === 'string' && n.attrs.id && !out.includes(n.attrs.id)) out.push(n.attrs.id);
     if (n.type === 'bookQuote' && typeof n.attrs?.book === 'string' && n.attrs.book && !out.includes(n.attrs.book)) out.push(n.attrs.book);
     n.content?.forEach(walk);
   };

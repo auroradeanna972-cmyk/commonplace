@@ -11,6 +11,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { linksIn } from './links';
 import { RefNode } from './refNode';
 import { QuoteNode } from './quoteNode';
+import { NoteBlock } from './noteNode';
 import { useStore } from '../app/context';
 import { newBook } from '../library/library';
 import { newShow } from '../media/media';
@@ -67,6 +68,7 @@ export function PageEditor(props: Props) {
           open: (id) => latest.current.open(id),
         }),
         QuoteNode.configure({ open: (id) => latest.current.open(id) }),
+        NoteBlock,
       ],
       onUpdate: ({ editor }) => {
         const doc = editor.getJSON();

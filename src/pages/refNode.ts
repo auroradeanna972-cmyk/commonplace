@@ -5,14 +5,17 @@ import { Node, mergeAttributes, type Editor, type Range } from '@tiptap/core';
 import { PluginKey } from '@tiptap/pm/state';
 import Suggestion, { type SuggestionKeyDownProps, type SuggestionProps } from '@tiptap/suggestion';
 import { hasExactTitle, matchTitles } from './links';
-import type { QuoteItem } from '../db/model';
+import type { NoteItem, QuoteItem } from '../db/model';
+import { noteTitle } from '../boards/boards';
+import { fold, words as searchWords } from '../search/search';
 import { matchQuotes, quoteSnippet } from '../library/quotes';
-import { allQuotes, kindLabel, linkables, onTitles, placeKind, titleEntry, type TitleEntry } from './titles';
+import { allQuotes, boardNotes, boardsWith, kindLabel, linkables, onTitles, placeKind, titleEntry, type TitleEntry } from './titles';
 
 export type RefChoice =
   | { type: 'existing'; entry: TitleEntry }
   | { type: 'new'; title: string; kind: 'page' | 'topic' | 'book' | 'show' }
-  | { type: 'quote'; quote: QuoteItem };
+  | { type: 'quote'; quote: QuoteItem }
+  | { type: 'note'; note: NoteItem };
 
 export interface RefOptions {
   /** Make a new page with this title and return its id. */
@@ -110,10 +113,11 @@ export const RefNode = Node.create<RefOptions>({
 
   addProseMirrorPlugins() {
     const options = this.options;
+    const editor = this.editor;
     const suggest = (key: PluginKey, char: string, kind: 'page' | 'topic' | 'book' | null, allowedPrefixes: string[] | null) =>
       Suggestion<RefChoice, RefChoice>({
         pluginKey: key,
-        editor: this.editor,
+        editor,
         char,
         allowSpaces: true,
         allowedPrefixes,
@@ -125,6 +129,15 @@ export const RefNode = Node.create<RefOptions>({
           if (kind === 'book') {
             // Quotes from your books, by their words or their book's title.
             for (const quote of matchQuotes(title, allQuotes(), (id) => titleEntry(id)?.title ?? '')) found.push({ type: 'quote', quote });
+          }
+          // [[ in a page also finds notes on your boards (not inside a note itself).
+          if (!kind && title && !editor.view.dom.closest('.board-card, .note-dialog')) {
+            const ws = searchWords(title);
+            boardNotes()
+              .filter((n) => ws.every((w) => fold(n.text).includes(w)))
+              .sort((a, b) => b.updated - a.updated)
+              .slice(0, 4)
+              .forEach((note) => found.push({ type: 'note', note }));
           }
           if (title && !hasExactTitle(title, all)) {
             found.push({ type: 'new', title, kind: kind ?? 'page' });
@@ -146,12 +159,17 @@ export const RefNode = Node.create<RefOptions>({
 });
 
 async function insertRef(editor: Editor, range: Range, choice: RefChoice, options: RefOptions) {
-  if (choice.type === 'quote') {
-    const q = choice.quote;
+  if (choice.type === 'quote' || choice.type === 'note') {
+    const block =
+      choice.type === 'quote'
+        ? { type: 'bookQuote', attrs: { id: choice.quote.id, book: choice.quote.book, text: choice.quote.text, page: choice.quote.page } }
+        : { type: 'boardNote', attrs: { id: choice.note.id, text: choice.note.text } };
+    // Swallow a closing ]] typed out of habit.
+    const after = editor.state.doc.textBetween(range.to, Math.min(range.to + 2, editor.state.doc.content.size), '');
     editor
       .chain()
       .focus()
-      .insertContentAt(range, [{ type: 'bookQuote', attrs: { id: q.id, book: q.book, text: q.text, page: q.page } }])
+      .insertContentAt({ from: range.from, to: after.startsWith(']]') ? range.to + 2 : range.to }, [block])
       .run();
     // Carry on typing below the quote, not over it.
     const end = editor.state.selection.to;
@@ -213,6 +231,10 @@ function suggestionPopup() {
       if (item.type === 'new') {
         name.textContent = `${item.kind === 'topic' ? 'New topic' : item.kind === 'book' ? 'New book (Wish list)' : item.kind === 'show' ? 'New film (Want to watch)' : 'New page'}: ${item.title}`;
         kind.textContent = '';
+      } else if (item.type === 'note') {
+        const on = boardsWith(item.note.id);
+        name.textContent = noteTitle(item.note.text);
+        kind.textContent = `Note · ${on[0]?.title ?? 'Board'}${on.length > 1 ? ` and ${on.length - 1} more` : ''}`;
       } else if (item.type === 'quote') {
         name.textContent = `“${quoteSnippet(item.quote.text, 60)}”`;
         kind.textContent = `Quote · ${titleEntry(item.quote.book)?.title ?? 'Book'}`;

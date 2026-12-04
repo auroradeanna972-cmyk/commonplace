@@ -15,15 +15,16 @@ import type { BoardArrow, BoardCard, BoardFrame, CardStyle, NoteItem, StickyColo
 import { inkId } from '../ink/ink';
 import { InkLayer, type InkState } from '../ink/layer';
 import { InkToolbar, usePenChoice, WriteSwitch } from '../notebooks/InkTools';
-import { editorIn, PageEditor, type EditorChange } from '../pages/Editor';
+import { editorIn } from '../pages/Editor';
 import { openRef } from '../pages/PageBody';
 import { docHtml } from '../pages/docHtml';
-import { createTopic } from '../topics/TopicPicker';
 import { pictureIn } from '../library/covers';
 import { quoteEntry, titleEntry } from '../pages/titles';
 import { AddPicker } from './AddPicker';
 import { savePicture } from './pictures';
 import { ThingCard, thingLabel, thingName } from './ThingCard';
+import { NoteEditor } from './NoteEditor';
+import { NotePlaces } from './NotePlaces';
 import { newId } from '../lib/id';
 import { branchColour, branchIds, branchPath, childPlace, childrenOf, hiddenIds, inMap, isRoot, nextBranchColour, NODE_H, NODE_W, ROOT_H, ROOT_W, rootOf, siblingPlace, sideOf, step, tidy } from './mindmap';
 import {
@@ -119,6 +120,7 @@ export function Board({ id }: { id: string }) {
   const [draft, setDraft] = useState<BoardFrame | null>(null);
   const [frameTitleFocus, setFrameTitleFocus] = useState(0);
   const [adding, setAdding] = useState(false);
+  const [placesFor, setPlacesFor] = useState<string | null>(null);
   const [find, setFind] = useState<string | null>(null);
   const [foundAt, setFoundAt] = useState(0);
   const findInput = useRef<HTMLInputElement>(null);
@@ -726,14 +728,16 @@ export function Board({ id }: { id: string }) {
     for (const c of removed) {
       const item = await store.get(c.item);
       if (!item || item.deleted || !ownsItem(item.kind)) continue;
-      const elsewhere = (await store.referencedBy(c.item)).some((i) => i.kind === 'board' && i.id !== id);
+      const elsewhere = (await store.referencedBy(c.item)).some((i) => (i.kind === 'board' && i.id !== id) || i.kind === 'page');
       if (!elsewhere && !rest.some((x) => x.item === c.item)) await store.remove(c.item);
     }
   };
   const removeCard = async () => {
     if (!sel) return;
     const item = await store.get(sel.item);
-    const asks = selBranch.length > 1 || (item?.kind === 'note' ? !!item.text.trim() : item?.kind === 'picture' && !item.deleted);
+    // A note that's also somewhere else just comes off this board, so there's nothing to ask.
+    const elsewhere = item?.kind === 'note' && (await store.referencedBy(sel.item)).some((i) => (i.kind === 'board' && i.id !== id) || i.kind === 'page');
+    const asks = selBranch.length > 1 || (item?.kind === 'note' ? !!item.text.trim() && !elsewhere : item?.kind === 'picture' && !item.deleted);
     if (asks && !confirmRemove) return setConfirmRemove(true);
     await removeCards(selBranch);
     pick(null);
@@ -973,7 +977,9 @@ export function Board({ id }: { id: string }) {
         {sel && sel.style === 'thing' && <ThingTools key={sel.id} card={sel} confirm={confirmRemove} branch={selBranch.length} onOpen={() => void openThing(sel.item)} onRemove={() => void removeCard()} onKeep={() => setConfirmRemove(false)} />}
         {sel && sel.style !== 'thing' && (
           <div class="board-tools" role="toolbar" aria-label="This note">
-            {confirmRemove ? (
+            {placesFor === sel.id ? (
+              <NotePlaces card={sel} boardId={id} onDone={() => setPlacesFor(null)} />
+            ) : confirmRemove ? (
               <>
                 <span>{selBranch.length > 1 ? `Remove this branch (${selBranch.length} ideas) and its writing?` : `Remove this ${sel.style === 'node' ? 'idea' : 'note'} and its writing?`}</span>
                 <button type="button" class="btn btn-primary" onClick={() => void removeCard()}>
@@ -1006,6 +1012,9 @@ export function Board({ id }: { id: string }) {
                   )}
                   <button type="button" class="btn" onClick={() => tidyMap(sel.id)} title="Lay the map out neatly">
                     Tidy
+                  </button>
+                  <button type="button" class="btn" onClick={() => setPlacesFor(sel.id)} title="Put this idea on another board or today's page">
+                    Also on…
                   </button>
                   <button type="button" class="btn" onClick={() => void removeCard()}>
                     Remove
@@ -1041,6 +1050,9 @@ export function Board({ id }: { id: string }) {
                     Edit
                   </button>
                 )}
+                <button type="button" class="btn" onClick={() => setPlacesFor(sel.id)} title="Put this note on another board or today's page">
+                  Also on…
+                </button>
                 <button type="button" class="btn" onClick={() => void removeCard()}>
                   Remove
                 </button>
@@ -1200,40 +1212,6 @@ function Card({ card, note, selected, editing, onHeight, node }: { card: BoardCa
   );
 }
 
-/** Typing in a note; saved a moment after you stop, and when you're done. */
-function NoteEditor({ note, placeholder }: { note: NoteItem; placeholder?: string }) {
-  const store = useStore();
-  const pending = useRef<Partial<NoteItem> | null>(null);
-  const timer = useRef<number | undefined>(undefined);
-  const flush = () => {
-    window.clearTimeout(timer.current);
-    const fields = pending.current;
-    pending.current = null;
-    if (fields) void store.update<'note'>(note.id, fields);
-  };
-  useEffect(() => () => flush(), []);
-  return (
-    <PageEditor
-      key={note.id}
-      doc={note.doc}
-      label="Note"
-      placeholder={placeholder ?? 'Write… [[ links a page, # a topic, @ a book or film'}
-      autofocus
-      onChange={(c: EditorChange) => {
-        pending.current = { doc: c.doc, text: c.text, links: c.links };
-        window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(flush, 400);
-      }}
-      createPage={async (t) => (await store.create('page', { title: t, day: null, doc: null, text: '', topics: [], links: [] })).id}
-      createTopic={(t) => createTopic(store, t)}
-      open={(target) => {
-        flush();
-        openRef(target);
-      }}
-    />
-  );
-}
-
 function TitleField({ id, title }: { id: string; title: string }) {
   const store = useStore();
   const [value, setValue] = useState(title);
@@ -1276,7 +1254,7 @@ function DeleteBoard({ id, cards }: { id: string; cards: BoardCard[] }) {
           for (const c of cards) {
             const item = await store.get(c.item);
             if (!item || item.deleted || !ownsItem(item.kind)) continue; // pages, books and the rest stay
-            const elsewhere = (await store.referencedBy(c.item)).some((i) => i.kind === 'board' && i.id !== id);
+            const elsewhere = (await store.referencedBy(c.item)).some((i) => (i.kind === 'board' && i.id !== id) || i.kind === 'page');
             if (!elsewhere) await store.remove(c.item);
           }
           if (await store.get(inkId(id))) await store.remove(inkId(id));
