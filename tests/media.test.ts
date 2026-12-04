@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ShowItem } from '../src/db/model';
-import { changeWatchState, cleanFeeling, findShows, hasTitle, lastWatched, newShow, ownFeelings, placesIn, seenAnswer, showLine, sortShows } from '../src/media/media';
+import { byYearWatched, changeWatchState, cleanFeeling, filterChoices, filterShows, findShows, hasTitle, lastWatched, moreFilters, newShow, NO_SHOW_FILTER, ownFeelings, placesIn, seenAnswer, showLine, sortShows, sortShowsBy } from '../src/media/media';
 
 let n = 0;
 function show(title: string, extra: Partial<ShowItem> = {}): ShowItem {
@@ -78,5 +78,39 @@ describe('words', () => {
   it('describes a title', () => {
     expect(showLine({ format: 'series', year: 2019 })).toBe('Series · 2019');
     expect(showLine({ format: 'film', year: null })).toBe('Film');
+  });
+});
+
+describe('filters and years', () => {
+  const a = show('Alpha', { state: 'watched', rating: 4.5, feelings: ['funny'], recommendedBy: 'Sam', genres: ['Comedy'], year: 2019, watches: [{ ...watch('2025-03-01'), where: 'Netflix' }, { ...watch('2023-07-01'), where: 'Cinema' }] });
+  const b = show('Bravo', { format: 'series', state: 'watching', rating: 3, genres: ['Drama'], year: 2021, available: { link: '', stream: ['BBC iPlayer'], free: [], rent: [], buy: [], checked: '2026-12-01' } });
+  const c = show('Charlie', { state: 'watched', watches: [watch(null), watch('2025-01-05')] });
+  it('filters by stars, feeling, who, genre, year and service', () => {
+    expect(filterShows([a, b, c], { ...NO_SHOW_FILTER, minRating: 4 }).map((s) => s.title)).toEqual(['Alpha']);
+    expect(filterShows([a, b, c], { ...NO_SHOW_FILTER, feeling: 'FUNNY' }).map((s) => s.title)).toEqual(['Alpha']);
+    expect(filterShows([a, b, c], { ...NO_SHOW_FILTER, recommendedBy: 'sam' }).map((s) => s.title)).toEqual(['Alpha']);
+    expect(filterShows([a, b, c], { ...NO_SHOW_FILTER, genre: 'drama' }).map((s) => s.title)).toEqual(['Bravo']);
+    expect(filterShows([a, b, c], { ...NO_SHOW_FILTER, year: 2021 }).map((s) => s.title)).toEqual(['Bravo']);
+    expect(filterShows([a, b, c], { ...NO_SHOW_FILTER, service: 'cinema' }).map((s) => s.title)).toEqual(['Alpha']);
+    expect(filterShows([a, b, c], { ...NO_SHOW_FILTER, service: 'BBC iPlayer' }).map((s) => s.title)).toEqual(['Bravo']);
+    expect(moreFilters(NO_SHOW_FILTER)).toBe(false);
+  });
+  it('lists the choices in use', () => {
+    const ch = filterChoices([a, b, c]);
+    expect(ch.genres).toEqual(['Comedy', 'Drama']);
+    expect(ch.services).toEqual(['BBC iPlayer', 'Cinema', 'Netflix']);
+    expect(ch.years).toEqual([2021, 2019]);
+  });
+  it('groups by year watched, a title in each year it was watched', () => {
+    const years = byYearWatched([a, b, c]);
+    expect(years.map((y) => [y.year, y.shows.map((s) => s.title)])).toEqual([
+      [2025, ['Alpha', 'Charlie']],
+      [2023, ['Alpha']],
+      [null, ['Charlie']],
+    ]);
+  });
+  it('sorts by stars and by last watched', () => {
+    expect(sortShowsBy([c, b, a], 'rating').map((s) => s.title)).toEqual(['Alpha', 'Bravo', 'Charlie']);
+    expect(sortShowsBy([b, c, a], 'watched').map((s) => s.title)).toEqual(['Alpha', 'Charlie', 'Bravo']);
   });
 });

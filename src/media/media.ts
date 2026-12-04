@@ -160,3 +160,117 @@ export function sortShows<T extends ShowItem>(shows: T[]): T[] {
     return (lastWatched(b) ?? '').localeCompare(lastWatched(a) ?? '') || titleKey(a.title).localeCompare(titleKey(b.title), 'en-GB');
   });
 }
+
+// ---- filters, sorting and years ----
+
+export interface ShowFilter {
+  format: ShowFormat | 'all';
+  state: WatchState | 'all';
+  minRating: number | null;
+  feeling: string | null;
+  recommendedBy: string | null;
+  genre: string | null;
+  year: number | null; // the year it came out
+  service: string | null; // where you watched it, or where it's streaming now
+}
+
+export const NO_SHOW_FILTER: ShowFilter = { format: 'all', state: 'all', minRating: null, feeling: null, recommendedBy: null, genre: null, year: null, service: null };
+
+const same = (a: string, b: string) => a.toLocaleLowerCase('en-GB') === b.toLocaleLowerCase('en-GB');
+
+/** The services a title was watched on, or is streaming or free on now. */
+export function servicesOf(s: Pick<ShowItem, 'watches' | 'available'>): string[] {
+  const out: string[] = [];
+  const add = (n: string) => n.trim() && !out.some((o) => same(o, n.trim())) && out.push(n.trim());
+  s.watches.forEach((w) => add(w.where));
+  s.available?.stream.forEach(add);
+  s.available?.free.forEach(add);
+  return out;
+}
+
+export function filterShows<T extends ShowItem>(shows: T[], f: ShowFilter): T[] {
+  return shows.filter(
+    (s) =>
+      (f.format === 'all' || s.format === f.format) &&
+      (f.state === 'all' || s.state === f.state) &&
+      (f.minRating === null || (s.rating ?? 0) >= f.minRating) &&
+      (!f.feeling || s.feelings.some((x) => same(x, f.feeling!))) &&
+      (!f.recommendedBy || same(s.recommendedBy, f.recommendedBy)) &&
+      (!f.genre || (s.genres ?? []).some((g) => same(g, f.genre!))) &&
+      (f.year === null || s.year === f.year) &&
+      (!f.service || servicesOf(s).some((x) => same(x, f.service!))),
+  );
+}
+
+/** Whether any filter beyond film or series and state is on. */
+export function moreFilters(f: ShowFilter): boolean {
+  return f.minRating !== null || !!f.feeling || !!f.recommendedBy || !!f.genre || f.year !== null || !!f.service;
+}
+
+/** What's in use across your list, for the filter menus: each A to Z (years newest first). */
+export function filterChoices(shows: ShowItem[]) {
+  const collect = (get: (s: ShowItem) => string[]) => {
+    const m = new Map<string, string>();
+    for (const s of shows) for (const v of get(s)) if (v.trim()) m.set(v.trim().toLocaleLowerCase('en-GB'), m.get(v.trim().toLocaleLowerCase('en-GB')) ?? v.trim());
+    return [...m.values()].sort((a, b) => a.localeCompare(b, 'en-GB'));
+  };
+  return {
+    feelings: collect((s) => s.feelings),
+    recommenders: collect((s) => [s.recommendedBy]),
+    genres: collect((s) => s.genres ?? []),
+    services: collect(servicesOf),
+    years: [...new Set(shows.map((s) => s.year).filter((y): y is number => !!y))].sort((a, b) => b - a),
+  };
+}
+
+export type ShowSort = 'usual' | 'watched' | 'title' | 'rating' | 'added' | 'year';
+
+export const SHOW_SORTS: { key: ShowSort; label: string }[] = [
+  { key: 'usual', label: 'Watching first' },
+  { key: 'watched', label: 'Last watched' },
+  { key: 'title', label: 'Title' },
+  { key: 'rating', label: 'Stars' },
+  { key: 'year', label: 'Year it came out' },
+  { key: 'added', label: 'Recently added' },
+];
+
+export function sortShowsBy<T extends ShowItem>(shows: T[], by: ShowSort): T[] {
+  const byTitle = (a: T, b: T) => titleKey(a.title).localeCompare(titleKey(b.title), 'en-GB');
+  const out = shows.slice();
+  switch (by) {
+    case 'usual':
+      return sortShows(out);
+    case 'watched':
+      return out.sort((a, b) => (lastWatched(b) ?? '').localeCompare(lastWatched(a) ?? '') || byTitle(a, b));
+    case 'title':
+      return out.sort(byTitle);
+    case 'rating':
+      return out.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || byTitle(a, b));
+    case 'year':
+      return out.sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || byTitle(a, b));
+    case 'added':
+      return out.sort((a, b) => b.created - a.created);
+  }
+}
+
+/**
+ * By year watched: newest year first, each year's titles by their latest watch that
+ * year. A title watched in two years is in both. Watched with no date goes last.
+ */
+export function byYearWatched<T extends ShowItem>(shows: T[]): { year: number | null; shows: T[] }[] {
+  const years = new Map<number | null, { show: T; last: string }[]>();
+  for (const s of shows) {
+    const seen = new Map<number | null, string>();
+    for (const w of s.watches) {
+      const y = w.day ? Number(w.day.slice(0, 4)) : null;
+      if (!seen.has(y) || (w.day ?? '') > seen.get(y)!) seen.set(y, w.day ?? '');
+    }
+    for (const [y, last] of seen) {
+      if (!years.has(y)) years.set(y, []);
+      years.get(y)!.push({ show: s, last });
+    }
+  }
+  return [...years.entries()]
+    .sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : b - a))
+    .map(([year, list]) => ({ year, shows: list.sort((a, b) => b.last.localeCompare(a.last) || titleKey(a.show.title).localeCompare(titleKey(b.show.title), 'en-GB')).map((x) => x.show) }));
+}

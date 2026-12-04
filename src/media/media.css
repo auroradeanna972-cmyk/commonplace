@@ -61,3 +61,42 @@
   .episodes { padding-left: 0; }
   .episode-list { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 }
+
+/* Views and filters */
+.media-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.tool-select.inline { flex-direction: row; align-items: center; gap: var(--space-2); }
+.media-more { padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.years-view { display: flex; flex-direction: column; gap: var(--space-4); }
+.year-heading { font-size: 20px; line-height: 26px; margin: var(--space-2) 0; display: flex; align-items: center; gap: var(--space-2); }
+
+/* The poster wall: lit posters on the neon wall (as the Library's shelves) */
+.poster-wall {
+  border-radius: var(--radius); padding: var(--space-5) var(--space-4) var(--space-6); color: var(--color-neon-label);
+  background:
+    radial-gradient(ellipse 80% 40% at 50% 0%, rgba(150, 110, 255, 0.16), transparent 70%),
+    radial-gradient(ellipse 70% 30% at 50% 100%, rgba(255, 90, 170, 0.12), transparent 70%),
+    var(--color-neon-wall);
+}
+.poster-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: var(--space-6) var(--space-5); }
+.neon-poster { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--neon-text); border-radius: 6px; }
+.neon-frame {
+  display: block; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; border: 2px solid var(--neon);
+  background: color-mix(in srgb, var(--neon) 14%, var(--color-neon-wall));
+  box-shadow: 0 0 4px color-mix(in srgb, var(--neon) 80%, transparent), 0 0 16px color-mix(in srgb, var(--neon) 45%, transparent), 0 0 44px 6px color-mix(in srgb, var(--neon) 18%, transparent);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.neon-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.neon-blank { display: flex; align-items: center; justify-content: center; height: 100%; padding: 12px; text-align: center; font-size: 14px; line-height: 18px; font-weight: 600; text-shadow: 0 0 6px var(--neon); overflow-wrap: anywhere; }
+.neon-poster:hover .neon-frame { transform: translateY(-3px); box-shadow: 0 0 6px var(--neon), 0 0 24px color-mix(in srgb, var(--neon) 60%, transparent), 0 0 52px 8px color-mix(in srgb, var(--neon) 24%, transparent); }
+.neon-poster:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 4px; }
+.neon-title { font-size: 13px; line-height: 17px; font-weight: 600; text-shadow: 0 0 6px var(--neon); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.neon-meta { font-size: 12px; line-height: 16px; opacity: 0.9; min-height: 16px; }
+@media (forced-colors: active) {
+  .neon-frame { border-color: LinkText; box-shadow: none; }
+  .neon-title, .neon-blank { text-shadow: none; }
+}
+@media (max-width: 719px) {
+  .poster-wall { padding: var(--space-4) var(--space-3) var(--space-5); }
+  .poster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5) var(--space-3); }
+  .neon-blank { font-size: 12px; line-height: 15px; padding: 6px; }
+}
