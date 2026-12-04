@@ -12,6 +12,7 @@ import { StoreContext } from './context';
 import { setUpStorage } from './storage';
 import { quietBackup } from '../backup/backup';
 import { watchPending } from '../library/fill';
+import { watchShowsPending } from '../media/fill';
 import { SyncRunner } from '../sync/runner';
 import { SyncContext } from '../sync/SyncCard';
 import { signedInEmail, supabaseRemote } from '../sync/supabase';
@@ -36,6 +37,7 @@ Store.open()
     void quietBackup(store);
     sync.start();
     watchPending(store);
+    watchShowsPending(store);
   })
   .catch((err: unknown) => {
     root.innerHTML = '';

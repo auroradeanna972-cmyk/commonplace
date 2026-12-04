@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useLive, useStore } from '../app/context';
 import { go, type Route } from '../app/router';
-import type { ShowFormat, ShowItem, WatchState } from '../db/model';
-import { plainCover } from '../library/library';
+import type { CoverItem, ShowFormat, ShowItem, WatchState } from '../db/model';
 import { Stars } from '../library/Stars';
 import { TopicsTabs } from '../topics/TopicsHome';
 import { findShows, formatLabel, hasTitle, newShow, newWatch, seenAnswer, showLine, sortShows, watchStateLabel, WATCH_STATES } from './media';
 import { ShowPage } from './ShowPage';
+import { fillShow } from './fill';
+import { tmdbKey, type TmdbFound } from './tmdb';
+import { Poster, TmdbResults, useTmdb } from './TmdbResults';
 import './media.css';
 
 export function MediaScreen({ route }: { route: Extract<Route, { name: 'media' | 'show' }> }) {
@@ -29,6 +31,7 @@ function loadPrefs(): Prefs {
 
 function Media() {
   const shows = useLive((s) => s.all('show'), []);
+  const covers = useLive(async (s) => new Map((await s.all('cover')).map((c) => [c.book, c] as [string, CoverItem])), []);
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   const setPrefs = (p: Partial<Prefs>) =>
     setPrefsState((prev) => {
@@ -49,7 +52,7 @@ function Media() {
         <TopicsTabs current="media" />
       </header>
 
-      <SeenIt shows={shows} />
+      <SeenIt shows={shows} covers={covers} />
 
       {!!shows.length && (
         <>
@@ -73,7 +76,7 @@ function Media() {
             </div>
           </div>
           {shown.length ? (
-            <ShowList shows={shown} label="Films and series" />
+            <ShowList shows={shown} covers={covers} label="Films and series" />
           ) : (
             <div class="card empty">
               <h2>Nothing here</h2>
@@ -86,22 +89,13 @@ function Media() {
   );
 }
 
-/** A small coloured tile until posters arrive (with lookups). */
-export function PlainPoster({ show }: { show: Pick<ShowItem, 'id' | 'format'> }) {
-  return (
-    <span class="plain-poster" style={{ '--c': `var(--cover-${plainCover(show.id)})` }} aria-hidden="true">
-      {show.format === 'series' ? 'S' : 'F'}
-    </span>
-  );
-}
-
-export function ShowList({ shows, label, answers = false }: { shows: ShowItem[]; label: string; answers?: boolean }) {
+export function ShowList({ shows, covers, label, answers = false }: { shows: ShowItem[]; covers: Map<string, CoverItem> | undefined; label: string; answers?: boolean }) {
   return (
     <ul class="book-list card show-list" aria-label={label}>
       {shows.map((s) => (
         <li key={s.id}>
           <a href={`#/show/${encodeURIComponent(s.id)}`}>
-            <PlainPoster show={s} />
+            <Poster show={s} cover={covers?.get(s.id)} />
             <span class="book-line">
               <span class="book-line-title">{s.title.trim() || 'Untitled'}</span>
               <span class="caption">{answers ? showLine(s) : [showLine(s), s.recommendedBy && `from ${s.recommendedBy}`].filter(Boolean).join(' · ')}</span>
@@ -121,11 +115,12 @@ export function ShowList({ shows, label, answers = false }: { shows: ShowItem[];
 }
 
 /** One box: type a title, see straight away whether you've seen it, and add it if not. */
-function SeenIt({ shows }: { shows: ShowItem[] }) {
+function SeenIt({ shows, covers }: { shows: ShowItem[]; covers: Map<string, CoverItem> | undefined }) {
   const store = useStore();
   const [q, setQ] = useState(() => sessionStorage.getItem('commonplace.seen') ?? '');
   const [format, setFormat] = useState<ShowFormat>('film');
   const [added, setAdded] = useState('');
+  const [busy, setBusy] = useState('');
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     // Opened from the phone's shortcut: ready to type.
@@ -139,11 +134,25 @@ function SeenIt({ shows }: { shows: ShowItem[] }) {
 
   const hits = findShows(q, shows).slice(0, 8);
   const exact = hasTitle(q, shows);
-  const add = async (state: WatchState) => {
-    const draft = newShow(q, format, state);
+  const tmdb = useTmdb(exact || added ? '' : q);
+  const known = new Set(shows.filter((s) => s.tmdb).map((s) => `${s.tmdb!.type}:${s.tmdb!.id}`));
+
+  const draftOf = (title: string, f: ShowFormat, state: WatchState) => {
+    const draft = newShow(title, f, state);
     if (state === 'watched') draft.watches = [newWatch(null)]; // seen it before, date not known
-    const made = await store.create('show', draft);
+    return draft;
+  };
+  /** Added as typed: looked up later only if there was no connection to look now. */
+  const addTyped = async (state: WatchState) => {
+    const made = await store.create('show', { ...draftOf(q, format, state), lookup: tmdbKey() && tmdb.status === 'offline' ? 'pending' : null });
     setAdded(made.id);
+  };
+  const addFound = async (f: TmdbFound, state: WatchState) => {
+    setBusy(f.key);
+    const made = await store.create('show', { ...draftOf(f.title, f.format, state), year: f.year, tmdb: { id: f.id, type: f.type } });
+    setAdded(made.id);
+    await fillShow(store, made.id, f).catch(() => store.update<'show'>(made.id, { lookup: 'pending' }));
+    setBusy('');
   };
 
   return (
@@ -159,13 +168,29 @@ function SeenIt({ shows }: { shows: ShowItem[] }) {
 
       {q.trim() && (
         <div aria-live="polite">
-          {hits.length > 0 && <ShowList shows={hits} label="In your list" answers />}
-          {!exact && (
+          {hits.length > 0 && <ShowList shows={hits} covers={covers} label="In your list" answers />}
+          {!exact && !added && (
             <div class="not-in-list">
-              <p class="seen-answer">
-                {hits.length ? `“${q.trim()}” itself isn't in your list.` : 'Not in your list.'}
-              </p>
+              <p class="seen-answer">{hits.length ? `“${q.trim()}” itself isn't in your list.` : 'Not in your list.'}</p>
+              <TmdbResults
+                state={tmdb}
+                actions={(f) =>
+                  known.has(f.key) ? (
+                    <span class="caption">In your list</span>
+                  ) : (
+                    <>
+                      <button class="btn btn-small btn-primary" type="button" disabled={!!busy} onClick={() => void addFound(f, 'want')}>
+                        Want to watch
+                      </button>
+                      <button class="btn btn-small" type="button" disabled={!!busy} onClick={() => void addFound(f, 'watched')}>
+                        Seen it
+                      </button>
+                    </>
+                  )
+                }
+              />
               <div class="add-row">
+                {tmdb.status === 'done' && <span class="caption">Or add it as typed:</span>}
                 <div class="segmented" role="group" aria-label="Film or series">
                   {(['film', 'series'] as const).map((f) => (
                     <button key={f} type="button" aria-pressed={format === f} onClick={() => setFormat(f)}>
@@ -173,10 +198,10 @@ function SeenIt({ shows }: { shows: ShowItem[] }) {
                     </button>
                   ))}
                 </div>
-                <button class="btn btn-primary" type="button" onClick={() => void add('want')}>
+                <button class={`btn${tmdb.status === 'done' && tmdb.found.length ? '' : ' btn-primary'}`} type="button" onClick={() => void addTyped('want')}>
                   + Want to watch
                 </button>
-                <button class="btn" type="button" onClick={() => void add('watched')}>
+                <button class="btn" type="button" onClick={() => void addTyped('watched')}>
                   + Seen it
                 </button>
               </div>
@@ -184,7 +209,7 @@ function SeenIt({ shows }: { shows: ShowItem[] }) {
           )}
           {added && (
             <p class="caption" role="status">
-              Added.{' '}
+              {busy ? 'Adding its poster and details…' : 'Added.'}{' '}
               <a
                 href={`#/show/${encodeURIComponent(added)}`}
                 onClick={() => {

@@ -6,6 +6,7 @@ import { shortDate } from '../../db/model';
 import { storageStatus, type StorageStatus } from '../storage';
 import { BackupCard } from '../../backup/BackupCard';
 import { SyncCard } from '../../sync/SyncCard';
+import { TmdbCard } from '../../media/TmdbCard';
 
 function size(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -62,6 +63,8 @@ export function SettingsScreen() {
       <SyncCard />
 
       <BackupCard />
+
+      <TmdbCard />
 
       <section class="card">
         <h2>Tools</h2>

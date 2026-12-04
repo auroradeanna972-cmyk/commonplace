@@ -108,13 +108,13 @@ export interface BookItem extends Base {
   series?: string; // the series it belongs to, in your words ('' or missing when none)
 }
 
-/** A book's cover, kept apart from the book so editing the book never resends the picture. Id: 'cover:<book id>'. */
+/** A book's cover or a film's poster, kept apart so editing never resends the picture. Id: 'cover:<book or show id>'. */
 export interface CoverItem extends Base {
   kind: 'cover';
-  book: string;
+  book: string; // the book's or the film's id
   data: string; // a small WebP (or JPEG) picture as a data: address, about 400 px tall
   colour: string; // the spine colour, '#rrggbb'
-  from: 'openlibrary' | 'own';
+  from: 'openlibrary' | 'tmdb' | 'own';
 }
 
 /** A passage from a book, with its page. It can be pulled into any note and stays linked to the book. */
@@ -151,6 +151,23 @@ export interface ShowItem extends Base {
   doc: unknown | null; // your comments (editor document)
   text: string;
   links: string[];
+  // Filled in from TMDB (left out until looked up):
+  tmdb?: { id: number; type: 'movie' | 'tv' } | null;
+  genres?: string[];
+  runtime?: number | null; // minutes (a typical episode for a series)
+  seasons?: number | null;
+  cast?: string[];
+  available?: ShowAvailability | null; // where to watch in the UK when last checked
+  lookup?: 'pending' | null; // added offline: details to fill in when back online
+}
+
+export interface ShowAvailability {
+  link: string;
+  stream: string[];
+  free: string[];
+  rent: string[];
+  buy: string[];
+  checked: string; // 'YYYY-MM-DD'
 }
 
 export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem;

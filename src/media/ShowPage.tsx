@@ -4,17 +4,20 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useLive, useStore } from '../app/context';
 import { go, setSection } from '../app/router';
-import { dayKey, type ShowItem, type Watch, type WatchState } from '../db/model';
+import { dayKey, type CoverItem, type ShowItem, type Watch, type WatchState } from '../db/model';
 import { cleanRating } from '../library/library';
 import { StarPicker } from '../library/Stars';
 import { PageEditor, type EditorChange } from '../pages/Editor';
 import { MentionedIn, openRef } from '../pages/PageBody';
 import { createTopic } from '../topics/TopicPicker';
-import { changeWatchState, cleanFeeling, FEELINGS, FORMATS, newWatch, ownFeelings, placesIn, recommendersIn, sortWatches, timesWord, WATCH_STATES } from './media';
-import { PlainPoster } from './MediaScreen';
+import { changeWatchState, cleanFeeling, FEELINGS, FORMATS, newWatch, ownFeelings, placesIn, recommendersIn, sortWatches, timesWord, WATCH_STATES, dayShort } from './media';
+import { coverId, pictureIn, saveCover } from '../library/covers';
+import { fillShow, refreshShow } from './fill';
+import { availabilityLines, tmdbKey } from './tmdb';
+import { Poster, TmdbResults, useTmdb } from './TmdbResults';
 
 export function ShowPage({ id }: { id: string }) {
-  const data = useLive(async (s) => ({ show: await s.get<'show'>(id), all: await s.all('show') }), [id]);
+  const data = useLive(async (s) => ({ show: await s.get<'show'>(id), all: await s.all('show'), cover: await s.get<'cover'>(coverId(id)) }), [id]);
   useEffect(() => {
     setSection('media');
     return () => setSection(null);
@@ -33,10 +36,10 @@ export function ShowPage({ id }: { id: string }) {
       </div>
     );
   }
-  return <ShowView key={id} show={show} all={data.all} />;
+  return <ShowView key={id} show={show} all={data.all} cover={data.cover ?? null} />;
 }
 
-function ShowView({ show, all }: { show: ShowItem; all: ShowItem[] }) {
+function ShowView({ show, all, cover }: { show: ShowItem; all: ShowItem[]; cover: CoverItem | null }) {
   const store = useStore();
   const [title, setTitle] = useState(show.title);
   const [year, setYear] = useState(show.year ? String(show.year) : '');
@@ -84,7 +87,7 @@ function ShowView({ show, all }: { show: ShowItem; all: ShowItem[] }) {
       </p>
 
       <header class="book-head show-head">
-        <PlainPoster show={show} />
+        <PosterBox show={show} cover={cover} />
         <div class="book-head-text">
           <input
             class="title-input"
@@ -132,6 +135,17 @@ function ShowView({ show, all }: { show: ShowItem; all: ShowItem[] }) {
           <StarPicker rating={show.rating} onChange={(r) => save({ rating: cleanRating(r) })} />
         </div>
       </header>
+
+      <LookupBox
+        show={show}
+        before={flush}
+        onFilled={(sh) => {
+          setTitle(sh.title);
+          setYear(sh.year ? String(sh.year) : '');
+        }}
+      />
+
+      <Details show={show} />
 
       <section class="card topic-facts book-facts">
         <div class="fact-row feelings-row">
@@ -235,6 +249,7 @@ function ShowView({ show, all }: { show: ShowItem; all: ShowItem[] }) {
               class="btn btn-primary"
               onClick={async () => {
                 await store.remove(show.id);
+                await store.remove(coverId(show.id));
                 go({ name: 'media' });
               }}
             >
@@ -269,5 +284,228 @@ function WatchText({ value, label, placeholder, list, onSave }: { value: string;
       onBlur={() => v.trim() !== value && onSave(v.trim())}
       onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
     />
+  );
+}
+
+/** What TMDB knows: genres, length, seasons, cast, and where to watch in the UK. */
+function Details({ show }: { show: ShowItem }) {
+  const store = useStore();
+  const [note, setNote] = useState('');
+  if (!show.tmdb && !show.genres?.length) return null;
+  const lines = show.available ? availabilityLines(show.available) : [];
+  const length = show.runtime ? (show.format === 'series' ? `About ${show.runtime} min an episode` : show.runtime >= 60 ? `${Math.floor(show.runtime / 60)} h ${show.runtime % 60} min` : `${show.runtime} min`) : '';
+  return (
+    <section class="card topic-facts book-facts show-details">
+      {!!show.genres?.length && (
+        <div class="fact-row">
+          <span class="label">Genre</span>
+          <span>{show.genres.join(', ')}</span>
+        </div>
+      )}
+      {(length || show.seasons) && (
+        <div class="fact-row">
+          <span class="label">{show.format === 'series' ? 'Length' : 'Runtime'}</span>
+          <span>{[show.seasons ? `${show.seasons} ${show.seasons === 1 ? 'season' : 'seasons'}` : '', length].filter(Boolean).join(' · ')}</span>
+        </div>
+      )}
+      {!!show.cast?.length && (
+        <div class="fact-row">
+          <span class="label">Cast</span>
+          <span>{show.cast.join(', ')}</span>
+        </div>
+      )}
+      {show.available && (
+        <div class="fact-row watch-where">
+          <span class="label">Where to watch (UK)</span>
+          <div>
+            {lines.length ? lines.map((l) => <p key={l}>{l}</p>) : <p>Not on any UK service TMDB knows of.</p>}
+            <p class="caption">
+              Checked {dayShort(show.available.checked)} · from JustWatch, via TMDB
+              {show.available.link && (
+                <>
+                  {' · '}
+                  <a href={show.available.link} target="_blank" rel="noopener noreferrer">
+                    More
+                  </a>
+                </>
+              )}
+            </p>
+            {show.tmdb && (
+              <div class="button-row">
+                <button
+                  type="button"
+                  class="btn btn-small"
+                  onClick={async () => {
+                    setNote('Checking…');
+                    try {
+                      await refreshShow(store, show);
+                      setNote('');
+                    } catch {
+                      setNote("Couldn't check just now.");
+                    }
+                  }}
+                >
+                  Check again
+                </button>
+                {note && (
+                  <span class="caption" role="status">
+                    {note}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The poster, with your own picture from a file, a paste or a drop. */
+function PosterBox({ show, cover }: { show: ShowItem; cover: CoverItem | null }) {
+  const store = useStore();
+  const [note, setNote] = useState('');
+  const [over, setOver] = useState(false);
+  const has = !!cover && !cover.deleted && !!cover.data;
+  const use = async (file: File | Blob | null) => {
+    if (!file) return;
+    setNote('Adding the picture…');
+    try {
+      await saveCover(store, show.id, file, 'own');
+      setNote('');
+    } catch {
+      setNote("That picture couldn't be opened. Try a JPEG or PNG.");
+    }
+  };
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const el = document.activeElement as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      const pic = pictureIn(e.clipboardData);
+      if (!pic) return;
+      e.preventDefault();
+      void use(pic);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [show.id]);
+  return (
+    <div class="cover-box">
+      <div
+        class={`cover-drop${over ? ' over' : ''}`}
+        onDragOver={(e) => {
+          if (!e.dataTransfer?.types.includes('Files')) return;
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setOver(false);
+          void use(pictureIn(e.dataTransfer));
+        }}
+      >
+        <Poster show={show} cover={cover} large />
+      </div>
+      <label class="btn btn-small cover-button">
+        {has ? 'Change picture' : 'Add a picture'}
+        <input
+          type="file"
+          accept="image/*"
+          class="sr-only"
+          onChange={(e) => {
+            const input = e.target as HTMLInputElement;
+            void use(input.files?.[0] ?? null);
+            input.value = '';
+          }}
+        />
+      </label>
+      {has && (
+        <button type="button" class="btn btn-small cover-button" onClick={() => void store.remove(coverId(show.id))}>
+          Remove picture
+        </button>
+      )}
+      <p class="caption cover-note" role="status">
+        {note || (has && cover!.from === 'tmdb' ? 'Poster from TMDB' : '')}
+      </p>
+    </div>
+  );
+}
+
+/** Looking it up on TMDB to fill in the poster and details. Your title and year are kept. */
+function LookupBox({ show, before, onFilled }: { show: ShowItem; before: () => Promise<void>; onFilled: (s: ShowItem) => void }) {
+  const store = useStore();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState('');
+  const [done, setDone] = useState('');
+  const state = useTmdb(open ? query : '');
+
+  if (!open) {
+    if (show.tmdb && !done && show.lookup !== 'pending') return null;
+    return (
+      <div class="lookup-row">
+        {!show.tmdb && (
+          <button
+            type="button"
+            class="btn btn-small"
+            onClick={() => {
+              setQuery(show.title.trim());
+              setDone('');
+              setOpen(true);
+            }}
+          >
+            Look up poster and details
+          </button>
+        )}
+        {show.lookup === 'pending' && tmdbKey() && <span class="caption">Waiting to look this up when you're back online.</span>}
+        {done && (
+          <span class="caption" role="status">
+            {done}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <section class="card nb-form lookup-box">
+      <h2>Look up poster and details</h2>
+      <label class="choice">
+        <span class="label">Search TMDB</span>
+        <input class="field" type="search" value={query} autofocus placeholder="Title" onInput={(e) => setQuery((e.target as HTMLInputElement).value)} />
+      </label>
+      <TmdbResults
+        state={state}
+        actions={(f) => (
+          <button
+            type="button"
+            class="btn btn-small"
+            disabled={!!busy}
+            onClick={async () => {
+              setBusy(f.key);
+              await before();
+              try {
+                await fillShow(store, show.id, f);
+                const after = await store.get<'show'>(show.id);
+                if (after) onFilled(after);
+                setDone('Filled in from TMDB.');
+              } catch {
+                setDone("TMDB didn't answer. Try again in a moment.");
+              }
+              setBusy('');
+              setOpen(false);
+            }}
+          >
+            {busy === f.key ? 'Adding…' : 'Use this'}
+          </button>
+        )}
+      />
+      <div class="button-row">
+        <button class="btn" type="button" onClick={() => setOpen(false)}>
+          Close
+        </button>
+      </div>
+    </section>
   );
 }
