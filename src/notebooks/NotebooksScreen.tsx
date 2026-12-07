@@ -1,13 +1,15 @@
 // Notebooks: covers on a shelf, the form for making or changing one, and opening one.
 
 import { useState } from 'preact/hooks';
-import type { CoverColour, NotebookItem, PageItem, PageSize, Paper } from '../db/model';
+import type { CoverColour, NotebookItem, NotebookStyle, PageItem, PageSize, Paper } from '../db/model';
+import { emptyRecipe, recipeCount } from '../recipes/recipes';
+import { removeRecipePhotos } from '../recipes/RecipeCard';
 import type { Store } from '../db/store';
 import { useLive, useStore } from '../app/context';
 import { go, type Route } from '../app/router';
 import { inkId } from '../ink/ink';
 import { NotebookTabs } from '../boards/BoardsScreen';
-import { COVERS, orderAtEnd, pageCount, pagesIn, PAPERS, SIZES } from './notebooks';
+import { COVERS, orderAtEnd, pageCount, pagesIn, PAPERS, SIZES, STYLES } from './notebooks';
 
 export function NotebooksScreen({ route }: { route: Extract<Route, { name: 'notebooks' | 'notebook' }> }) {
   if (route.name === 'notebook') return <OpenNotebook id={route.id} />;
@@ -17,12 +19,13 @@ export function NotebooksScreen({ route }: { route: Extract<Route, { name: 'note
 /** Add a page at the end of a notebook and return it. */
 export async function addPage(store: Store, notebook: NotebookItem): Promise<PageItem> {
   const pages = pagesIn(await store.all('page'), notebook.id);
-  return store.create('page', { title: '', day: null, doc: null, text: '', topics: [], links: [], notebook: notebook.id, order: orderAtEnd(pages), paper: null, size: null });
+  return store.create('page', { title: '', day: null, doc: null, text: '', topics: [], links: [], notebook: notebook.id, order: orderAtEnd(pages), paper: null, size: null, ...(notebook.style === 'recipe' ? { recipe: emptyRecipe() } : {}) });
 }
 
 /** Delete a notebook and every page in it. */
 export async function deleteNotebook(store: Store, notebook: NotebookItem): Promise<void> {
   for (const p of pagesIn(await store.all('page'), notebook.id)) {
+    await removeRecipePhotos(store, p);
     await store.remove(p.id);
     await store.remove(inkId(p.id));
   }
@@ -78,7 +81,7 @@ function Shelf() {
               <a class="cover" href={`#/notebook/${encodeURIComponent(nb.id)}`} style={{ '--c': `var(--cover-${nb.cover})` }}>
                 <span class="cover-label">
                   <span class="cover-title">{nb.title.trim() || 'Untitled'}</span>
-                  <span class="caption">{pageCount(count)}</span>
+                  <span class="caption">{nb.style === 'recipe' ? `Recipe book · ${recipeCount(count)}` : pageCount(count)}</span>
                 </span>
               </a>
             </li>
@@ -139,6 +142,7 @@ export interface NotebookValues {
   cover: CoverColour;
   paper: Paper;
   size: PageSize;
+  style: NotebookStyle;
 }
 
 export function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: { key: T; label: string }[]; value: T; onChange: (v: T) => void }) {
@@ -171,7 +175,7 @@ export function NotebookForm({
   onCancel: () => void;
   children?: preact.ComponentChildren;
 }) {
-  const [v, setV] = useState<NotebookValues>(initial ?? { title: '', cover: 'violet', paper: 'lined', size: 'a4' });
+  const [v, setV] = useState<NotebookValues>(initial ?? { title: '', cover: 'violet', paper: 'lined', size: 'a4', style: 'standard' });
   const [busy, setBusy] = useState(false);
   return (
     <form
@@ -209,6 +213,8 @@ export function NotebookForm({
           ))}
         </div>
       </div>
+      <Choice label="Kind" options={STYLES} value={v.style} onChange={(style) => setV({ ...v, style })} />
+      {v.style === 'recipe' && <p class="caption">Each page is a recipe: ingredients that scale, the method, and the page below for notes and handwriting.</p>}
       <Choice label="Paper" options={PAPERS} value={v.paper} onChange={(paper) => setV({ ...v, paper })} />
       <Choice label="Size" options={SIZES} value={v.size} onChange={(size) => setV({ ...v, size })} />
       {initial && <p class="caption">Paper and size are what new pages start with; pages you've changed keep their own.</p>}

@@ -6,6 +6,7 @@ export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' |
 
 export type Paper = 'blank' | 'lined' | 'squared' | 'dotted';
 export type PageSize = 'a4' | 'a5' | 'endless';
+export type NotebookStyle = 'standard' | 'recipe';
 export type CoverColour = 'violet' | 'apricot' | 'sage' | 'rose' | 'sky';
 
 export interface Base {
@@ -32,6 +33,48 @@ export interface PageItem extends Base {
   order?: number; // position in the notebook; any number, smaller comes first
   paper?: Paper | null; // null = the notebook's default
   size?: PageSize | null; // null = the notebook's default
+  recipe?: Recipe; // a page in a recipe book (left out on other pages)
+}
+
+/** How an ingredient is measured: metric only, no cups. '' is a count ("2 eggs"). */
+export type RecipeUnit = 'g' | 'kg' | 'ml' | 'l' | 'tsp' | 'tbsp' | 'pinch' | '';
+
+export interface Ingredient {
+  id: string;
+  amount: number | null; // null: no amount ("salt and pepper")
+  to?: number | null; // the top of a range ("2–3 cloves")
+  unit: RecipeUnit;
+  name: string;
+  note: string; // after a comma: "sifted"
+}
+
+/** Ingredients under a heading ("For the sauce"); the first group's title is often empty. */
+export interface IngredientGroup {
+  id: string;
+  title: string;
+  items: Ingredient[];
+}
+
+export interface RecipeStep {
+  id: string;
+  text: string;
+}
+
+/** A recipe: the page's title is its name, its topics its tags and its text the notes. */
+export interface Recipe {
+  serves: number | null;
+  makes: string; // '' = "Serves 4"; otherwise what it makes: "Makes 12 biscuits"
+  prepMins: number | null;
+  cookMins: number | null;
+  ovenC: number | null;
+  ovenFan: boolean; // the temperature typed is a fan oven's
+  book: string | null; // a cookbook in your Library
+  bookPage: string;
+  url: string;
+  from: string; // anywhere else: "Nan's", a restaurant
+  photos: string[]; // picture ids, the first is the main one
+  groups: IngredientGroup[];
+  steps: RecipeStep[];
 }
 
 /** A notebook: a cover, default paper and size. Its pages point at it. */
@@ -42,6 +85,8 @@ export interface NotebookItem extends Base {
   paper: Paper;
   size: PageSize;
   book?: string | null; // the book in your Library this notebook is for (left out on other notebooks)
+  style?: NotebookStyle; // left out = standard
+
 }
 
 export type InkTool = 'pen' | 'pencil' | 'highlighter';
@@ -351,6 +396,7 @@ export function refsOf(item: Item): string[] {
     item.links.forEach((r) => out.add(r));
     item.topics.forEach((r) => out.add(r));
     if (item.notebook) out.add(item.notebook);
+    if (item.recipe?.book) out.add(item.recipe.book);
   } else if (item.kind === 'topic') {
     item.links.forEach((r) => out.add(r));
     item.parents.forEach((r) => out.add(r));

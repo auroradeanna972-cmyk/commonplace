@@ -12,6 +12,8 @@ import { InkHost, InkToolbar, usePenChoice, WriteSwitch, ZoomControls } from './
 import { drawThumb } from '../ink/render';
 import { titleEntry } from '../pages/titles';
 import { PageZoom } from './zoom';
+import { RecipeCard, removeRecipePhotos } from '../recipes/RecipeCard';
+import { emptyRecipe } from '../recipes/recipes';
 import type { InkLayer, InkState } from '../ink/layer';
 import { inkId } from '../ink/ink';
 import { orderForMove, pageLabel, pagesIn, PAPERS, paperOf, SHEET, SIZES, sizeOf } from './notebooks';
@@ -149,6 +151,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
 
   const removePage = async () => {
     const next = pages[index + 1] ?? pages[index - 1];
+    await removeRecipePhotos(store, page);
     await store.remove(page.id);
     await store.remove(inkId(page.id));
     if (next) go({ name: 'page', id: next.id }, true);
@@ -198,7 +201,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
         <NotebookForm
           heading="Notebook settings"
           submitLabel="Save"
-          initial={{ title: nb.title, cover: nb.cover, paper: nb.paper, size: nb.size }}
+          initial={{ title: nb.title, cover: nb.cover, paper: nb.paper, size: nb.size, style: nb.style ?? 'standard' }}
           onSubmit={async (v) => {
             await store.update<'notebook'>(nb.id, v);
             setSettings(false);
@@ -264,7 +267,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
               <li>
                 <button class="strip-add" onClick={async () => go({ name: 'page', id: (await addPage(store, nb)).id })}>
                   <Icon name="plus" size={20} />
-                  <span>Page</span>
+                  <span>{nb.style === 'recipe' ? 'Recipe' : 'Page'}</span>
                 </button>
               </li>
             )}
@@ -272,6 +275,16 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
         </nav>
 
         <div class="nb-main">
+          {page.recipe && <RecipeCard key={page.id} page={page} />}
+          {!page.recipe && nb?.style === 'recipe' && (
+            <div class="card recipe-make">
+              <p>This page isn't a recipe yet.</p>
+              <button class="btn btn-primary" onClick={() => void store.update<'page'>(page.id, { recipe: emptyRecipe() })}>
+                Make it a recipe
+              </button>
+            </div>
+          )}
+          {page.recipe && <h2 class="recipe-notes-head">Notes and handwriting</h2>}
           <div class="nb-tools">
             <Choice label="Paper" options={PAPERS} value={paper} onChange={(v) => void store.update<'page'>(page.id, { paper: v })} />
             <Choice label="Size" options={SIZES} value={size} onChange={(v) => void store.update<'page'>(page.id, { size: v })} />
@@ -286,7 +299,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
           <div class="nb-paper-area" ref={ref}>
             <div class="nb-zoom" ref={sheetRef} style={{ zoom: fit * userZoom }}>
               <InkHost key={page.id} pageId={page.id} sheetWidth={SHEET[size].width} endless={size === 'endless'} choice={pen} onReady={setInk} onState={setInkState}>
-                <PageBody key={page.id} page={page} sheet={{ paper, size }} titlePlaceholder={label} autofocus={!page.text && !page.title} />
+                <PageBody key={page.id} page={page} hideTitle={!!page.recipe} sheet={{ paper, size }} titlePlaceholder={label} autofocus={!page.text && !page.title} />
               </InkHost>
             </div>
           </div>

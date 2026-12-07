@@ -7,6 +7,7 @@ import { noteTitle } from '../../boards/boards';
 import { refHref } from '../../pages/refNode';
 import { kindLabel } from '../../pages/titles';
 import { search, type Searchable } from '../../search/search';
+import { recipeText } from '../../recipes/recipes';
 import { useLive } from '../context';
 import { href } from '../router';
 
@@ -49,7 +50,8 @@ export function SearchScreen({ q }: { q: string }) {
     return all
       .filter((i) => i.kind === 'page' || i.kind === 'topic' || i.kind === 'book' || i.kind === 'show')
       .map((i): Searchable => {
-        if (i.kind === 'page') return { id: i.id, kind: 'page', title: i.day ? dayTitle(i.day) : i.title.trim() || 'Untitled', aliases: [], text: i.text, updated: i.updated, day: i.day };
+        if (i.kind === 'page') return { id: i.id, kind: 'page', title: i.day ? dayTitle(i.day) : i.title.trim() || 'Untitled', aliases: [], text: i.recipe ? `${recipeText(i.recipe)}
+${i.text}` : i.text, updated: i.updated, day: i.day };
         if (i.kind === 'book')
           return { id: i.id, kind: 'book', title: i.title.trim() || 'Untitled', aliases: i.authors, text: [i.categories.join(' '), i.publisher, i.isbn, i.text].filter(Boolean).join(' · '), updated: i.updated, day: null };
         if (i.kind === 'show')

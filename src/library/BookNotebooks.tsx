@@ -59,7 +59,7 @@ export function BookNotebooks({ book }: { book: BookItem }) {
         <NotebookForm
           heading={`A notebook for ${title}`}
           submitLabel="Make notebook"
-          initial={{ title, cover: 'violet', paper: 'lined', size: 'a4' }}
+          initial={{ title, cover: 'violet', paper: 'lined', size: 'a4', style: 'standard' }}
           onCancel={() => setMaking(false)}
           onSubmit={async (v) => {
             const nb = await store.create('notebook', { ...v, book: book.id });

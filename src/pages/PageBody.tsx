@@ -24,9 +24,11 @@ interface Props {
   /** Notebook pages: drawn as paper at a real size. */
   sheet?: { paper: Paper; size: PageSize };
   titlePlaceholder?: string;
+  /** A recipe's name is typed on its recipe card instead. */
+  hideTitle?: boolean;
 }
 
-export function PageBody({ page, day, autofocus, sheet, titlePlaceholder }: Props) {
+export function PageBody({ page, day, autofocus, sheet, titlePlaceholder, hideTitle }: Props) {
   const store = useStore();
   const id = useRef(page?.id);
   const creating = useRef<Promise<string> | null>(null);
@@ -114,7 +116,7 @@ export function PageBody({ page, day, autofocus, sheet, titlePlaceholder }: Prop
       class={sheet ? `sheet paper paper-${sheet.paper} size-${sheet.size}` : 'sheet'}
       style={sheet ? { width: `${SHEET[sheet.size].width}px`, minHeight: SHEET[sheet.size].height ? `${SHEET[sheet.size].height}px` : undefined } : undefined}
     >
-      {!day && !page?.day && (
+      {!day && !page?.day && !hideTitle && (
         <input
           class="title-input"
           value={title}

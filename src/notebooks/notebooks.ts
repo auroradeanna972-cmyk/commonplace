@@ -2,7 +2,12 @@
 // A page keeps its own `order` number (not a list on the notebook), so two devices
 // adding pages at once never lose one.
 
-import type { CoverColour, NotebookItem, PageItem, PageSize, Paper } from '../db/model';
+import type { CoverColour, NotebookItem, NotebookStyle, PageItem, PageSize, Paper } from '../db/model';
+
+export const STYLES: { key: NotebookStyle; label: string }[] = [
+  { key: 'standard', label: 'Notebook' },
+  { key: 'recipe', label: 'Recipe book' },
+];
 
 export const PAPERS: { key: Paper; label: string }[] = [
   { key: 'lined', label: 'Lined' },
