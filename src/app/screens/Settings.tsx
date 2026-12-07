@@ -1,5 +1,6 @@
 // Settings: storage on this device, and tools.
 
+import { OFF_CREDIT, UK_CREDIT } from '../../recipes/nutrition';
 import { useEffect, useState } from 'preact/hooks';
 import { useLive } from '../context';
 import { shortDate } from '../../db/model';
@@ -86,6 +87,12 @@ export function SettingsScreen() {
             <span class="caption">Colours, type and the pieces the app is built from</span>
           </li>
         </ul>
+      </section>
+
+      <section class="card">
+        <h2>Recipe nutrition</h2>
+        <p class="caption">{UK_CREDIT} Contains public sector information licensed under the Open Government Licence v3.0.</p>
+        <p class="caption">{OFF_CREDIT} Only a pack's barcode number is sent, when you look one up.</p>
       </section>
     </div>
   );

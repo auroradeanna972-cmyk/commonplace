@@ -48,3 +48,36 @@
   .recipe-top.has-photo, .recipe-body { grid-template-columns: minmax(0, 1fr); }
   .recipe-title { font-size: 22px; }
 }
+
+/* Nutrition: a UK-style label, then each ingredient's match */
+.recipe-nutrition { border-top: 1px solid var(--color-border); padding-top: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+.recipe-nutrition h3 { margin: 0; font-size: 18px; }
+.recipe-nutrition .caption { margin: 0; }
+.nutrition-label { border-collapse: collapse; width: 100%; max-width: 480px; font-variant-numeric: tabular-nums; }
+.nutrition-label th, .nutrition-label td { padding: 6px 10px; border-bottom: 1px solid var(--color-border); text-align: right; font-size: 14px; }
+.nutrition-label th[scope='row'] { text-align: left; font-weight: 600; }
+.nutrition-label thead th { font-size: 13px; color: var(--color-ink-soft); border-bottom: 2px solid var(--color-border-strong); }
+.nutrition-label tr.sub th[scope='row'] { font-weight: 400; padding-left: 22px; color: var(--color-ink-soft); }
+.nutrition-credit { margin-top: var(--space-2) !important; }
+.nutrition-lines { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.nutrition-line { display: flex; flex-direction: column; gap: 6px; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.nutrition-line.status-no-food, .nutrition-line.status-no-weight { border-color: var(--color-border-strong); border-style: dashed; }
+.nutrition-line.status-left-out, .nutrition-line.status-no-amount { background: var(--color-surface-sunken); }
+.nutrition-line-head { display: flex; flex-direction: column; gap: 2px; }
+.nutrition-line-text { font-weight: 600; }
+.nutrition-grams { display: inline-flex; align-items: center; gap: 6px; }
+.nutrition-grams .field { width: 90px; }
+.food-picker, .pack-form { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius); background: var(--color-surface-sunken); }
+.pack-form h4 { margin: 0; }
+.food-results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.food-results button { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 6px 10px; border: 0; border-radius: 8px; background: var(--color-surface); color: var(--color-ink); font: inherit; cursor: pointer; }
+.food-results button:hover { background: var(--color-accent-tint); }
+.pack-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-2) var(--space-3); }
+.pack-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--color-ink-soft); }
+.pack-grid label.sub span { padding-left: 12px; }
+.pack-grid .field { max-width: none; width: 100%; }
+.pack-scan { display: flex; flex-direction: column; gap: var(--space-2); }
+.pack-scan-view { position: relative; max-width: 420px; aspect-ratio: 4 / 3; background: #111; border-radius: var(--radius); overflow: hidden; display: grid; place-items: center; }
+.pack-scan-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pack-scan-view .caption { position: relative; color: #fff; padding: var(--space-3); text-align: center; }
+.pack-scan-guide { position: absolute; left: 5%; right: 5%; top: 25%; bottom: 25%; border: 2px solid rgba(255, 255, 255, 0.9); border-radius: 8px; box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35); }

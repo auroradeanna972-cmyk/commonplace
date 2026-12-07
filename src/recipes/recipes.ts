@@ -71,12 +71,16 @@ export function parseIngredient(line: string): Ingredient | null {
 
 /** Ingredient lines typed in a box, one per line. Keeps the ids of lines that didn't change. */
 export function parseIngredients(text: string, before: Ingredient[] = []): Ingredient[] {
-  const old = new Map(before.map((i) => [ingredientText(i), i.id]));
+  // A line typed the same as before keeps its id and any food or weight chosen for it.
+  const old = new Map(before.map((i) => [ingredientText(i), i]));
   return text
     .split('\n')
     .map(parseIngredient)
     .filter((i): i is Ingredient => !!i)
-    .map((i) => ({ ...i, id: old.get(ingredientText(i)) ?? i.id }));
+    .map((i) => {
+      const was = old.get(ingredientText(i));
+      return was ? { ...i, id: was.id, ...(was.food !== undefined ? { food: was.food } : {}), ...(was.grams !== undefined ? { grams: was.grams } : {}) } : i;
+    });
 }
 
 /** Method steps typed in a box, one per line (numbers typed at the start are dropped). */

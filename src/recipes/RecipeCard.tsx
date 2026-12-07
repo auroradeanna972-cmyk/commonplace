@@ -23,6 +23,7 @@ import {
   servesText,
   timesText,
 } from './recipes';
+import { NutritionCard } from './NutritionCard';
 import './recipes.css';
 
 /** Removes a recipe's photos (when its page is deleted). */
@@ -195,6 +196,7 @@ function RecipeView({ page, onEdit }: { page: PageItem; onEdit: () => void }) {
           </ol>
         </div>
       </div>
+      <NutritionCard page={page} />
     </section>
   );
 }

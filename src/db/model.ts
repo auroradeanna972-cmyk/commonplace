@@ -2,7 +2,7 @@
 // Every item has created / updated stamps and a deleted marker (kept so sync can
 // pass deletions on), plus `refs`: every id it points at, for "Mentioned in".
 
-export type Kind = 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover' | 'quote' | 'show' | 'board' | 'note' | 'picture' | 'collection' | 'record' | 'chart';
+export type Kind = 'food' | 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover' | 'quote' | 'show' | 'board' | 'note' | 'picture' | 'collection' | 'record' | 'chart';
 
 export type Paper = 'blank' | 'lined' | 'squared' | 'dotted';
 export type PageSize = 'a4' | 'a5' | 'endless';
@@ -46,6 +46,33 @@ export interface Ingredient {
   unit: RecipeUnit;
   name: string;
   note: string; // after a comma: "sifted"
+  // For nutrition (left out = worked out from the name and amount):
+  food?: string | null; // 'uk:<CoFID code>', a food item's id, or 'none' to leave it out
+  grams?: number | null; // what the line weighs as written, when you've said
+}
+
+/** Nutrition per 100 g, as on a UK label (null where it isn't known). */
+export interface Nutrients {
+  kj: number | null;
+  kcal: number | null;
+  fat: number | null;
+  sat: number | null;
+  carb: number | null;
+  sugar: number | null;
+  fibre: number | null;
+  protein: number | null;
+  salt: number | null;
+}
+
+/** A food of your own for recipes' nutrition: typed from a pack, or found by its barcode on Open Food Facts. */
+export interface FoodItem extends Base {
+  kind: 'food';
+  name: string;
+  brand: string;
+  barcode: string | null;
+  per100: Nutrients;
+  from: 'pack' | 'openfoodfacts';
+  each?: number | null; // grams in one ("1 bar")
 }
 
 /** Ingredients under a heading ("For the sauce"); the first group's title is often empty. */
@@ -381,7 +408,7 @@ export interface ChartItem extends Base {
   y: string | null; // the number added up or averaged; plotted up on a scatter
 }
 
-export type Item = PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem | BoardItem | NoteItem | PictureItem | CollectionItem | RecordItem | ChartItem;
+export type Item = FoodItem | PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem | BoardItem | NoteItem | PictureItem | CollectionItem | RecordItem | ChartItem;
 export type ItemOf<K extends Kind> = Extract<Item, { kind: K }>;
 
 /** Fields a caller provides when creating an item. */

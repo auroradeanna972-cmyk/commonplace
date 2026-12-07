@@ -39,7 +39,7 @@ export function readBackup(text: string): BackupFile {
   const b = data as Partial<BackupFile>;
   if (b?.app !== 'commonplace' || !Array.isArray(b.items)) throw new Error("This file isn't a Commonplace backup.");
   if (b.version !== 1) throw new Error('This backup is from a newer version of Commonplace.');
-  const ok = b.items.every((i) => i && typeof i.id === 'string' && typeof i.updated === 'number' && ['page', 'topic', 'contents', 'notebook', 'ink', 'book', 'cover', 'quote', 'show', 'board', 'note', 'picture', 'collection', 'record', 'chart'].includes(i.kind));
+  const ok = b.items.every((i) => i && typeof i.id === 'string' && typeof i.updated === 'number' && ['food', 'page', 'topic', 'contents', 'notebook', 'ink', 'book', 'cover', 'quote', 'show', 'board', 'note', 'picture', 'collection', 'record', 'chart'].includes(i.kind));
   if (!ok) throw new Error('Some items in this backup are damaged, so nothing was restored.');
   return b as BackupFile;
 }

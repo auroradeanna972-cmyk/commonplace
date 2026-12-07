@@ -19,6 +19,7 @@ export function titleFor(item: Item): string {
   if (item.kind === 'ink') return 'Handwriting';
   if (item.kind === 'cover') return 'Cover';
   if (item.kind === 'picture') return 'Picture';
+  if (item.kind === 'food') return item.name.trim() || 'Food';
   if (item.kind === 'quote') return 'Quote';
   if (item.kind === 'note') return noteTitle(item.text);
   if (item.kind === 'page' && item.day) return dayTitle(item.day);
@@ -82,7 +83,7 @@ function put(item: Item) {
     else notes.set(item.id, item);
     return;
   }
-  if (item.kind === 'contents' || item.kind === 'notebook' || item.kind === 'ink' || item.kind === 'cover' || item.kind === 'picture') return; // not linkable (yet)
+  if (item.kind === 'contents' || item.kind === 'notebook' || item.kind === 'ink' || item.kind === 'cover' || item.kind === 'picture' || item.kind === 'food') return; // not linkable (yet)
   entries.set(item.id, {
     id: item.id,
     kind: item.kind,

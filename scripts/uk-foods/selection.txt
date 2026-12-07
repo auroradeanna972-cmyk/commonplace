@@ -1,0 +1,266 @@
+# The everyday ingredients taken from McCance and Widdowson's Composition of Foods
+# Integrated Dataset 2021 (CoFID, Public Health England, Open Government Licence v3.0).
+# One per line: CoFID code | name shown | other names, comma separated | grams each | grams per ml
+# "grams each" is for counts ("2 eggs"); "grams per ml" turns ml, tsp and tbsp into grams (blank = 1).
+# Rebuild src/recipes/ukFoods.ts with: node scripts/uk-foods/build.cjs <the unzipped CoFID xlsx folder>
+
+# Flour, sugar and baking
+11-886|Plain flour|flour, all-purpose flour, plain white flour||0.55
+11-888|Self-raising flour|self raising flour, sr flour||0.55
+11-887|Strong white bread flour|bread flour, strong flour, strong white flour||0.55
+11-889|Wholemeal flour|wholemeal plain flour, whole wheat flour||0.55
+11-1045|Cornflour|corn flour, cornstarch, corn starch||0.55
+11-896|Gram flour|chickpea flour, besan||0.5
+11-021|Rice flour|||0.6
+17-063|Caster sugar|sugar, granulated sugar, white sugar, golden caster sugar||0.85
+17-060|Light brown sugar|brown sugar, soft brown sugar, light muscovado sugar, dark brown sugar, muscovado sugar, soft light brown sugar, soft dark brown sugar||0.8
+17-061|Demerara sugar|||0.9
+17-062|Icing sugar|powdered sugar||0.55
+17-050|Honey|runny honey, clear honey||1.42
+17-065|Golden syrup|syrup||1.4
+17-826|Black treacle|treacle, molasses||1.4
+12-545|Cocoa powder|cocoa, cacao powder||0.45
+17-491|Dark chocolate|plain chocolate, chocolate, dark chocolate chips||
+17-648|Milk chocolate|milk chocolate chips||
+17-091|White chocolate|white chocolate chips||
+17-355|Baking powder|||0.9
+17-356|Bicarbonate of soda|bicarb, baking soda, bicarbonate||1
+17-379|Dried yeast|yeast, fast action yeast, fast-action dried yeast, instant yeast||0.6
+17-367|Salt|sea salt, table salt, flaky sea salt||1.2
+17-360|Gelatine|gelatine leaves|2|
+11-788|Porridge oats|oats, rolled oats, jumbo oats||0.4
+14-873|Desiccated coconut|||0.35
+11-1138|Custard powder|||0.55
+11-903|Semolina|||0.7
+17-765|Mincemeat|||1.1
+17-073|Jam|raspberry jam, strawberry jam, apricot jam||1.3
+
+# Rice, pasta, grains and pulses
+11-857|Basmati rice|rice, white rice, basmati||0.85
+11-861|Long grain rice|long-grain rice||0.85
+11-878|Risotto rice|arborio rice, arborio, carnaroli rice||0.85
+11-716|Dried pasta|pasta, spaghetti, penne, fusilli, macaroni, linguine, rigatoni, lasagne sheets, lasagne, orzo, conchiglie, farfalle||
+11-726|Fresh pasta|fresh lasagne sheets, fresh tagliatelle||
+11-719|Egg noodles|noodles, dried egg noodles||
+14-843|Quinoa|||0.85
+11-901|Couscous|||0.75
+13-657|Red lentils|split red lentils, lentils||0.85
+13-089|Green lentils|brown lentils, puy lentils||0.85
+13-670|Chickpeas|chick peas, tinned chickpeas, canned chickpeas||
+13-660|Kidney beans|red kidney beans||
+13-666|Cannellini beans|||
+13-665|Haricot beans|||
+13-559|Butter beans|||
+14-892|Peanut butter|smooth peanut butter, crunchy peanut butter||1.05
+14-847|Tahini|tahini paste||1
+
+# Fats and oils
+17-685|Butter|salted butter||0.95
+17-661|Unsalted butter|||0.95
+17-038|Olive oil|extra virgin olive oil, light olive oil||0.92
+17-045|Sunflower oil|||0.92
+17-686|Vegetable oil|oil, cooking oil||0.92
+17-041|Rapeseed oil|||0.92
+17-043|Sesame oil|toasted sesame oil||0.92
+17-031|Coconut oil|||0.92
+17-010|Lard|||0.9
+17-011|Suet|shredded suet||0.5
+
+# Dairy and eggs
+12-313|Semi-skimmed milk|milk||1.03
+12-596|Whole milk|full fat milk, full-fat milk||1.03
+12-307|Skimmed milk|||1.03
+12-524|Soya milk|soy milk, soya drink||1.03
+12-334|Double cream|heavy cream, cream||1
+12-332|Single cream|||1
+12-333|Whipping cream|||1
+12-335|Crème fraîche|creme fraiche||1
+12-490|Mascarpone|||1
+12-176|Ricotta|||1
+12-551|Cream cheese|soft cheese, full fat soft cheese||1
+12-555|Greek yogurt|greek style yogurt, greek-style yogurt, greek yoghurt||1.05
+12-184|Natural yogurt|yogurt, yoghurt, plain yogurt, natural yoghurt||1.05
+12-379|Low fat yogurt|low-fat yogurt, low fat natural yogurt||1.05
+12-520|Condensed milk|sweetened condensed milk||1.3
+12-522|Evaporated milk|||1.05
+12-346|Cheddar|cheddar cheese, mature cheddar, grated cheddar, cheese||0.4
+12-526|Parmesan|parmigiano reggiano, parmesan cheese, grana padano||0.4
+12-360|Mozzarella|mozzarella ball, buffalo mozzarella|125|
+12-525|Feta|feta cheese||
+12-496|Halloumi|||
+12-344|Brie|||
+12-164|Gruyère|gruyere||0.4
+12-357|Goats cheese|goat's cheese, soft goats cheese||
+12-367|Stilton|blue cheese||
+12-495|Paneer|||
+12-937|Egg|eggs, medium egg, large egg, free-range egg, whole egg|50|1.03
+12-939|Egg yolk|egg yolks|18|1.03
+12-938|Egg white|egg whites|32|1.03
+
+# Vegetables
+13-499|Onion|onions, brown onion, red onion, white onion, yellow onion|150|
+13-342|Shallot|shallots, banana shallot|30|
+13-352|Spring onion|spring onions, scallion, scallions|15|
+13-244|Garlic|garlic clove, garlic cloves, cloves garlic, clove garlic|5|
+13-890|Fresh ginger|ginger, root ginger, thumb of ginger|15|
+13-496|Carrot|carrots|80|
+13-489|Potato|potatoes, floury potatoes, maris piper potatoes, baking potatoes, king edward potatoes|175|
+13-618|New potatoes|new potato, baby potatoes, salad potatoes, charlotte potatoes|40|
+13-463|Sweet potato|sweet potatoes|200|
+13-524|Red pepper|pepper, peppers, red peppers, bell pepper, yellow pepper, orange pepper|160|
+13-318|Green pepper|green peppers|160|
+13-317|Red chilli|chilli, chillies, red chillies, green chilli, fresh chilli|10|
+13-627|Courgette|courgettes, zucchini|200|
+13-161|Aubergine|aubergines, eggplant|300|
+13-505|Mushrooms|mushroom, chestnut mushrooms, button mushrooms|15|
+13-517|Tomato|tomatoes, ripe tomatoes, plum tomatoes fresh, salad tomatoes|85|
+13-519|Cherry tomatoes|cherry tomato, baby plum tomatoes|15|
+13-530|Chopped tomatoes|tinned tomatoes, canned tomatoes, tin chopped tomatoes, plum tomatoes, tinned chopped tomatoes, passata|400|1.03
+13-531|Tomato purée|tomato puree, tomato paste||1.1
+13-572|Spinach|fresh spinach||
+13-521|Baby spinach|||
+13-502|Broccoli|tenderstem broccoli|300|
+13-512|Cauliflower||600|
+13-582|Cabbage|savoy cabbage, white cabbage, sweetheart cabbage|500|
+13-190|Red cabbage||500|
+13-234|Kale|curly kale, cavolo nero||
+13-624|Leek|leeks|150|
+13-636|Celery|celery sticks, celery stick, stick celery, sticks celery|40|
+13-523|Cucumber||300|
+13-520|Lettuce|little gem, iceberg lettuce, romaine lettuce, salad leaves|200|
+13-527|Peas|frozen peas, garden peas, petits pois||
+13-622|Sweetcorn|corn, sweetcorn kernels, tinned sweetcorn||
+13-355|Butternut squash|squash|900|
+13-312|Parsnip|parsnips|150|
+13-359|Swede||600|
+13-164|Beetroot|beetroots, beets|100|
+13-157|Asparagus|asparagus spears|20|
+14-386|Avocado|avocados, ripe avocado|140|
+13-514|Green beans|fine green beans, french beans||
+13-143|Sugar snap peas|sugar snaps||
+13-122|Mangetout|mange tout, mange-tout, snow peas||
+13-326|Pumpkin|||
+
+# Fruit
+14-319|Eating apple|apple, apples, eating apples, braeburn, gala apple, granny smith|150|
+14-362|Cooking apple|cooking apples, bramley apple, bramley apples, bramleys|200|
+14-318|Banana|bananas, ripe banana, ripe bananas|100|
+14-277|Lemon juice|lemon, lemons, juice of a lemon, unwaxed lemon|30|1.03
+14-279|Lime juice|lime, limes, juice of a lime|15|1.03
+14-327|Orange|oranges|160|
+14-321|Pear|pears|160|
+14-324|Strawberries|strawberry|12|
+14-375|Raspberries|raspberry|4|
+14-325|Blueberries|||
+14-350|Grapes|grape, red grapes, green grapes|5|
+14-378|Mango|mangoes, ripe mango|200|
+14-376|Pineapple|||
+14-299|Peach|peaches, nectarine, nectarines|120|
+14-372|Plum|plums|60|
+14-252|Rhubarb|rhubarb stalks|100|
+14-382|Cherries|cherry|5|
+14-073|Cranberries|||
+14-393|Raisins|||0.6
+14-263|Sultanas|||0.6
+14-074|Currants|||0.6
+14-394|Dates|medjool dates, pitted dates|20|
+14-392|Dried apricots|ready-to-eat dried apricots, apricots|8|
+
+# Nuts and seeds
+14-896|Almonds|whole almonds, blanched almonds||
+14-870|Ground almonds|flaked almonds, almond flour||0.4
+14-879|Walnuts|walnut halves||
+14-811|Cashews|cashew nuts||
+14-874|Hazelnuts|||
+14-877|Peanuts|unsalted peanuts||
+14-837|Pecans|pecan nuts, pecan halves||
+14-839|Pine nuts|pine kernels||
+14-844|Sesame seeds|||0.6
+14-845|Sunflower seeds|||0.55
+14-842|Pumpkin seeds|||0.55
+14-820|Coconut milk|tinned coconut milk, coconut cream|400|1
+
+# Herbs and spices
+13-874|Ground cinnamon|cinnamon||0.5
+13-889|Cumin|ground cumin, cumin seeds||0.5
+13-875|Ground coriander|coriander seeds||0.5
+13-888|Fresh coriander|coriander, coriander leaves, cilantro||
+13-879|Paprika|smoked paprika, sweet paprika||0.5
+13-861|Ground turmeric|turmeric||0.5
+13-880|Black pepper|ground black pepper, pepper black, freshly ground black pepper||0.5
+13-877|Ground nutmeg|nutmeg, grated nutmeg||0.5
+13-873|Chilli powder|chilli flakes, dried chilli flakes, cayenne pepper, cayenne||0.5
+13-876|Curry powder|mild curry powder, medium curry powder||0.5
+13-829|Garam masala|||0.5
+13-832|Ground ginger|||0.5
+13-809|Ground cardamom|cardamom pods, cardamom||0.5
+13-816|Ground cloves|whole cloves||0.5
+13-804|Fresh basil|basil, basil leaves||
+13-805|Dried basil|||0.3
+13-844|Fresh parsley|parsley, flat-leaf parsley, flat leaf parsley||
+13-836|Fresh mint|mint, mint leaves||
+13-893|Fresh thyme|thyme, thyme sprigs||
+13-883|Dried thyme|||0.3
+13-892|Fresh rosemary|rosemary, rosemary sprigs||
+13-878|Dried oregano|oregano||0.3
+13-806|Bay leaves|bay leaf|0.2|
+13-824|Fresh dill|dill||
+13-887|Chives|fresh chives||
+
+# Sauces, stock and jars
+17-721|Soy sauce|light soy sauce, dark soy sauce, soya sauce, tamari||1.1
+17-723|Worcestershire sauce|||1.1
+17-709|Tomato ketchup|ketchup||1.15
+17-654|Mayonnaise|mayo||0.95
+17-364|Dijon mustard|mustard, english mustard, smooth mustard||1.05
+17-365|Wholegrain mustard|||1.05
+17-339|Vinegar|white wine vinegar, red wine vinegar, cider vinegar, malt vinegar, rice vinegar||1
+17-720|Curry paste|thai curry paste, red curry paste, green curry paste||1
+17-622|Pesto|green pesto, basil pesto||1
+17-727|Vegetable stock cube|stock cube, veg stock cube, vegetable stock pot|10|
+17-726|Chicken stock cube|chicken stock pot|10|
+17-515|Beef stock cube|beef stock pot|10|
+17-774|Stock, made from a cube|stock, vegetable stock, chicken stock, beef stock, veg stock||1
+17-517|Yeast extract|marmite||1.2
+14-340|Olives|green olives, black olives, pitted olives|4|
+16-448|Anchovies|anchovy fillets|4|
+17-752|Red wine|||1
+17-755|White wine|dry white wine||1
+
+# Meat, fish and alternatives
+18-290|Chicken breast|chicken breasts, skinless chicken breast, chicken breast fillets|150|
+18-289|Chicken thighs|chicken thigh, boneless chicken thighs, skinless chicken thighs|90|
+18-488|Chicken|diced chicken, chicken pieces||
+18-469|Beef mince|minced beef, mince, beef||
+18-508|Lean beef mince|lean minced beef, 5% fat beef mince||
+18-076|Stewing beef|braising steak, diced beef, beef chuck||
+18-064|Sirloin steak|steak, rump steak|225|
+18-606|Pork mince|minced pork||
+18-521|Pork loin steaks|pork chops, pork loin, pork steaks|150|
+18-557|Pork belly|pork belly slices||
+19-510|Pork sausages|sausages, sausage|60|
+19-497|Back bacon|bacon, bacon rashers, smoked back bacon|25|
+19-016|Streaky bacon|smoked streaky bacon, pancetta, lardons|20|
+19-516|Chorizo|||
+19-496|Ham|sliced ham, cooked ham|25|
+18-481|Lamb mince|minced lamb||
+18-170|Lamb shoulder|lamb, diced lamb||
+18-350|Turkey|turkey mince, turkey breast, minced turkey||
+16-356|Salmon|salmon fillet, salmon fillets, skinless salmon fillets|120|
+16-412|Smoked salmon|||
+16-372|Cod|cod fillet, cod fillets, white fish|140|
+16-375|Haddock|haddock fillets|140|
+16-492|Smoked haddock|||
+16-387|Prawns|king prawns, raw prawns, raw king prawns|10|
+16-416|Tuna|tinned tuna, tuna in spring water, canned tuna|145|
+16-393|Mackerel|mackerel fillets|100|
+13-570|Tofu|firm tofu, extra firm tofu||
+13-574|Quorn pieces|quorn, quorn mince||
+
+# Bread and pastry
+11-852|Puff pastry|ready-rolled puff pastry, all-butter puff pastry|320|
+11-851|Shortcrust pastry|ready-made shortcrust pastry, sweet shortcrust pastry|320|
+11-855|Filo pastry|filo, phyllo, filo sheets|25|
+11-980|White bread|bread, breadcrumbs, fresh breadcrumbs, slices bread, slice bread, white breadcrumbs|36|0.25
+11-981|Wholemeal bread|brown bread, wholemeal breadcrumbs|36|0.25
+11-925|Tortilla wraps|tortillas, tortilla, wraps, wrap, flour tortillas|60|
