@@ -17,12 +17,16 @@ export function BoardsScreen({ route }: { route: Extract<Route, { name: 'boards'
 }
 
 /** On the phone, Notebooks and Boards share the Notebooks tab. */
-export function NotebookTabs({ current }: { current: 'notebooks' | 'boards' }) {
+export function NotebookTabs({ current }: { current: 'notebooks' | 'boards' | 'recipes' }) {
   return (
-    <div class="segmented phone-only" role="group" aria-label="Notebooks or boards">
+    <div class="segmented phone-only" role="group" aria-label="Notebooks, recipes or boards">
       <a href="#/notebooks" class="seg-link" aria-pressed={current === 'notebooks'}>
         <Icon name="notebooks" size={16} />
         Notebooks
+      </a>
+      <a href="#/recipes" class="seg-link" aria-pressed={current === 'recipes'}>
+        <Icon name="recipes" size={16} />
+        Recipes
       </a>
       <a href="#/boards" class="seg-link" aria-pressed={current === 'boards'}>
         <Icon name="boards" size={16} />

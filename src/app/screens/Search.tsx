@@ -51,7 +51,7 @@ export function SearchScreen({ q }: { q: string }) {
       .filter((i) => i.kind === 'page' || i.kind === 'topic' || i.kind === 'book' || i.kind === 'show')
       .map((i): Searchable => {
         if (i.kind === 'page') return { id: i.id, kind: 'page', title: i.day ? dayTitle(i.day) : i.title.trim() || 'Untitled', aliases: [], text: i.recipe ? `${recipeText(i.recipe)}
-${i.text}` : i.text, updated: i.updated, day: i.day };
+${i.text}` : i.text, updated: i.updated, day: i.day, ...(i.recipe ? { label: 'Recipe' } : {}) };
         if (i.kind === 'book')
           return { id: i.id, kind: 'book', title: i.title.trim() || 'Untitled', aliases: i.authors, text: [i.categories.join(' '), i.publisher, i.isbn, i.text].filter(Boolean).join(' · '), updated: i.updated, day: null };
         if (i.kind === 'show')

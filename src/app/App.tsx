@@ -13,6 +13,7 @@ import { MediaScreen } from '../media/MediaScreen';
 import { BoardsScreen } from '../boards/BoardsScreen';
 import { Jump, openJump } from '../topics/Jump';
 import { NoteDialog } from '../boards/NoteDialog';
+import { RecipesScreen } from '../recipes/RecipesScreen';
 import { CollectionsScreen } from '../collections/CollectionsScreen';
 
 interface NavItem {
@@ -23,7 +24,7 @@ interface NavItem {
 }
 
 const TODAY: NavItem = { label: 'Today', icon: 'today', route: { name: 'today' }, match: ['today', 'day', 'page'] };
-const NOTEBOOKS: NavItem = { label: 'Notebooks', icon: 'notebooks', route: { name: 'notebooks' }, match: ['notebooks', 'notebook'] };
+const NOTEBOOKS: NavItem = { label: 'Notebooks', icon: 'notebooks', route: { name: 'notebooks' }, match: ['notebooks', 'notebook', 'recipes'] };
 const BOARDS: NavItem = { label: 'Boards', icon: 'boards', route: { name: 'boards' }, match: ['boards', 'board', 'note'] };
 const LIBRARY: NavItem = { label: 'Library', icon: 'library', route: { name: 'library' }, match: ['library', 'book', 'scan', 'import', 'reading'] };
 const TOPICS: NavItem = { label: 'Topics', icon: 'topics', route: { name: 'topics' }, match: ['topics', 'topic', 'contents'] };
@@ -68,6 +69,8 @@ function Screen({ route }: { route: Route }) {
     case 'notebooks':
     case 'notebook':
       return <NotebooksScreen route={route} />;
+    case 'recipes':
+      return <RecipesScreen />;
     case 'library':
     case 'book':
     case 'scan':

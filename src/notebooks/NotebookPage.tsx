@@ -14,6 +14,7 @@ import { titleEntry } from '../pages/titles';
 import { PageZoom } from './zoom';
 import { RecipeCard, removeRecipePhotos } from '../recipes/RecipeCard';
 import { emptyRecipe } from '../recipes/recipes';
+import { PutOnBoard } from '../boards/PutOnBoard';
 import type { InkLayer, InkState } from '../ink/layer';
 import { inkId } from '../ink/ink';
 import { orderForMove, pageLabel, pagesIn, PAPERS, paperOf, SHEET, SIZES, sizeOf } from './notebooks';
@@ -329,6 +330,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
           </div>
 
           <MentionedIn id={page.id} />
+          {page.recipe && <PutOnBoard id={page.id} kind="page" />}
         </div>
       </div>
     </div>

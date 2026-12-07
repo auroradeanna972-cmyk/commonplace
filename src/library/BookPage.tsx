@@ -18,6 +18,7 @@ import { QuotesCard } from './QuotesCard';
 import { NotionNotes } from './NotionNotes';
 import { BookNotebooks } from './BookNotebooks';
 import { StarPicker } from './Stars';
+import { BookRecipes, useBookRecipes } from '../recipes/BookRecipes';
 
 export function BookPage({ id }: { id: string }) {
   const data = useLive(async (s) => ({ book: await s.get<'book'>(id), all: await s.all('book'), cover: await s.get<'cover'>(coverId(id)) }), [id]);
@@ -60,6 +61,7 @@ function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | n
   const [category, setCategory] = useState('');
   const [confirming, setConfirming] = useState(false);
   const onScreen = useLinkedShows(book.id, 'book');
+  const recipes = useBookRecipes(book.id);
   const pending = useRef<Partial<BookItem>>({});
   const timer = useRef<number | undefined>(undefined);
 
@@ -296,7 +298,9 @@ function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | n
 
       <ShowsCard title="On screen" data={onScreen} />
 
-      <MentionedIn id={book.id} hide={onScreen?.shows.map((s) => s.id)} />
+      <BookRecipes recipes={recipes} />
+
+      <MentionedIn id={book.id} hide={[...(onScreen?.shows.map((s) => s.id) ?? []), ...(recipes?.map((r) => r.id) ?? [])]} />
       <PutOnBoard id={book.id} kind="book" />
 
       <div class="danger-row">

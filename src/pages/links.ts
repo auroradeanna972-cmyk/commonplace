@@ -33,6 +33,7 @@ export interface Linkable {
   collection?: string; // records only: the collection it's in
   aliases?: string[];
   day?: string | null;
+  recipe?: boolean; // pages that are recipes
 }
 
 function norm(s: string): string {

@@ -91,6 +91,7 @@ function put(item: Item) {
     aliases: item.kind === 'topic' ? item.aliases : item.kind === 'book' ? item.authors : [],
     day: item.kind === 'page' ? item.day : null,
     ...(item.kind === 'show' ? { format: item.format } : {}),
+    ...(item.kind === 'page' && item.recipe ? { recipe: true } : {}),
     ...(item.kind === 'record' ? { collection: item.collection } : {}),
     deleted: item.deleted,
     updated: item.updated,
@@ -163,7 +164,8 @@ export function boardNotes(): NoteItem[] {
 }
 
 /** What to call an entry in lists and suggestions. */
-export function kindLabel(e: { kind: Linkable['kind']; day?: string | null; format?: 'film' | 'series'; collection?: string }): string {
+export function kindLabel(e: { kind: Linkable['kind']; day?: string | null; format?: 'film' | 'series'; collection?: string; recipe?: boolean }): string {
+  if (e.recipe) return 'Recipe';
   if (e.kind === 'record') return collectionTitle(e.collection) ?? 'Record';
   if (e.kind === 'collection') return 'Collection';
   if (e.kind === 'show') return e.format === 'series' ? 'Series' : 'Film';

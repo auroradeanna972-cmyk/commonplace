@@ -11,6 +11,7 @@ import { pageLabel } from '../library/quotes';
 import { Stars } from '../library/Stars';
 import { showLine } from '../media/media';
 import { titleEntry } from '../pages/titles';
+import { servesText, timesText } from '../recipes/recipes';
 import { isViewRef } from '../collections/embeds';
 import { embedTitle, LiveEmbed } from '../collections/LiveEmbed';
 
@@ -35,7 +36,7 @@ export function embedWords(item: string): { label: string; name: string } {
 export function thingLabel(item: Item | undefined): string {
   if (!item || item.deleted) return 'Removed';
   if (item.kind === 'show') return item.format === 'series' ? 'Series' : 'Film';
-  if (item.kind === 'page') return item.day ? 'Day' : 'Page';
+  if (item.kind === 'page') return item.day ? 'Day' : item.recipe ? 'Recipe' : 'Page';
   return item.kind.charAt(0).toUpperCase() + item.kind.slice(1);
 }
 
@@ -58,6 +59,10 @@ export function ThingCard({ card, selected, onHeight }: { card: BoardCard; selec
       if (item && (item.kind === 'book' || item.kind === 'show')) {
         const c = await s.get<'cover'>(coverId(item.id));
         return { item, cover: c && !c.deleted ? c.data : undefined };
+      }
+      if (item?.kind === 'page' && item.recipe?.photos[0]) {
+        const p = await s.get<'picture'>(item.recipe.photos[0]);
+        return { item, cover: p && p.kind === 'picture' && !p.deleted ? p.data : undefined };
       }
       if (item?.kind === 'topic') return { item, count: (await s.referencedBy(item.id)).filter((i) => !i.deleted).length };
       return { item };
@@ -140,9 +145,10 @@ function ThingBody({ data }: { data: Loaded }) {
     );
   }
   if (item.kind === 'page') {
-    const words = item.text.replace(/\s+/g, ' ').trim();
+    const words = item.recipe ? [timesText(item.recipe), servesText(item.recipe)].filter(Boolean).join(' · ') : item.text.replace(/\s+/g, ' ').trim();
     return (
       <div class="thing-text">
+        {data.cover && <img class="thing-recipe-photo" src={data.cover} alt="" draggable={false} />}
         <span class="thing-kind">{thingLabel(item)}</span>
         <strong class="thing-title">{thingName(item)}</strong>
         {words && <span class="thing-snippet">{words.length > 180 ? `${words.slice(0, 177).trimEnd()}…` : words}</span>}

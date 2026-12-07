@@ -124,8 +124,8 @@ export const RefNode = Node.create<RefOptions>({
         allowSpaces: true,
         allowedPrefixes,
         items: ({ query }) => {
-          // @ finds books and films; # finds topics; [[ finds anything.
-          const all = linkables().filter((e) => !kind || e.kind === kind || (kind === 'book' && e.kind === 'show'));
+          // @ finds books, films and recipes; # finds topics; [[ finds anything.
+          const all = linkables().filter((e) => !kind || e.kind === kind || (kind === 'book' && (e.kind === 'show' || !!e.recipe)));
           const found: RefChoice[] = matchTitles(query, all, 7).map((entry) => ({ type: 'existing', entry: entry as TitleEntry }));
           const title = query.replace(/\]+$/, '').trim();
           if (kind === 'book') {
@@ -156,7 +156,7 @@ export const RefNode = Node.create<RefOptions>({
       // [[ links to any page or topic; # picks a topic (after a space or at a line start).
       suggest(KEY, '[[', null, null),
       suggest(TOPIC_KEY, '#', 'topic', [' ']),
-      // @ picks a book, a film or series, or a quote from a book (after a space or at a line start).
+      // @ picks a book, a film or series, a recipe, or a quote from a book (after a space or at a line start).
       suggest(BOOK_KEY, '@', 'book', [' ']),
     ];
   },

@@ -51,6 +51,11 @@ function Shelf() {
             + New notebook
           </button>
         )}
+        {shelf?.some(({ nb }) => nb.style === 'recipe') && (
+          <a class="btn wide-only" href="#/recipes">
+            All recipes
+          </a>
+        )}
         <NotebookTabs current="notebooks" />
       </header>
 

@@ -202,3 +202,7 @@ html, body, #app { height: 100%; }
   .phone-only { display: none !important; }
 }
 .seg-link { gap: 6px; }
+/* Shown only on bigger screens (the phone has tabs for it instead) */
+@media (max-width: 719px) {
+  .wide-only { display: none !important; }
+}

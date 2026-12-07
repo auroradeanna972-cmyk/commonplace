@@ -8,6 +8,7 @@ export type Route =
   | { name: 'page'; id: string }
   | { name: 'notebooks' }
   | { name: 'notebook'; id: string }
+  | { name: 'recipes' }
   | { name: 'library' }
   | { name: 'book'; id: string }
   | { name: 'scan' }
@@ -39,6 +40,8 @@ export function parseRoute(hash: string): Route {
       return arg ? { name: 'page', id: arg } : { name: 'today' };
     case 'notebooks':
       return { name: 'notebooks' };
+    case 'recipes':
+      return { name: 'recipes' };
     case 'notebook':
       return arg ? { name: 'notebook', id: arg } : { name: 'notebooks' };
     case 'library':
