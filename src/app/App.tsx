@@ -2,6 +2,7 @@
 
 import { Icon, type IconName } from './icons';
 import { href, useRoute, useSection, type Route } from './router';
+import { useScrollMemory } from './scroll';
 import { SettingsScreen } from './screens/Settings';
 import { TodayScreen } from './screens/Today';
 import { TopicsScreen } from './screens/Topics';
@@ -99,6 +100,7 @@ function Screen({ route }: { route: Route }) {
 
 export function App() {
   const route = useRoute();
+  useScrollMemory('main');
   return (
     <div class="shell">
       <nav class="rail" aria-label="Sections">
