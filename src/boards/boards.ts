@@ -69,7 +69,7 @@ export function toFront(cards: BoardCard[], id: string): BoardCard[] | null {
 }
 
 /** What a thing card can show. */
-export type ThingKind = 'page' | 'book' | 'show' | 'topic' | 'quote' | 'picture';
+export type ThingKind = 'page' | 'book' | 'show' | 'topic' | 'quote' | 'picture' | 'embed'; // embed: a live chart or view
 
 /** How big a thing card starts, in board px (its writing can make it taller). A picture keeps its shape, 320 px on its longest side. */
 export function thingSize(kind: ThingKind, picture?: { w: number; h: number }): { w: number; h: number } {
@@ -82,6 +82,7 @@ export function thingSize(kind: ThingKind, picture?: { w: number; h: number }): 
   if (kind === 'book' || kind === 'show') return { w: 260, h: 130 };
   if (kind === 'topic') return { w: 220, h: 56 };
   if (kind === 'quote') return { w: 300, h: 110 };
+  if (kind === 'embed') return { w: 380, h: 160 };
   return { w: 260, h: 110 };
 }
 

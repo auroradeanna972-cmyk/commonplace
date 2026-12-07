@@ -327,7 +327,7 @@ export type ChartSummary = 'count' | 'sum' | 'average';
 export interface ChartItem extends Base {
   kind: 'chart';
   title: string; // '' = worded from what it shows
-  source: string; // a collection's id, or 'books' / 'films'
+  source: string; // what it draws from: a collection's id, or 'books' / 'films' (charts use Base.source for this; they're never imported)
   view: string | null; // a collection's view whose filters it uses (null = every record)
   type: ChartType;
   x: string; // the field it groups by (bar, line, ring) or plots across (scatter)

@@ -22,7 +22,9 @@ import { pictureIn } from '../library/covers';
 import { quoteEntry, titleEntry } from '../pages/titles';
 import { AddPicker } from './AddPicker';
 import { savePicture } from './pictures';
-import { ThingCard, thingLabel, thingName } from './ThingCard';
+import { embedWords, isEmbedCard, ThingCard, thingLabel, thingName } from './ThingCard';
+import { openEmbed } from '../collections/LiveEmbed';
+import { isViewRef } from '../collections/embeds';
 import { NoteEditor } from './NoteEditor';
 import { NotePlaces } from './NotePlaces';
 import { newId } from '../lib/id';
@@ -703,7 +705,9 @@ export function Board({ id }: { id: string }) {
   };
 
   const openThing = async (item: string) => {
+    if (isViewRef(item)) return openEmbed(item);
     const it = await store.get(item);
+    if (it?.kind === 'chart') return it.deleted ? undefined : openEmbed(item);
     if (!it || it.deleted || it.kind === 'picture') return;
     openRef(it.kind === 'quote' ? it.book : item);
   };
@@ -1001,7 +1005,7 @@ export function Board({ id }: { id: string }) {
         )}
         {empty && (
           <div class="board-empty">
-            <p>Add a sticky or some text, start a mind map, pick the Pen to write, or + Add your pages, books, films and pictures.</p>
+            <p>Add a sticky or some text, start a mind map, pick the Pen to write, or + Add your pages, books, films, pictures and charts.</p>
             <p class="caption">Drag the space to move about, pinch or Ctrl and scroll to zoom. Double-click anywhere for a sticky.</p>
           </div>
         )}
@@ -1111,10 +1115,12 @@ export function Board({ id }: { id: string }) {
 
 function ThingTools({ card, confirm, branch, onOpen, onRemove, onKeep }: { card: BoardCard; confirm: boolean; branch: number; onOpen: () => void; onRemove: () => void; onKeep: () => void }) {
   const item = useLive((s) => s.get(card.item), [card.item]);
-  const gone = item !== undefined && (!item || item.deleted);
+  const embed = isEmbedCard(card.item, item ?? undefined);
+  const words = embed ? embedWords(card.item) : null;
+  const gone = words ? words.name === 'Removed' : item !== undefined && (!item || item.deleted);
   const picture = item?.kind === 'picture';
   return (
-    <div class="board-tools" role="toolbar" aria-label={`This ${thingLabel(item ?? undefined).toLowerCase()}`}>
+    <div class="board-tools" role="toolbar" aria-label={`This ${(words?.label ?? thingLabel(item ?? undefined)).toLowerCase()}`}>
       {confirm ? (
         <>
           <span>{branch > 1 ? `Remove this and the ${branch - 1} under it from the map?` : 'Remove this picture from the board?'}</span>
@@ -1127,7 +1133,7 @@ function ThingTools({ card, confirm, branch, onOpen, onRemove, onKeep }: { card:
         </>
       ) : (
         <>
-          <span class="thing-tools-name">{picture ? 'Picture' : `${thingLabel(item ?? undefined)} · ${thingName(item ?? undefined)}`}</span>
+          <span class="thing-tools-name">{picture ? 'Picture' : words ? `${words.label} · ${words.name}` : `${thingLabel(item ?? undefined)} · ${thingName(item ?? undefined)}`}</span>
           {!gone && !picture && (
             <button type="button" class="btn" onClick={onOpen}>
               Open

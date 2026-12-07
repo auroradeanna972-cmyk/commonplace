@@ -9,13 +9,15 @@ import type { NoteItem, QuoteItem } from '../db/model';
 import { noteTitle } from '../boards/boards';
 import { fold, words as searchWords } from '../search/search';
 import { matchQuotes, quoteSnippet } from '../library/quotes';
-import { allQuotes, boardNotes, boardsWith, kindLabel, linkables, onTitles, placeKind, titleEntry, type TitleEntry } from './titles';
+import { allQuotes, boardNotes, boardsWith, chartItems, kindLabel, linkables, onTitles, placeKind, titleEntry, wholeCollections, type TitleEntry } from './titles';
+import { embedChoices, matchEmbeds, type EmbedChoice } from '../collections/embeds';
 
 export type RefChoice =
   | { type: 'existing'; entry: TitleEntry }
   | { type: 'new'; title: string; kind: 'page' | 'topic' | 'book' | 'show' }
   | { type: 'quote'; quote: QuoteItem }
-  | { type: 'note'; note: NoteItem };
+  | { type: 'note'; note: NoteItem }
+  | { type: 'embed'; embed: EmbedChoice };
 
 export interface RefOptions {
   /** Make a new page with this title and return its id. */
@@ -138,6 +140,8 @@ export const RefNode = Node.create<RefOptions>({
               .sort((a, b) => b.updated - a.updated)
               .slice(0, 4)
               .forEach((note) => found.push({ type: 'note', note }));
+            // …and charts and collection views, to show live.
+            for (const embed of matchEmbeds(title, embedChoices(chartItems(), wholeCollections()))) found.push({ type: 'embed', embed });
           }
           if (title && !hasExactTitle(title, all)) {
             found.push({ type: 'new', title, kind: kind ?? 'page' });
@@ -159,11 +163,13 @@ export const RefNode = Node.create<RefOptions>({
 });
 
 async function insertRef(editor: Editor, range: Range, choice: RefChoice, options: RefOptions) {
-  if (choice.type === 'quote' || choice.type === 'note') {
+  if (choice.type === 'quote' || choice.type === 'note' || choice.type === 'embed') {
     const block =
       choice.type === 'quote'
         ? { type: 'bookQuote', attrs: { id: choice.quote.id, book: choice.quote.book, text: choice.quote.text, page: choice.quote.page } }
-        : { type: 'boardNote', attrs: { id: choice.note.id, text: choice.note.text } };
+        : choice.type === 'note'
+          ? { type: 'boardNote', attrs: { id: choice.note.id, text: choice.note.text } }
+          : { type: 'liveEmbed', attrs: { ref: choice.embed.ref, label: choice.embed.title } };
     // Swallow a closing ]] typed out of habit.
     const after = editor.state.doc.textBetween(range.to, Math.min(range.to + 2, editor.state.doc.content.size), '');
     editor
@@ -235,6 +241,9 @@ function suggestionPopup() {
         const on = boardsWith(item.note.id);
         name.textContent = noteTitle(item.note.text);
         kind.textContent = `Note · ${on[0]?.title ?? 'Board'}${on.length > 1 ? ` and ${on.length - 1} more` : ''}`;
+      } else if (item.type === 'embed') {
+        name.textContent = item.embed.title;
+        kind.textContent = `${item.embed.label} · shows live`;
       } else if (item.type === 'quote') {
         name.textContent = `“${quoteSnippet(item.quote.text, 60)}”`;
         kind.textContent = `Quote · ${titleEntry(item.quote.book)?.title ?? 'Book'}`;

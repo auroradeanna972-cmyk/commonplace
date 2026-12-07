@@ -1,7 +1,7 @@
 // Every page's and topic's current title, kept in memory so links always show the
 // latest name (renaming a page renames every link to it) and suggestions are instant.
 
-import { dayTitle, type Item, type NoteItem, type QuoteItem } from '../db/model';
+import { dayTitle, type ChartItem, type CollectionItem, type Item, type NoteItem, type QuoteItem } from '../db/model';
 import type { Store } from '../db/store';
 import type { Linkable } from './links';
 import { noteTitle } from '../boards/boards';
@@ -30,6 +30,8 @@ const quotes = new Map<string, QuoteItem>();
 const places = new Map<string, Place>();
 type Place = 'board' | 'note' | 'collection' | 'record';
 const collections = new Map<string, TitleEntry>();
+const collectionItems = new Map<string, CollectionItem>(); // whole, for their views (live embeds)
+const charts = new Map<string, ChartItem>();
 const boards = new Map<string, TitleEntry>();
 const boardItems = new Map<string, Set<string>>();
 const notes = new Map<string, NoteItem>();
@@ -40,11 +42,18 @@ export function placeKind(id: string): Place | undefined {
 }
 
 function put(item: Item) {
+  if (item.kind === 'chart') {
+    if (item.deleted) charts.delete(item.id);
+    else charts.set(item.id, item);
+    return;
+  }
   if (item.kind === 'collection') {
     if (item.deleted) {
       places.delete(item.id);
       collections.delete(item.id);
+      collectionItems.delete(item.id);
     } else {
+      collectionItems.set(item.id, item);
       places.set(item.id, 'collection');
       collections.set(item.id, { id: item.id, kind: 'collection', title: item.title.trim() || 'Untitled collection', deleted: false, updated: item.updated });
     }
@@ -73,7 +82,7 @@ function put(item: Item) {
     else notes.set(item.id, item);
     return;
   }
-  if (item.kind === 'contents' || item.kind === 'notebook' || item.kind === 'ink' || item.kind === 'cover' || item.kind === 'picture' || item.kind === 'chart') return; // not linkable (yet; charts come in 6e)
+  if (item.kind === 'contents' || item.kind === 'notebook' || item.kind === 'ink' || item.kind === 'cover' || item.kind === 'picture') return; // not linkable (yet)
   entries.set(item.id, {
     id: item.id,
     kind: item.kind,
@@ -117,6 +126,24 @@ export function collectionEntries(): TitleEntry[] {
 /** A collection's name (records say which collection they're in). */
 export function collectionTitle(id: string | undefined): string | undefined {
   return id ? collections.get(id)?.title : undefined;
+}
+
+/** Charts that haven't been deleted (for live embeds). */
+export function chartItems(): ChartItem[] {
+  return [...charts.values()];
+}
+
+export function chartItem(id: string): ChartItem | undefined {
+  return charts.get(id);
+}
+
+/** Collections that haven't been deleted, whole (for their views). */
+export function wholeCollections(): CollectionItem[] {
+  return [...collectionItems.values()];
+}
+
+export function collectionItem(id: string): CollectionItem | undefined {
+  return collectionItems.get(id);
 }
 
 /** A board note's latest writing (for note blocks in pages). */

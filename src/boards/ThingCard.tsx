@@ -11,11 +11,24 @@ import { pageLabel } from '../library/quotes';
 import { Stars } from '../library/Stars';
 import { showLine } from '../media/media';
 import { titleEntry } from '../pages/titles';
+import { isViewRef } from '../collections/embeds';
+import { embedTitle, LiveEmbed } from '../collections/LiveEmbed';
 
 interface Loaded {
   item: Item | undefined;
   cover?: string;
   count?: number;
+  embed?: boolean; // a live chart or view
+}
+
+/** A card showing a live chart or view (a chart's id, or 'view:<collection>:<view>'). */
+export function isEmbedCard(item: string, loaded: Item | undefined): boolean {
+  return isViewRef(item) || loaded?.kind === 'chart';
+}
+
+/** What a live chart or view card is called in the tools bar. */
+export function embedWords(item: string): { label: string; name: string } {
+  return { label: isViewRef(item) ? 'View' : 'Chart', name: embedTitle(item) ?? 'Removed' };
 }
 
 /** What to call a thing in captions and for screen readers. */
@@ -39,7 +52,9 @@ export function thingName(item: Item | undefined): string {
 export function ThingCard({ card, selected, onHeight }: { card: BoardCard; selected: boolean; onHeight: (h: number) => void }) {
   const data = useLive<Loaded>(
     async (s) => {
+      if (isViewRef(card.item)) return { item: undefined, embed: true };
       const item = await s.get(card.item);
+      if (item?.kind === 'chart') return { item, embed: true };
       if (item && (item.kind === 'book' || item.kind === 'show')) {
         const c = await s.get<'cover'>(coverId(item.id));
         return { item, cover: c && !c.deleted ? c.data : undefined };
@@ -59,19 +74,21 @@ export function ThingCard({ card, selected, onHeight }: { card: BoardCard; selec
   }, []);
 
   const item = data?.item;
-  const gone = data && (!item || item.deleted);
+  const embed = data?.embed ?? false;
+  const gone = data && !embed && (!item || item.deleted);
   const picture = item?.kind === 'picture';
-  const label = gone ? 'Removed: this was deleted' : `${thingLabel(item)}: ${thingName(item)}`;
+  const words = embed ? embedWords(card.item) : null;
+  const label = gone ? 'Removed: this was deleted' : words ? `${words.label}: ${words.name}` : `${thingLabel(item)}: ${thingName(item)}`;
   return (
     <div
       ref={el}
-      class={`board-card thing${picture ? ' picture' : ''}${gone ? ' gone' : ''}${selected ? ' selected' : ''}`}
+      class={`board-card thing${embed ? ' embed' : ''}${picture ? ' picture' : ''}${gone ? ' gone' : ''}${selected ? ' selected' : ''}`}
       data-card={card.id}
       style={{ left: `${card.x}px`, top: `${card.y}px`, width: `${card.w}px`, [picture ? 'height' : 'minHeight']: `${card.h}px`, zIndex: card.z }}
       role="group"
       aria-label={data ? label : 'Loading'}
     >
-      {data && <ThingBody data={data} />}
+      {data && (embed ? <LiveEmbed refId={card.item} place="card" /> : <ThingBody data={data} />)}
       {selected && <span class="card-resize" title="Drag to resize" aria-hidden="true" />}
     </div>
   );

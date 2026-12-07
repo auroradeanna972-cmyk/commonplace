@@ -43,7 +43,7 @@ const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2
 
 // ---------------------------------------------------------------- sources
 
-const BOOK_FIELDS: CollectionProp[] = [
+export const BOOK_FIELDS: CollectionProp[] = [
   { id: NAME_ID, name: 'Title', type: 'text' },
   { id: 'authors', name: 'Author', type: 'multi' },
   { id: 'state', name: 'Reading state', type: 'select', options: STATES.map((s) => s.label) },
@@ -84,7 +84,7 @@ export function bookSource(books: BookItem[]): ChartSource {
   };
 }
 
-const FILM_FIELDS: CollectionProp[] = [
+export const FILM_FIELDS: CollectionProp[] = [
   { id: NAME_ID, name: 'Title', type: 'text' },
   { id: 'format', name: 'Film or series', type: 'select', options: FORMATS.map((f) => f.label) },
   { id: 'state', name: 'Watching state', type: 'select', options: WATCH_STATES.map((s) => s.label) },

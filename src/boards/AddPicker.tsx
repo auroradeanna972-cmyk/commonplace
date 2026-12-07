@@ -6,6 +6,8 @@ import { matchTitles } from '../pages/links';
 import { allQuotes, kindLabel, linkables, titleEntry } from '../pages/titles';
 import { matchQuotes, pageLabel, quoteSnippet } from '../library/quotes';
 import type { ThingKind } from './boards';
+import { embedChoices, matchEmbeds } from '../collections/embeds';
+import { chartItems, wholeCollections } from '../pages/titles';
 
 interface Result {
   id: string;
@@ -38,6 +40,7 @@ export function AddPicker({ onPick, onPicture, onMap, onClose }: { onPick: (id: 
           label: ['Quote', bookTitle(x.book), x.page ? pageLabel(x.page) : ''].filter(Boolean).join(' · '),
         }))
       : []),
+    ...matchEmbeds(q, embedChoices(chartItems(), wholeCollections())).map((e) => ({ id: e.ref, kind: 'embed' as const, title: e.title, label: `${e.label} · shows live` })),
   ];
 
   const chose = (f: File | undefined) => {
@@ -51,7 +54,7 @@ export function AddPicker({ onPick, onPicture, onMap, onClose }: { onPick: (id: 
           ref={input}
           class="jump-input"
           value={q}
-          placeholder="Find a page, book, film, quote…"
+          placeholder="Find a page, book, film, quote, chart…"
           aria-label="Find something to add"
           onInput={(e) => {
             setQ((e.target as HTMLInputElement).value);

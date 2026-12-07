@@ -12,7 +12,10 @@ import { linksIn } from './links';
 import { RefNode } from './refNode';
 import { QuoteNode } from './quoteNode';
 import { NoteBlock } from './noteNode';
-import { useStore } from '../app/context';
+import { EmbedBlock } from './embedNode';
+import { render } from 'preact';
+import { LiveEmbed } from '../collections/LiveEmbed';
+import { StoreContext, useStore } from '../app/context';
 import { newBook } from '../library/library';
 import { newShow } from '../media/media';
 
@@ -69,6 +72,17 @@ export function PageEditor(props: Props) {
         }),
         QuoteNode.configure({ open: (id) => latest.current.open(id) }),
         NoteBlock,
+        EmbedBlock.configure({
+          draw: (dom, ref) => {
+            render(
+              <StoreContext.Provider value={store}>
+                <LiveEmbed refId={ref} place="page" />
+              </StoreContext.Provider>,
+              dom,
+            );
+            return () => render(null, dom);
+          },
+        }),
       ],
       onUpdate: ({ editor }) => {
         const doc = editor.getJSON();
