@@ -73,6 +73,25 @@ export const covers = {
   sky: { cover: '#4C9BE8', tint: '#E7F1FC', deep: '#1F5FA8' },
 } as const;
 
+/** Scrapbook papers, and the colours of stickers, tape and words on them. */
+export const scrapPapers = {
+  white: '#FFFFFF',
+  cream: '#FBF6EA',
+  kraft: '#D8BE96',
+  charcoal: '#2E3036',
+} as const;
+
+export const scrapColours = {
+  violet: '#7C6CF2',
+  rose: '#E86A9A',
+  apricot: '#F29E6C',
+  sun: '#F2C14E',
+  sage: '#3FB58A',
+  sky: '#4C9BE8',
+  navy: '#23305E',
+  paper: '#FFFFFF',
+} as const;
+
 export const font = {
   family: "'Inter Variable', Inter, system-ui, sans-serif",
   // size / line-height / weight
@@ -127,6 +146,8 @@ export function cssVariables(): Record<string, string> {
     v[`--cover-${k}-tint`] = c.tint;
     v[`--cover-${k}-deep`] = c.deep;
   }
+  for (const [k, val] of Object.entries(scrapPapers)) v[`--scrap-${k}`] = val;
+  for (const [k, val] of Object.entries(scrapColours)) v[`--scrap-c-${k}`] = val;
   v['--font-family'] = font.family;
   for (const [k, f] of Object.entries(font)) {
     if (typeof f === 'string') continue;

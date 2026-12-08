@@ -2,7 +2,7 @@
 // itself, laid out at real paper size and scaled to fit the screen.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { NotebookItem, PageItem } from '../db/model';
+import type { NotebookItem, PageItem, Scrap } from '../db/model';
 import { MentionedIn, PageBody } from '../pages/PageBody';
 import { useLive, useStore } from '../app/context';
 import { Icon } from '../app/icons';
@@ -15,6 +15,9 @@ import { PageZoom } from './zoom';
 import { RecipeCard, removeRecipePhotos } from '../recipes/RecipeCard';
 import { emptyRecipe } from '../recipes/recipes';
 import { PutOnBoard } from '../boards/PutOnBoard';
+import { ScrapWorkspace } from '../scrapbook/ScrapPage';
+import { inLayers } from '../scrapbook/scrap';
+import { scrapColours, scrapPapers } from '../theme/tokens';
 import { copyInk, SaveAsTemplate, TemplateChooser, useTemplates } from '../templates/TemplateParts';
 import type { InkLayer, InkState } from '../ink/layer';
 import { inkId } from '../ink/ink';
@@ -35,13 +38,30 @@ export function useFit(width: number) {
   return { el, ref, zoom };
 }
 
+/** A scrapbook page in the strip: its paper, and each piece as a block of its colour. */
+function drawScrapThumb(ctx: CanvasRenderingContext2D, scrap: Scrap, k: number, w: number, h: number) {
+  ctx.fillStyle = scrapPapers[scrap.paper];
+  ctx.fillRect(0, 0, w, h);
+  for (const p of inLayers(scrap.pieces)) {
+    ctx.save();
+    ctx.translate(p.cx * k, p.cy * k);
+    ctx.rotate((p.rot * Math.PI) / 180);
+    const c = scrapColours[(p.colour ?? 'navy') as keyof typeof scrapColours] ?? scrapColours.navy;
+    ctx.globalAlpha = p.type === 'tape' ? 0.75 : 1;
+    ctx.fillStyle = p.type === 'photo' ? (p.picture ? '#9CA3AF' : '#E5E7EB') : c;
+    const bh = p.type === 'words' ? Math.min(p.h, (p.size ?? 32) * 0.7) : p.h;
+    ctx.fillRect((-p.w / 2) * k, (-bh / 2) * k, p.w * k, bh * k);
+    ctx.restore();
+  }
+}
+
 /** A small picture of a page for the strip: its writing, and grey lines where text is. */
 function Thumb({ page, nb, n }: { page: PageItem; nb: NotebookItem | undefined; n: number }) {
   const ink = useLive((s) => s.get<'ink'>(inkId(page.id)), [page.id]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const size = sizeOf(page, nb);
   const strokes = ink && !ink.deleted ? ink.strokes : [];
-  const blank = !strokes.length && !page.title.trim() && !page.text.trim();
+  const blank = !strokes.length && !page.title.trim() && !page.text.trim() && !page.scrap?.pieces.length;
 
   useEffect(() => {
     const c = canvas.current;
@@ -59,6 +79,11 @@ function Thumb({ page, nb, n }: { page: PageItem; nb: NotebookItem | undefined; 
     const k = w / sheetW;
     const left = size === 'a5' ? 48 : 72;
     const room = sheetW - left - (size === 'a5' ? 32 : 56);
+    if (page.scrap) {
+      drawScrapThumb(ctx, page.scrap, k, w, h);
+      drawThumb(ctx, strokes, k);
+      return;
+    }
     // Text first, as faint bars on its lines (32 px apart), then the writing on top.
     ctx.fillStyle = 'rgba(31, 41, 55, 0.22)';
     if (page.title.trim()) ctx.fillRect(left * k, 44 * k, Math.min(room, page.title.trim().length * 16) * k, 18 * k);
@@ -79,7 +104,7 @@ function Thumb({ page, nb, n }: { page: PageItem; nb: NotebookItem | undefined; 
       if (y * k >= h) break;
     }
     drawThumb(ctx, strokes, k);
-  }, [ink, page.title, page.text, size, blank]);
+  }, [ink, page.title, page.text, page.scrap, size, blank]);
 
   return (
     <span class={`thumb paper paper-${paperOf(page, nb)} thumb-${size}`} aria-hidden="true">
@@ -99,6 +124,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [fromTemplate, setFromTemplate] = useState(false);
   const templates = useTemplates('page');
+  const isScrap = !page.recipe && (data?.nb?.style === 'scrapbook' || !!page.scrap);
   const [pen, setPen] = usePenChoice();
   const [ink, setInk] = useState<InkLayer | null>(null);
   const [inkState, setInkState] = useState<InkState>({ canUndo: false, canRedo: false, strokes: 0, selected: 0 });
@@ -275,7 +301,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
                 </button>
               </li>
             )}
-            {nb && nb.style !== 'recipe' && !!templates?.length && (
+            {nb && nb.style !== 'recipe' && !!templates?.some((t) => !!t.scrap === (nb.style === 'scrapbook')) && (
               <li>
                 <button class="strip-add" aria-expanded={fromTemplate} onClick={() => setFromTemplate(!fromTemplate)}>
                   <Icon name="plus" size={20} />
@@ -289,6 +315,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
         <div class="nb-main">
           {fromTemplate && nb && (
             <TemplateChooser
+              scrap={nb.style === 'scrapbook'}
               onClose={() => setFromTemplate(false)}
               onMake={async (t, fields) => {
                 const made = await addPage(store, nb, fields);
@@ -308,6 +335,15 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
             </div>
           )}
           {page.recipe && <h2 class="recipe-notes-head">Notes and handwriting</h2>}
+          {isScrap ? (
+            <>
+              <div class="nb-tools">
+                <Choice label="Size" options={SIZES.filter((s) => s.key !== 'endless')} value={size === 'a5' ? 'a5' : 'a4'} onChange={(v) => void store.update<'page'>(page.id, { size: v })} />
+              </div>
+              <ScrapWorkspace key={page.id} target={page.id} stored={page.scrap} size={size} title={page.title} />
+            </>
+          ) : (
+            <>
           <div class="nb-tools">
             <Choice label="Paper" options={PAPERS} value={paper} onChange={(v) => void store.update<'page'>(page.id, { paper: v })} />
             <Choice label="Size" options={SIZES} value={size} onChange={(v) => void store.update<'page'>(page.id, { size: v })} />
@@ -326,6 +362,8 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
               </InkHost>
             </div>
           </div>
+            </>
+          )}
 
           <div class="danger-row nb-page-actions">
             <button class="btn" disabled={index <= 0} onClick={() => void move(index, index - 1)}>

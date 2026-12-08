@@ -12,6 +12,7 @@ import { InkHost, InkToolbar, usePenChoice, WriteSwitch } from '../notebooks/Ink
 import { PAPERS, SHEET, SIZES } from '../notebooks/notebooks';
 import { PageBody } from '../pages/PageBody';
 import { removeTemplate } from './TemplateParts';
+import { ScrapWorkspace } from '../scrapbook/ScrapPage';
 import { makesLabel } from './templates';
 import './templates.css';
 
@@ -59,7 +60,16 @@ function TemplateView({ t }: { t: TemplateItem }) {
         <input class="title-input field" value={name} aria-label="Template name" placeholder="Template name" onInput={(e) => saveName((e.target as HTMLInputElement).value)} />
       </header>
 
-      {t.makes === 'page' ? <PageTemplate t={t} /> : <LayoutTemplate t={t} />}
+      {t.makes === 'collection' ? (
+        <LayoutTemplate t={t} />
+      ) : t.scrap ? (
+        <>
+          <p class="caption">A scrapbook page layout. Its photo frames are empty, to fill on each new page. Words in double braces on it fill in when you use it, like {'{{date}}'} or {'{{place}}'}.</p>
+          <ScrapWorkspace target={t.id} stored={t.scrap} size={t.size ?? 'a4'} title={t.title} allowPhotos={false} />
+        </>
+      ) : (
+        <PageTemplate t={t} />
+      )}
 
       <div class="danger-row">
         {confirming ? (

@@ -133,8 +133,8 @@ export type PageFields = ReturnType<typeof pageFrom>;
  * Choosing a page template, then filling in what it asks for. `onMake` gets the template and the page's
  * fields; `withTitle` false for day pages (their title is the date).
  */
-export function TemplateChooser({ onMake, onClose, withTitle = true, note, when }: { onMake: (t: TemplateItem, fields: PageFields) => Promise<void>; onClose: () => void; withTitle?: boolean; note?: string; when?: Date }) {
-  const templates = useTemplates('page');
+export function TemplateChooser({ onMake, onClose, withTitle = true, note, when, scrap = false }: { onMake: (t: TemplateItem, fields: PageFields) => Promise<void>; onClose: () => void; withTitle?: boolean; note?: string; when?: Date; scrap?: boolean }) {
+  const templates = useTemplates('page')?.filter((t) => !!t.scrap === scrap);
   const [chosen, setChosen] = useState<TemplateItem | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [title, setTitle] = useState('');
@@ -225,6 +225,7 @@ export function TemplateChooser({ onMake, onClose, withTitle = true, note, when 
 /** A short line about a page template: its first words and what it asks for. */
 export function templateLine(t: TemplateItem): string {
   const asked = askedBy(t);
+  if (t.scrap) return [`Scrapbook page · ${t.scrap.pieces.length === 1 ? '1 piece' : `${t.scrap.pieces.length} pieces`}`, asked.length ? `asks for ${asked.join(', ')}` : ''].filter(Boolean).join(' · ');
   const words = (t.title.trim() || t.text.replace(/\s+/g, ' ').trim()).slice(0, 60);
   return [words, asked.length ? `asks for ${asked.join(', ')}` : ''].filter(Boolean).join(' · ') || 'Blank';
 }

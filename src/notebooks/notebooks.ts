@@ -7,6 +7,7 @@ import type { CoverColour, NotebookItem, NotebookStyle, PageItem, PageSize, Pape
 export const STYLES: { key: NotebookStyle; label: string }[] = [
   { key: 'standard', label: 'Notebook' },
   { key: 'recipe', label: 'Recipe book' },
+  { key: 'scrapbook', label: 'Scrapbook' },
 ];
 
 export const PAPERS: { key: Paper; label: string }[] = [

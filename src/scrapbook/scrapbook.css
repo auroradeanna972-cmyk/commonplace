@@ -1,0 +1,79 @@
+/* Scrapbook pages (7e). No at-signs in comments here: the dev server drops rules after one. */
+.scrap-workspace { display: flex; flex-direction: column; gap: var(--space-3); }
+.scrap-title { font-size: 18px; font-weight: 600; max-width: 520px; }
+.scrap-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.scrap-tools { display: flex; flex-direction: column; gap: var(--space-2); }
+.scrap-add, .scrap-picked-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.scrap-pick { display: inline-flex; align-items: center; gap: var(--space-2); }
+.scrap-pick select { min-height: 36px; padding: 4px 8px; width: auto; }
+.scrap-picked { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.scrap-picked .swatches { gap: var(--space-2); flex-wrap: wrap; }
+.scrap-picked .swatch { width: 30px; height: 30px; border: 1px solid var(--color-border); }
+.scrap-picked .field { flex: 1 1 180px; min-width: 0; }
+.scrap-words-field { resize: vertical; font: inherit; }
+.sticker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: var(--space-2); padding: var(--space-2); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); max-height: 240px; overflow-y: auto; }
+.sticker-choice { aspect-ratio: 1; min-height: var(--touch); padding: 6px; border: 1px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; }
+.sticker-choice:hover { border-color: var(--color-border-strong); }
+.sticker-choice svg { width: 100%; height: 100%; display: block; }
+
+/* The sheet */
+/* The sheet keeps its pieces' layers to itself, so the ink drawn over it stays on top */
+.scrap-sheet { position: relative; isolation: isolate; overflow: hidden; border-radius: 6px; box-shadow: var(--shadow-low); border: 1px solid var(--color-border); background-color: var(--scrap-cream); --dot: rgba(25, 28, 34, 0.22); }
+.scrap-paper-white { background-color: var(--scrap-white); }
+.scrap-paper-cream { background-color: var(--scrap-cream); }
+.scrap-paper-kraft { background-color: var(--scrap-kraft); --dot: rgba(60, 38, 10, 0.3); }
+.scrap-paper-charcoal { background-color: var(--scrap-charcoal); --dot: rgba(255, 255, 255, 0.22); }
+.scrap-pattern-dotted { background-image: radial-gradient(circle at 1px 1px, var(--dot) 1.3px, transparent 1.7px); background-size: 18.9px 18.9px; }
+.scrap-pattern-squared { background-image: linear-gradient(to right, var(--dot) 1px, transparent 1px), linear-gradient(to bottom, var(--dot) 1px, transparent 1px); background-size: 18.9px 18.9px; }
+.scrap-empty { position: absolute; left: 15%; right: 15%; top: 42%; margin: 0; text-align: center; color: var(--color-muted); font-size: 18px; pointer-events: none; }
+.scrap-paper-charcoal .scrap-empty { color: rgba(255, 255, 255, 0.7); }
+
+.scrap-piece { position: absolute; box-sizing: border-box; user-select: none; -webkit-user-select: none; outline: none; }
+.ink-host .scrap-sheet.is-arrange .scrap-piece { touch-action: none; cursor: grab; }
+.scrap-sheet.is-write .scrap-piece { pointer-events: none; }
+.scrap-piece:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
+.scrap-handles { position: absolute; box-sizing: border-box; border: 2px dashed var(--color-accent); border-radius: 4px; pointer-events: none; }
+.scrap-handles span { position: absolute; width: var(--handle); height: var(--handle); border-radius: 50%; background: var(--color-surface); border: 3px solid var(--color-accent); pointer-events: auto; touch-action: none; box-sizing: border-box; }
+.scrap-resize { right: calc(var(--handle) / -2); bottom: calc(var(--handle) / -2); cursor: nwse-resize; }
+.scrap-rotate { left: calc(50% - var(--handle) / 2); top: calc(var(--handle) * -1.6); cursor: grab; }
+.scrap-rotate::after { content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: calc(var(--handle) * 0.6); background: var(--color-accent); transform: translateX(-50%); }
+
+/* Photos and their frames */
+.scrap-photo { width: 100%; height: 100%; position: relative; box-sizing: border-box; overflow: hidden; background: #e5e7eb; }
+.scrap-photo img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.scrap-photo-empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 16px; color: #4b5563; border: 2px dashed #9ca3af; background: rgba(255, 255, 255, 0.6); }
+.frame-instant { background: #fff; padding: 6% 6% 20%; box-shadow: 0 2px 8px rgba(25, 28, 34, 0.18); }
+.frame-instant img, .frame-instant .scrap-photo-empty { position: static; height: 100%; }
+.frame-instant .scrap-photo-empty { height: 100%; }
+.scrap-caption { position: absolute; left: 6%; right: 6%; bottom: 3%; height: 14%; display: flex; align-items: center; justify-content: center; color: #23305E; text-align: center; overflow: hidden; line-height: 1.1; }
+.frame-plain { box-shadow: 0 2px 6px rgba(25, 28, 34, 0.15); }
+.frame-rounded { border-radius: 12%; box-shadow: 0 2px 6px rgba(25, 28, 34, 0.15); }
+.frame-circle { border-radius: 50%; border: 4px solid #fff; box-shadow: 0 2px 6px rgba(25, 28, 34, 0.2); }
+.frame-torn { background: #fff; padding: 4%; }
+.frame-stamp {
+  background: #fff; padding: 7%;
+  /* Holes only round the edge: a solid middle, with a row of punched circles outside it */
+  -webkit-mask: linear-gradient(#000 0 0) center / calc(100% - 14px) calc(100% - 14px) no-repeat, radial-gradient(circle 5px at 7px 7px, transparent 98%, #000) -7px -7px / 14px 14px;
+  mask: linear-gradient(#000 0 0) center / calc(100% - 14px) calc(100% - 14px) no-repeat, radial-gradient(circle 5px at 7px 7px, transparent 98%, #000) -7px -7px / 14px 14px;
+}
+
+/* Stickers have a white cut-out edge */
+.scrap-sticker { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 2px 3px rgba(25, 28, 34, 0.25)); }
+
+/* Washi tape: a little see-through, with torn ends */
+.scrap-tape {
+  width: 100%; height: 100%; opacity: 0.82; background-color: var(--c);
+  clip-path: polygon(0 0, 100% 0, 98.5% 20%, 100% 40%, 98.5% 60%, 100% 80%, 98.5% 100%, 0 100%, 1.5% 80%, 0 60%, 1.5% 40%, 0 20%);
+}
+.tape-stripes { background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.45) 0 7px, transparent 7px 14px); }
+.tape-dots { background-image: radial-gradient(circle, rgba(255, 255, 255, 0.8) 2.6px, transparent 3.2px); background-size: 13px 13px; }
+.tape-grid { background-image: linear-gradient(rgba(255, 255, 255, 0.55) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(255, 255, 255, 0.55) 1.5px, transparent 1.5px); background-size: 11px 11px; }
+.tape-gingham { background-image: linear-gradient(rgba(255, 255, 255, 0.4) 50%, transparent 50%), linear-gradient(90deg, rgba(255, 255, 255, 0.4) 50%, transparent 50%); background-size: 16px 16px; }
+
+/* Words */
+.scrap-words { width: 100%; height: 100%; white-space: pre-wrap; line-height: 1.3; overflow: visible; display: flex; align-items: center; }
+.words-plain { font-weight: 500; }
+.words-heading { font-weight: 800; letter-spacing: -0.01em; }
+.words-typewriter { font-family: ui-monospace, 'Cascadia Mono', 'Courier New', monospace; letter-spacing: 0.02em; }
+.words-tag { font-weight: 600; background: #FBF6EA; border: 2px solid rgba(25, 28, 34, 0.15); border-radius: 0.3em 0.6em 0.6em 0.3em; padding: 0 0.5em 0 1.3em; box-sizing: border-box; position: relative; box-shadow: 0 1px 4px rgba(25, 28, 34, 0.15); }
+.words-tag::before { content: ''; position: absolute; left: 0.45em; top: calc(50% - 0.2em); width: 0.4em; height: 0.4em; border-radius: 50%; border: 2px solid rgba(25, 28, 34, 0.35); }

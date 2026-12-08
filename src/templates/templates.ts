@@ -3,8 +3,10 @@
 // fill themselves in; any other word ({{book}}, {{mood}}) is asked for when the template is used.
 // Kept apart from the screens so it can be tested.
 
-import { shortDate, type CollectionItem, type Draft, type InkStroke, type PageItem, type TemplateItem } from '../db/model';
+import { shortDate, type Scrap, type CollectionItem, type Draft, type InkStroke, type PageItem, type TemplateItem } from '../db/model';
 import { linksIn, type DocNode } from '../pages/links';
+import { newId } from '../lib/id';
+import { scrapForTemplate, scrapFromTemplate, scrapText } from '../scrapbook/scrap';
 
 const PLACEHOLDER = /\{\{\s*([^{}\n]{1,40}?)\s*\}\}/g;
 
@@ -101,8 +103,9 @@ export function fillDoc(doc: unknown, values: Record<string, string>): unknown {
 }
 
 /** A template of a page (its handwriting is copied by the caller). */
-export function templateFromPage(page: Pick<PageItem, 'title' | 'day' | 'doc' | 'text' | 'topics' | 'links' | 'paper' | 'size'>, name: string): Draft<'template'> {
+export function templateFromPage(page: Pick<PageItem, 'title' | 'day' | 'doc' | 'text' | 'topics' | 'links' | 'paper' | 'size'> & { scrap?: Scrap }, name: string): Draft<'template'> {
   return {
+    ...(page.scrap ? { scrap: scrapForTemplate(page.scrap) } : {}),
     name: name.trim() || 'Untitled template',
     makes: 'page',
     title: page.day ? '' : page.title,
@@ -142,8 +145,8 @@ export function templateFromCollection(c: Pick<CollectionItem, 'title' | 'colour
 }
 
 /** What a page template asks for: its title's and text's placeholders. */
-export function askedBy(t: Pick<TemplateItem, 'title' | 'doc'>): string[] {
-  return askedIn([t.title, ...textsOf(t.doc)]);
+export function askedBy(t: Pick<TemplateItem, 'title' | 'doc'> & { scrap?: Scrap }): string[] {
+  return askedIn([t.title, ...textsOf(t.doc), ...(t.scrap?.pieces ?? []).flatMap((p) => [p.words ?? '', p.caption ?? ''])]);
 }
 
 /** The new page's title: the template's, filled in ({{title}} in a title would be itself, so it goes). */
@@ -154,8 +157,13 @@ export function titleFrom(t: Pick<TemplateItem, 'title'>, values: Record<string,
 }
 
 /** The fields of a new page made from a template (the caller adds where it goes). */
-export function pageFrom(t: Pick<TemplateItem, 'title' | 'doc' | 'topics' | 'paper' | 'size'>, values: Record<string, string>, title: string) {
-  const doc = fillDoc(t.doc, { ...values, title });
+export function pageFrom(t: Pick<TemplateItem, 'title' | 'doc' | 'topics' | 'paper' | 'size'> & { scrap?: Scrap }, values: Record<string, string>, title: string, makeId: () => string = newId) {
+  const all = { ...values, title };
+  const doc = fillDoc(t.doc, all);
+  if (t.scrap) {
+    const scrap = scrapFromTemplate(t.scrap, makeId, (s) => fillText(s, all));
+    return { title, doc, text: scrapText(scrap), links: linksIn(doc), topics: [...t.topics], paper: t.paper, size: t.size, scrap };
+  }
   return { title, doc, text: plainText(doc), links: linksIn(doc), topics: [...t.topics], paper: t.paper, size: t.size };
 }
 

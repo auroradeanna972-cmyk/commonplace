@@ -6,7 +6,7 @@ export type Kind = 'food' | 'page' | 'topic' | 'contents' | 'notebook' | 'ink' |
 
 export type Paper = 'blank' | 'lined' | 'squared' | 'dotted';
 export type PageSize = 'a4' | 'a5' | 'endless';
-export type NotebookStyle = 'standard' | 'recipe';
+export type NotebookStyle = 'standard' | 'recipe' | 'scrapbook';
 export type CoverColour = 'violet' | 'apricot' | 'sage' | 'rose' | 'sky';
 
 export interface Base {
@@ -34,6 +34,44 @@ export interface PageItem extends Base {
   paper?: Paper | null; // null = the notebook's default
   size?: PageSize | null; // null = the notebook's default
   recipe?: Recipe; // a page in a recipe book (left out on other pages)
+  scrap?: Scrap; // a page in a scrapbook (left out on other pages)
+}
+
+/** A scrapbook page's paper. */
+export type ScrapPaper = 'white' | 'cream' | 'kraft' | 'charcoal';
+export type ScrapPattern = 'plain' | 'dotted' | 'squared';
+export type ScrapFrame = 'plain' | 'instant' | 'rounded' | 'circle' | 'torn' | 'stamp';
+export type TapePattern = 'plain' | 'stripes' | 'dots' | 'grid' | 'gingham';
+export type WordStyle = 'plain' | 'heading' | 'typewriter' | 'tag';
+
+/**
+ * One thing placed on a scrapbook page, in page px (A4 is 794 wide): its centre, size, turn (degrees) and layer.
+ * A photo points at a picture item (null = an empty frame to fill).
+ */
+export interface ScrapPiece {
+  id: string;
+  type: 'photo' | 'sticker' | 'tape' | 'words';
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
+  rot: number;
+  z: number;
+  picture?: string | null; // photo
+  frame?: ScrapFrame; // photo
+  caption?: string; // photo, under an instant frame
+  sticker?: string; // sticker: its key
+  colour?: string; // sticker, tape and words: a scrapbook colour key
+  pattern?: TapePattern; // tape
+  words?: string; // words
+  style?: WordStyle; // words
+  size?: number; // words: text size, page px
+}
+
+export interface Scrap {
+  paper: ScrapPaper;
+  pattern: ScrapPattern;
+  pieces: ScrapPiece[];
 }
 
 /** How an ingredient is measured: metric only, no cups. '' is a count ("2 eggs"). */
@@ -428,6 +466,7 @@ export interface TemplateItem extends Base {
   colour: CoverColour | null;
   props: CollectionProp[];
   views: CollectionView[];
+  scrap?: Scrap; // a scrapbook page template (photos left as empty frames)
 }
 
 export type Item = FoodItem | PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem | BoardItem | NoteItem | PictureItem | CollectionItem | RecordItem | ChartItem | TemplateItem;
