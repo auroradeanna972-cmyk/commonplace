@@ -2,7 +2,7 @@
 // itself, laid out at real paper size and scaled to fit the screen.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Album, NotebookItem, PageItem, Scrap } from '../db/model';
+import type { Album, InkItem, NotebookItem, PageItem, Scrap } from '../db/model';
 import { MentionedIn, PageBody } from '../pages/PageBody';
 import { useLive, useStore } from '../app/context';
 import { Icon } from '../app/icons';
@@ -59,15 +59,46 @@ function drawScrapThumb(ctx: CanvasRenderingContext2D, scrap: Scrap, k: number, 
   }
 }
 
+/**
+ * A page's handwriting, kept up to date from each save itself: read once, never again
+ * while you write, since a full page is slow to read back on a small tablet.
+ */
+function usePageInk(pageId: string): InkItem | undefined {
+  const store = useStore();
+  const [ink, setInk] = useState<{ id: string; item: InkItem | undefined }>();
+  useEffect(() => {
+    let alive = true;
+    const id = inkId(pageId);
+    void store.get<'ink'>(id).then((item) => alive && setInk((now) => (now?.id === id ? now : { id, item })));
+    const off = store.subscribe((changed) => {
+      const item = changed.find((i): i is InkItem => i.id === id);
+      if (item) setInk({ id, item });
+    });
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [pageId]);
+  return ink?.id === inkId(pageId) ? ink.item : undefined;
+}
+
 /** A small picture of a page for the strip: its writing, and grey lines where text is. */
 function Thumb({ page, nb, n }: { page: PageItem; nb: NotebookItem | undefined; n: number }) {
-  const ink = useLive((s) => s.get<'ink'>(inkId(page.id)), [page.id]);
+  const ink = usePageInk(page.id);
   const canvas = useRef<HTMLCanvasElement>(null);
   const size = sizeOf(page, nb);
   const strokes = ink && !ink.deleted ? ink.strokes : [];
   const blank = !strokes.length && !page.title.trim() && !page.text.trim() && !page.scrap?.pieces.length && !page.album;
 
   useEffect(() => {
+    // Drawn when the device is free, so a page full of writing never holds up the pen.
+    const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 200));
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    const job = idle(() => draw(), { timeout: 1500 });
+    return () => cancel(job);
+  }, [ink, page.title, page.text, page.scrap, page.album, size, blank]);
+
+  function draw() {
     const c = canvas.current;
     if (!c || blank) return;
     const w = c.clientWidth;
@@ -95,7 +126,7 @@ function Thumb({ page, nb, n }: { page: PageItem; nb: NotebookItem | undefined; 
     }
     // Text first, as faint bars on its lines (32 px apart), then the writing on top.
     ctx.fillStyle = 'rgba(31, 41, 55, 0.22)';
-    if (page.title.trim()) ctx.fillRect(left * k, 44 * k, Math.min(room, page.title.trim().length * 16) * k, 18 * k);
+    if (page.title.trim()) ctx.fillRect(left * k, 66 * k, Math.min(room, page.title.trim().length * 16) * k, 18 * k);
     let y = 128;
     const perLine = Math.max(1, Math.floor(room / 8.6));
     for (const para of page.text.split('\n')) {
@@ -113,7 +144,7 @@ function Thumb({ page, nb, n }: { page: PageItem; nb: NotebookItem | undefined; 
       if (y * k >= h) break;
     }
     drawThumb(ctx, strokes, k);
-  }, [ink, page.title, page.text, page.scrap, page.album, size, blank]);
+  }
 
   return (
     <span class={`thumb paper paper-${paperOf(page, nb)} thumb-${size}`} aria-hidden="true">

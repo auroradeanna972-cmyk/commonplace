@@ -103,7 +103,7 @@ export async function loadTitles(store: Store): Promise<void> {
   (await store.all(undefined, true)).forEach(put);
   store.subscribe((items) => {
     items.forEach(put);
-    listeners.forEach((fn) => fn());
+    if (items.some((i) => i.kind !== 'ink')) listeners.forEach((fn) => fn()); // handwriting has no title
   });
 }
 

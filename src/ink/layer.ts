@@ -46,7 +46,9 @@ export interface InkState {
   selected: number; // strokes chosen with the lasso
 }
 
-const SAVE_AFTER_MS = 600;
+// Saved once you stop writing for a moment, not after every word: a full page takes a
+// while to write out on a small tablet. Leaving the page or the app saves straight away.
+const SAVE_AFTER_MS = 2000;
 const BOX_PAD = 6; // page px between the selection and its box
 const HANDLE = 22; // screen px: the resize handle's size (a comfortable target)
 const ENDLESS_SPACE = 480; // room below the lowest stroke on an endless page
@@ -57,6 +59,7 @@ export class InkLayer {
   private baseCtx: CanvasRenderingContext2D;
   private liveCtx: CanvasRenderingContext2D;
   private strokes: InkStroke[] = [];
+  private item: InkItem | null = null; // the saved copy, so saving needn’t read it back first
   private history = new History();
   private current: InkStroke | null = null;
   private erased: InkStroke[] = [];
@@ -231,6 +234,7 @@ export class InkLayer {
 
   private async load(): Promise<void> {
     const item = await this.store.get<'ink'>(inkId(this.pageId));
+    if (item) this.item = item;
     if (item && !item.deleted) this.strokes = item.strokes;
     this.redraw();
     this.report();
@@ -239,6 +243,7 @@ export class InkLayer {
   /** A newer copy from another device, taken in unless you're writing here. */
   private async takeIn(item: InkItem): Promise<void> {
     if (this.dirty || this.active !== null) return;
+    if (!this.item || item.updated > this.item.updated) this.item = item;
     const box = await this.store.outbox();
     if (box.some((e) => e.id === item.id)) return; // saved here
     const theirs = item.deleted ? [] : item.strokes;
@@ -255,7 +260,15 @@ export class InkLayer {
     this.redraw();
     this.report();
     clearTimeout(this.saveTimer);
-    this.saveTimer = setTimeout(() => void this.save(), SAVE_AFTER_MS);
+    this.saveSoon();
+  }
+
+  private saveSoon(): void {
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => {
+      if (this.active !== null) this.saveSoon(); // never in the middle of a stroke
+      else void this.save();
+    }, SAVE_AFTER_MS);
   }
 
   private async save(): Promise<void> {
@@ -264,9 +277,8 @@ export class InkLayer {
     this.dirty = false;
     const id = inkId(this.pageId);
     const strokes = this.strokes;
-    const prev = await this.store.get<'ink'>(id);
-    if (prev) await this.store.update<'ink'>(id, { strokes, deleted: false });
-    else await this.store.create('ink', { id, page: this.pageId, strokes });
+    // Written straight out: reading a full page of handwriting back first is slow on a small tablet.
+    this.item = this.item ? await this.store.put<InkItem>({ ...this.item, strokes, deleted: false }) : await this.store.create('ink', { id, page: this.pageId, strokes });
   }
 
   private report(): void {
@@ -715,6 +727,6 @@ export class InkLayer {
     this.dirty = true;
     this.paint(true);
     clearTimeout(this.saveTimer);
-    this.saveTimer = setTimeout(() => void this.save(), SAVE_AFTER_MS);
+    this.saveSoon();
   }
 }

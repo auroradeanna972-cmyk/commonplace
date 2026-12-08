@@ -92,7 +92,8 @@
 .thumb.paper-squared, .thumb.paper-dotted { background-size: 5px 5px; }
 
 /* Text on paper keeps to the 32 px rule */
-.sheet.paper .title-input { height: calc(var(--rule) * 2); line-height: calc(var(--rule) * 2); font-size: 30px; }
+/* The title fills two rules and sits on the lower one, like writing on the line. */
+.sheet.paper .title-input { box-sizing: border-box; height: calc(var(--rule) * 2); padding: calc(var(--rule) * 0.75) 0 0; line-height: calc(var(--rule) * 1.1875); font-size: 30px; }
 .sheet.paper .topic-row { min-height: var(--rule); }
 .sheet.paper .topic-row .chip, .sheet.paper .topic-chip a { min-height: 28px; }
 .sheet.paper .editor { flex: 1; display: flex; flex-direction: column; }
@@ -110,7 +111,7 @@
 @media (max-width: 719px) {
   .sheet.paper { padding: var(--rule) 56px var(--rule) 72px; } /* the same on every device; the sheet is shrunk instead */
   .sheet.paper.size-a5 { padding: var(--rule) 32px var(--rule) 48px; }
-  .sheet.paper .title-input { font-size: 30px; line-height: calc(var(--rule) * 2); }
+  .sheet.paper .title-input { font-size: 30px; line-height: calc(var(--rule) * 1.1875); }
 }
 
 /* Phone and narrow windows: the strip runs along the top */

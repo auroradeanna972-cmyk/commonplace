@@ -41,7 +41,7 @@ export function SaveAsTemplate({ page }: { page: PageItem }) {
   const [name, setName] = useState('');
   const [withInk, setWithInk] = useState(true);
   const [done, setDone] = useState('');
-  const ink = useLive((s) => (open ? s.get<'ink'>(inkId(page.id)) : Promise.resolve(undefined)), [open, page.id]);
+  const ink = useLive((s) => (open ? s.get<'ink'>(inkId(page.id)) : Promise.resolve(undefined)), [open, page.id], (changed) => open && changed.some((i) => i.id === inkId(page.id)));
   const hasInk = !!ink && !ink.deleted && ink.strokes.length > 0;
 
   if (!open)

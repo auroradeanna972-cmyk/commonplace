@@ -108,3 +108,26 @@ describe('changes made at the same moment', () => {
     expect([after?.paper, after?.size, after?.title]).toEqual(['squared', 'a5', 'Both']);
   });
 });
+
+describe('saving handwriting without reading it back', () => {
+  const stroke = (n: number) => ({ id: 'zz-' + n, tool: 'pen' as const, colour: 'navy', width: 2.8, pts: [n, n, 0.5] });
+
+  it('puts a kept copy straight back, still moving forward in time', async () => {
+    let kept = await store.create('ink', { id: 'ink:zz', page: 'zz', strokes: [stroke(1)] });
+    clock = 500; // clock moved back
+    kept = await store.put({ ...kept, strokes: [stroke(1), stroke(2)] });
+    kept = await store.put({ ...kept, strokes: [stroke(1), stroke(2), stroke(3)] });
+    expect(kept.updated).toBe(1_002);
+    const saved = await store.get<'ink'>('ink:zz');
+    expect(saved?.strokes.map((s) => s.id)).toEqual(['zz-1', 'zz-2', 'zz-3']);
+    expect(saved?.updated).toBe(1_002);
+  });
+
+  it('keeps time moving forward after a copy from another device', async () => {
+    const kept = await store.create('ink', { id: 'ink:zz', page: 'zz', strokes: [stroke(1)] });
+    await store.markSent(await store.outbox());
+    await store.applyServer([{ ...kept, strokes: [stroke(9)], updated: 5_000 }]);
+    const next = await store.put({ ...kept, strokes: [stroke(9), stroke(2)] });
+    expect(next.updated).toBe(5_001);
+  });
+});

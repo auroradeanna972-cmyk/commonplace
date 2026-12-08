@@ -44,6 +44,8 @@ function sameContent(a: Item, b: Item): boolean {
 
 export class Store {
   private listeners = new Set<Listener>();
+  /** Each saved item’s `updated`, so a save needn’t read a big item (a page of handwriting) back first. */
+  private stamps = new Map<string, number>();
   /** Saves run one after another, so a change never works from an out-of-date copy. */
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -135,15 +137,16 @@ export class Store {
   }
 
   private async putNow<T extends Item>(item: T): Promise<T> {
-    const prev = await this.get(item.id);
+    const before = this.stamps.get(item.id) ?? (await this.get(item.id))?.updated ?? 0;
     // Never step backwards in time, even if the clock was changed.
-    const t = Math.max(this.now(), (prev?.updated ?? 0) + 1);
+    const t = Math.max(this.now(), before + 1);
     const saved = { ...item, updated: t } as T;
     saved.refs = refsOf(saved);
     const tx = this.db.transaction(['items', 'outbox'], 'readwrite');
     tx.objectStore('items').put(saved);
     tx.objectStore('outbox').put({ id: saved.id, updated: saved.updated } satisfies OutboxEntry);
     await done(tx);
+    this.stamps.set(saved.id, saved.updated);
     this.emit([saved]);
     return saved;
   }
@@ -198,6 +201,7 @@ export class Store {
       changed.push(saved);
     }
     await done(tx);
+    changed.forEach((i) => this.stamps.set(i.id, i.updated));
     this.emit(changed);
     return changed;
   }
@@ -221,6 +225,7 @@ export class Store {
       changed.push(saved);
     }
     await done(tx);
+    changed.forEach((i) => this.stamps.set(i.id, i.updated));
     this.emit(changed);
     return changed;
   }
