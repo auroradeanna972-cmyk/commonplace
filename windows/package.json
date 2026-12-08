@@ -1,0 +1,13 @@
+{
+  "name": "commonplace-windows",
+  "private": true,
+  "description": "The Windows app for the Surface: a window round the live site (8d).",
+  "scripts": {
+    "tauri": "tauri",
+    "build": "tauri build",
+    "dev": "tauri dev"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}

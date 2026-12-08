@@ -5,7 +5,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { useLive } from '../context';
 import { shortDate } from '../../db/model';
 import { storageStatus, type StorageStatus } from '../storage';
-import { inAndroidApp } from '../native';
+import { inAndroidApp, inWindowsApp } from '../native';
 import { BackupCard } from '../../backup/BackupCard';
 import { SyncCard } from '../../sync/SyncCard';
 import { TmdbCard } from '../../media/TmdbCard';
@@ -60,6 +60,11 @@ export function SettingsScreen() {
           <p class="caption note">
             This is the Android app, with its own copy of your notes, apart from the website’s in Chrome. Sign in to Sync below to keep them matched, or restore a backup to bring
             notes in.
+          </p>
+        )}
+        {inWindowsApp() && (
+          <p class="caption note">
+            This is the Windows app, with its own copy of your notes, apart from Edge’s. Sign in to Sync below to keep them matched, or restore a backup to bring notes in.
           </p>
         )}
         {status && !status.secure && (

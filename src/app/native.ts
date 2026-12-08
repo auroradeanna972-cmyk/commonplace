@@ -17,6 +17,11 @@ export function inAndroidApp(): boolean {
   return bridge() !== null;
 }
 
+/** Whether this is the Windows app (8d): a window round the live site, with its own storage. */
+export function inWindowsApp(): boolean {
+  return typeof window !== 'undefined' && (window as unknown as { __COMMONPLACE_WINDOWS__?: boolean }).__COMMONPLACE_WINDOWS__ === true;
+}
+
 /** Saves a file through Android's "Save as" screen. False on the website. */
 export function saveInApp(name: string, mime: string, text: string): boolean {
   const b = bridge();

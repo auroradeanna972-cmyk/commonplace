@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { inAndroidApp, readShared, saveInApp } from '../src/app/native';
+import { inAndroidApp, inWindowsApp, readShared, saveInApp } from '../src/app/native';
+import { afterEach, vi } from 'vitest';
 
 // Made-up shares only.
 describe('things shared to the Android app', () => {
@@ -31,5 +32,18 @@ describe('things shared to the Android app', () => {
   it('does nothing on the website', () => {
     expect(inAndroidApp()).toBe(false);
     expect(saveInApp('a.json', 'application/json', '{}')).toBe(false);
+  });
+});
+
+describe('the Windows app', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is known by the flag its window sets, and nothing else', () => {
+    expect(inWindowsApp()).toBe(false);
+    vi.stubGlobal('window', { __COMMONPLACE_WINDOWS__: 'yes' });
+    expect(inWindowsApp()).toBe(false);
+    vi.stubGlobal('window', { __COMMONPLACE_WINDOWS__: true });
+    expect(inWindowsApp()).toBe(true);
+    expect(inAndroidApp()).toBe(false);
   });
 });

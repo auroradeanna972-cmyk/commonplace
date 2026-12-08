@@ -8,7 +8,7 @@ export interface StorageStatus {
   used: number | null;
 }
 
-import { inAndroidApp } from './native';
+import { inAndroidApp, inWindowsApp } from './native';
 
 export async function setUpStorage(): Promise<void> {
   if (inAndroidApp()) return; // the app keeps its pages and notes itself
@@ -50,5 +50,6 @@ export async function storageStatus(): Promise<StorageStatus> {
   // In the Android app the pages are inside the app and its storage is its own: both always.
   if (inAndroidApp()) return { secure, persisted: true, offline: true, used };
   const offline = secure && 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
-  return { secure, persisted, offline, used };
+  // The Windows app keeps its notes in its own folder, which clearing Edge never touches.
+  return { secure, persisted: persisted || inWindowsApp(), offline, used };
 }
