@@ -13,11 +13,13 @@ import { RefNode } from './refNode';
 import { QuoteNode } from './quoteNode';
 import { NoteBlock } from './noteNode';
 import { EmbedBlock } from './embedNode';
+import { PictureBlock } from './pictureNode';
 import { render } from 'preact';
 import { LiveEmbed } from '../collections/LiveEmbed';
 import { StoreContext, useStore } from '../app/context';
 import { newBook } from '../library/library';
 import { newShow } from '../media/media';
+import { drawPagePicture, forgetPagePicture } from '../capture/PagePicture';
 
 export interface EditorChange {
   doc: unknown;
@@ -83,6 +85,7 @@ export function PageEditor(props: Props) {
             return () => render(null, dom);
           },
         }),
+        PictureBlock.configure({ draw: drawPagePicture(store), removed: forgetPagePicture(store) }),
       ],
       onUpdate: ({ editor }) => {
         const doc = editor.getJSON();

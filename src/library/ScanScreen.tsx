@@ -3,7 +3,8 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useLive, useStore } from '../app/context';
-import { setSection } from '../app/router';
+import { go as goTo, setSection } from '../app/router';
+import { addToDay, bookBlock } from '../capture/capture';
 import { dayKey, type BookItem, type ReadingState } from '../db/model';
 import { coverFrom, fieldsFrom } from './fill';
 import { changeState, cleanIsbn, isbn13, isbnOk, newBook, sameIsbn, stateLabel, STATES } from './library';
@@ -20,7 +21,8 @@ type Card =
 
 type Camera = 'starting' | 'on' | 'off' | 'none' | 'refused';
 
-export function ScanScreen() {
+/** `today`: one book from quick capture, which also goes on today's page. */
+export function ScanScreen({ today = false }: { today?: boolean }) {
   const store = useStore();
   const books = useLive((s) => s.all('book'), []);
   const [state, setState] = useState<ReadingState>('tbr');
@@ -120,8 +122,15 @@ export function ScanScreen() {
     const dates = changeState({ started: null, finished: null }, state === 'reading' ? 'reading' : 'tbr', dayKey());
     const b = await store.create('book', { ...blank, ...fields, ...dates, state, lookup: pending ? 'pending' : null });
     if (found) void coverFrom(store, b.id, found).catch(() => false);
+    if (today) return toToday({ id: b.id, title: b.title || `ISBN ${b.isbn}` }, stateLabel(state));
     setAdded((a) => [{ id: b.id, title: b.title || `ISBN ${b.isbn}` }, ...a]);
     next();
+  };
+
+  /** From quick capture: the book goes on today's page too, then back to today. */
+  const toToday = async (book: { id: string; title: string }, addedTo: string | null) => {
+    await addToDay(store, dayKey(), async () => [bookBlock(book, new Date(), addedTo)]);
+    goTo({ name: 'today' });
   };
 
   const fromPhoto = async (file: File | null) => {
@@ -136,12 +145,13 @@ export function ScanScreen() {
   return (
     <div class="page-wrap scan-wrap">
       <p class="label">
-        <a class="back-link" href="#/library">
-          ‹ Library
+        <a class="back-link" href={today ? '#/today' : '#/library'}>
+          {today ? '‹ Today' : '‹ Library'}
         </a>
       </p>
       <header class="screen-head">
-        <h1>Scan barcodes</h1>
+        <h1>{today ? 'A book for today' : 'Scan barcodes'}</h1>
+        {today && <p class="caption">It goes in your Library, with a link to it on today’s page.</p>}
       </header>
 
       <label class="choice scan-where">
@@ -164,7 +174,7 @@ export function ScanScreen() {
       {camera === 'none' && <p class="caption scan-help">No camera here. Use a photo of the barcode, or type the ISBN.</p>}
       {camera === 'on' && !card && <p class="caption scan-help">Hold the barcode on the back of the book inside the box. Everything is read on this device.</p>}
 
-      {card && <ScanCard card={card} state={state} title={title} setTitle={setTitle} add={add} skip={next} />}
+      {card && <ScanCard card={card} state={state} title={title} setTitle={setTitle} add={add} skip={next} onToday={today ? (b) => toToday({ id: b.id, title: b.title }, null) : null} />}
 
       <div class="card scan-other">
         <label class="btn">
@@ -202,7 +212,7 @@ export function ScanScreen() {
         )}
       </div>
 
-      {added.length > 0 && (
+      {!today && added.length > 0 && (
         <section class="card scan-added">
           <h2>
             Added this time ({added.length}) to {stateLabel(state)}
@@ -227,6 +237,7 @@ function ScanCard({
   setTitle,
   add,
   skip,
+  onToday,
 }: {
   card: Card;
   state: ReadingState;
@@ -234,6 +245,7 @@ function ScanCard({
   setTitle: (t: string) => void;
   add: (fields: Partial<BookItem>, found: Found | null, pending: boolean) => Promise<void>;
   skip: () => void;
+  onToday: ((book: BookItem) => Promise<void>) | null;
 }) {
   const [saving, setSaving] = useState(false);
   const go = (fields: Partial<BookItem>, found: Found | null, pending: boolean) => {
@@ -303,9 +315,27 @@ function ScanCard({
             <a class="btn" href={`#/book/${encodeURIComponent(card.book.id)}`}>
               Open it
             </a>
-            <button class="btn btn-primary" onClick={skip}>
-              Scan the next one
-            </button>
+            {onToday ? (
+              <>
+                <button
+                  class="btn btn-primary"
+                  disabled={saving}
+                  onClick={() => {
+                    setSaving(true);
+                    void onToday(card.book);
+                  }}
+                >
+                  Put it on today’s page
+                </button>
+                <button class="btn" onClick={skip}>
+                  Scan another
+                </button>
+              </>
+            ) : (
+              <button class="btn btn-primary" onClick={skip}>
+                Scan the next one
+              </button>
+            )}
           </div>
         </>
       )}

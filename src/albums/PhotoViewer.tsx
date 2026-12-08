@@ -13,7 +13,7 @@ export interface ViewerPhoto {
   data?: string; // already loaded
 }
 
-export function PhotoViewer({ photos, start, onClose }: { photos: ViewerPhoto[]; start: number; onClose: () => void }) {
+export function PhotoViewer({ photos, start, onClose, label = 'Album photos' }: { photos: ViewerPhoto[]; start: number; onClose: () => void; label?: string }) {
   const [at, setAt] = useState(Math.min(start, photos.length - 1));
   const close = useRef<HTMLButtonElement>(null);
   const swipe = useRef<{ x: number; y: number } | null>(null);
@@ -49,7 +49,7 @@ export function PhotoViewer({ photos, start, onClose }: { photos: ViewerPhoto[];
       class="photo-viewer"
       role="dialog"
       aria-modal="true"
-      aria-label="Album photos"
+      aria-label={label}
       onPointerDown={(e) => (swipe.current = { x: e.clientX, y: e.clientY })}
       onPointerUp={(e) => {
         const s = swipe.current;

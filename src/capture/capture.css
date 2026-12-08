@@ -1,0 +1,159 @@
+/* Quick capture (8b): the sheet from the phone's +, and photos on pages. No at-signs in comments here. */
+.capture-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(25, 28, 34, 0.3);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: var(--space-4);
+}
+.capture-sheet {
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 2 * var(--space-4));
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-float);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.capture-sheet h2 {
+  margin: 0;
+}
+.capture-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.capture-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 92px;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.capture-choice:hover,
+.capture-choice:focus-visible {
+  background: var(--color-accent-tint);
+}
+.capture-choice svg {
+  color: var(--color-accent);
+}
+.capture-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.capture-text {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  font: inherit;
+}
+.capture-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 28vh;
+  margin: 0 auto;
+  border-radius: 8px;
+  object-fit: contain;
+}
+.capture-sheet .btn svg {
+  vertical-align: middle;
+}
+.capture-done {
+  position: fixed;
+  z-index: 65;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  bottom: calc(var(--space-5) + 64px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(100% - 2 * var(--space-4));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-float);
+}
+.capture-done .btn {
+  flex: none;
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+button.bottom-plus {
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* A photo on a page */
+.page-picture {
+  margin: var(--space-3) 0;
+}
+.page-picture-inner {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.page-picture-photo {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  border-radius: 8px;
+  overflow: hidden;
+  align-self: flex-start;
+  max-width: 100%;
+}
+.page-picture-photo img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  width: auto;
+  height: auto;
+}
+.page-picture-photo:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.page-picture-missing {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px dashed var(--color-border);
+  border-radius: 8px;
+}
+.page-picture-foot {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.page-picture-caption {
+  flex: 1;
+  min-width: 0;
+}
+.page-picture.ProseMirror-selectednode .page-picture-inner {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}

@@ -17,6 +17,7 @@ import { RecipesScreen } from '../recipes/RecipesScreen';
 import { TemplateScreen } from '../templates/TemplateScreen';
 import { CollectionsScreen } from '../collections/CollectionsScreen';
 import { MapScreen } from '../map/MapScreen';
+import { CaptureSheet, openCapture } from '../capture/CaptureSheet';
 
 interface NavItem {
   label: string;
@@ -137,13 +138,14 @@ export function App() {
 
       <Jump />
       <NoteDialog />
+      <CaptureSheet />
 
       <nav class="bottombar" aria-label="Sections">
         <NavLink item={TODAY} current={route} />
         <NavLink item={PHONE_NOTEBOOKS} current={route} />
-        <a class="bottom-plus" href="#/today" aria-label="Write on today's page">
+        <button type="button" class="bottom-plus" aria-label="Add to today: a note, a photo or a book" aria-haspopup="dialog" onClick={() => openCapture()}>
           <Icon name="plus" size={26} />
-        </a>
+        </button>
         <NavLink item={LIBRARY} current={route} />
         <NavLink item={PHONE_TOPICS} current={route} />
         <NavLink item={SEARCH} current={route} />

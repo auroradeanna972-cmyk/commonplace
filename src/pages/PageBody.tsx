@@ -7,6 +7,8 @@ import { shortDate, type PageItem, type PageSize, type Paper } from '../db/model
 import { SHEET } from '../notebooks/notebooks';
 import { PageEditor, type EditorChange } from './Editor';
 import { snippetAround } from './links';
+import { onFlush } from './flush';
+import { CAPTURED } from '../capture/capture';
 import { refHref } from './refNode';
 import { titleEntry, titleFor } from './titles';
 import { createTopic, TopicChips, TopicPicker } from '../topics/TopicPicker';
@@ -81,11 +83,13 @@ export function PageBody({ page, day, autofocus, sheet, titlePlaceholder, hideTi
 
   useEffect(() => {
     const onHide = () => void flush();
+    const off = onFlush(flush);
     window.addEventListener('pagehide', onHide);
     document.addEventListener('visibilitychange', onHide);
     return () => {
       window.removeEventListener('pagehide', onHide);
       document.removeEventListener('visibilitychange', onHide);
+      off();
       void flush();
     };
   }, []);
@@ -108,6 +112,19 @@ export function PageBody({ page, day, autofocus, sheet, titlePlaceholder, hideTi
       }),
     [],
   );
+
+  // Quick capture added to this page (after saving what was typed): start again from what was saved.
+  useEffect(() => {
+    const onCaptured = (e: Event) => {
+      const { day: d, page: it } = (e as CustomEvent<{ day: string; page: PageItem }>).detail;
+      if (it.id !== id.current && !(!id.current && day === d)) return;
+      id.current = it.id;
+      setSaved(it.updated);
+      setFresh((f) => ({ doc: it.doc, n: f.n + 1 }));
+    };
+    window.addEventListener(CAPTURED, onCaptured);
+    return () => window.removeEventListener(CAPTURED, onCaptured);
+  }, []);
 
   const createPage = async (t: string) => (await store.create('page', { title: t, day: null, doc: null, text: '', topics: [], links: [] })).id;
 

@@ -39,7 +39,7 @@ function loadPrefs(): Prefs {
 
 export function LibraryScreen({ route }: { route: Extract<Route, { name: 'library' | 'book' | 'scan' | 'import' | 'reading' }> }) {
   if (route.name === 'book') return <BookPage id={route.id} />;
-  if (route.name === 'scan') return <ScanScreen />;
+  if (route.name === 'scan') return <ScanScreen key={route.today ? 'today' : 'pile'} today={!!route.today} />;
   if (route.name === 'import') return <ImportScreen />;
   if (route.name === 'reading') return <ReadingScreen />;
   return <Library />;

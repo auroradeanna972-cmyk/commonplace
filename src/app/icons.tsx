@@ -18,6 +18,8 @@ const paths: Record<string, string> = {
   contents: 'M5 6h14M5 12h14M5 18h9',
   map: 'M4 6.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0zM15 5.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0zM9.5 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0zM9 6.3l6-.6M7.6 8.8l3.6 6.6M16.5 7.9l-3.6 7.4',
   back: 'M15 5l-7 7 7 7',
+  camera: 'M4 8h3.5l1.5-2h6l1.5 2H20v11H4zM9 13a3 3 0 1 0 6 0a3 3 0 1 0-6 0z',
+  barcode: 'M4 6v12M7 6v12M10 6v12M13.5 6v12M16 6v12M20 6v12',
 };
 
 export type IconName = keyof typeof paths;

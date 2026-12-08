@@ -11,7 +11,7 @@ export type Route =
   | { name: 'recipes' }
   | { name: 'library' }
   | { name: 'book'; id: string }
-  | { name: 'scan' }
+  | { name: 'scan'; today?: boolean }
   | { name: 'import' }
   | { name: 'reading' }
   | { name: 'media' }
@@ -49,7 +49,7 @@ export function parseRoute(hash: string): Route {
     case 'library':
       return { name: 'library' };
     case 'scan':
-      return { name: 'scan' };
+      return arg === 'today' ? { name: 'scan', today: true } : { name: 'scan' };
     case 'import':
       return { name: 'import' };
     case 'reading':
@@ -117,6 +117,8 @@ export function href(route: Route): string {
     case 'collection':
     case 'record':
       return `#/${route.name}/${encodeURIComponent(route.id)}`;
+    case 'scan':
+      return route.today ? '#/scan/today' : '#/scan';
     case 'map':
       return route.id ? `#/map/${encodeURIComponent(route.id)}` : '#/map';
     case 'search':

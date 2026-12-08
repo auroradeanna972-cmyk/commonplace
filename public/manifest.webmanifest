@@ -18,17 +18,25 @@
   ],
   "shortcuts": [
     {
+      "name": "Quick note",
+      "short_name": "Note",
+      "description": "Add a note to today's page",
+      "url": "./index.html#/capture/note",
+      "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Scan a book",
+      "short_name": "Scan a book",
+      "description": "Add a book by its barcode, with a link on today's page",
+      "url": "./index.html#/scan/today",
+      "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    },
+    {
       "name": "Have I seen it?",
       "short_name": "Seen it?",
       "description": "Check whether a film or series is in your list",
       "url": "./index.html#/media",
-      "icons": [
-        {
-          "src": "icon.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
-        }
-      ]
+      "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
     }
   ]
 }

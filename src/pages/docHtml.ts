@@ -9,6 +9,7 @@ import { QuoteNode } from './quoteNode';
 import { RefNode } from './refNode';
 import { NoteBlock } from './noteNode';
 import { EmbedBlock } from './embedNode';
+import { PictureBlock } from './pictureNode';
 
 const none = async () => '';
 const extensions = [
@@ -19,6 +20,7 @@ const extensions = [
   QuoteNode.configure({ open: () => undefined }),
   NoteBlock,
   EmbedBlock,
+  PictureBlock,
 ];
 
 export function docHtml(doc: unknown): string {
