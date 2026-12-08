@@ -30,6 +30,10 @@ export function TopicsTabs({ current }: { current: 'az' | 'contents' | 'media' |
       <a href="#/contents" class="seg-link" aria-pressed={current === 'contents'}>
         Contents
       </a>
+      <a href="#/map" class="seg-link">
+        <Icon name="map" size={16} />
+        Map
+      </a>
       <a href="#/media" class="seg-link phone-only" aria-pressed={current === 'media'}>
         <Icon name="films" size={16} />
         Media

@@ -27,6 +27,7 @@ export type Route =
   | { name: 'topics' }
   | { name: 'topic'; id: string }
   | { name: 'contents' }
+  | { name: 'map'; id: string | null }
   | { name: 'search'; q: string }
   | { name: 'settings' }
   | { name: 'template'; id: string };
@@ -81,6 +82,8 @@ export function parseRoute(hash: string): Route {
       return arg ? { name: 'topic', id: arg } : { name: 'topics' };
     case 'contents':
       return { name: 'contents' };
+    case 'map':
+      return { name: 'map', id: arg || null };
     case 'search':
       return { name: 'search', q: new URLSearchParams(query).get('q') ?? '' };
     case 'settings':
@@ -114,6 +117,8 @@ export function href(route: Route): string {
     case 'collection':
     case 'record':
       return `#/${route.name}/${encodeURIComponent(route.id)}`;
+    case 'map':
+      return route.id ? `#/map/${encodeURIComponent(route.id)}` : '#/map';
     case 'search':
       return route.q ? `#/search?q=${encodeURIComponent(route.q)}` : '#/search';
     default:

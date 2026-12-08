@@ -28,6 +28,7 @@ import { isViewRef } from '../collections/embeds';
 import { NoteEditor } from './NoteEditor';
 import { NotePlaces } from './NotePlaces';
 import { newId } from '../lib/id';
+import { OnTheMap } from '../map/OnTheMap';
 import { branchColour, branchIds, branchPath, childPlace, childrenOf, hiddenIds, inMap, isRoot, nextBranchColour, NODE_H, NODE_W, ROOT_H, ROOT_W, rootOf, siblingPlace, sideOf, step, tidy } from './mindmap';
 import {
   addArrow,
@@ -857,6 +858,7 @@ export function Board({ id }: { id: string }) {
           <button type="button" class="btn map-button" onClick={() => void addNode('map')} title="Start a mind map: Enter adds a sibling, Tab a child">
             + Mind map
           </button>
+          <OnTheMap id={id} compact />
           <span class="board-zoom" role="group" aria-label="Zoom">
             <button type="button" class="btn icon-btn" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.25)}>
               −

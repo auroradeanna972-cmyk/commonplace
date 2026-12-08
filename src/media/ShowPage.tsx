@@ -10,6 +10,7 @@ import { StarPicker } from '../library/Stars';
 import { PageEditor, type EditorChange } from '../pages/Editor';
 import { MentionedIn, openRef } from '../pages/PageBody';
 import { PutOnBoard } from '../boards/PutOnBoard';
+import { OnTheMap } from '../map/OnTheMap';
 import { createTopic, TopicChips, TopicPicker } from '../topics/TopicPicker';
 import { titleEntry } from '../pages/titles';
 import { newBook } from '../library/library';
@@ -280,6 +281,7 @@ function ShowView({ show, all, cover }: { show: ShowItem; all: ShowItem[]; cover
 
       <MentionedIn id={show.id} />
       <PutOnBoard id={show.id} kind="show" />
+      <OnTheMap id={show.id} />
 
       <div class="danger-row">
         {confirming ? (

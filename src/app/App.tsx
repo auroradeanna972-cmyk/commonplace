@@ -16,6 +16,7 @@ import { NoteDialog } from '../boards/NoteDialog';
 import { RecipesScreen } from '../recipes/RecipesScreen';
 import { TemplateScreen } from '../templates/TemplateScreen';
 import { CollectionsScreen } from '../collections/CollectionsScreen';
+import { MapScreen } from '../map/MapScreen';
 
 interface NavItem {
   label: string;
@@ -31,13 +32,14 @@ const LIBRARY: NavItem = { label: 'Library', icon: 'library', route: { name: 'li
 const TOPICS: NavItem = { label: 'Topics', icon: 'topics', route: { name: 'topics' }, match: ['topics', 'topic', 'contents'] };
 const MEDIA: NavItem = { label: 'Media', icon: 'films', route: { name: 'media' }, match: ['media', 'show', 'media-import', 'watching'] };
 const COLLECTIONS: NavItem = { label: 'Collections', icon: 'collections', route: { name: 'collections' }, match: ['collections', 'collection', 'record'] };
+const MAP: NavItem = { label: 'Knowledge map', icon: 'map', route: { name: 'map', id: null }, match: ['map'] };
 const SEARCH: NavItem = { label: 'Search', icon: 'search', route: { name: 'search', q: '' }, match: ['search'] };
 
-const MAIN: NavItem[] = [TODAY, NOTEBOOKS, BOARDS, LIBRARY, TOPICS, MEDIA, COLLECTIONS, SEARCH];
+const MAIN: NavItem[] = [TODAY, NOTEBOOKS, BOARDS, LIBRARY, TOPICS, MEDIA, COLLECTIONS, MAP, SEARCH];
 
-// On the phone Boards lives inside Notebooks, and Media and Collections inside Topics, so those stay lit there.
+// On the phone Boards lives inside Notebooks, and Media, Collections and the map inside Topics, so those stay lit there.
 const PHONE_NOTEBOOKS: NavItem = { ...NOTEBOOKS, match: [...NOTEBOOKS.match, ...BOARDS.match] };
-const PHONE_TOPICS: NavItem = { ...TOPICS, match: [...TOPICS.match, ...MEDIA.match, ...COLLECTIONS.match] };
+const PHONE_TOPICS: NavItem = { ...TOPICS, match: [...TOPICS.match, ...MEDIA.match, ...COLLECTIONS.match, ...MAP.match] };
 
 const SETTINGS: NavItem = { label: 'Settings', icon: 'settings', route: { name: 'settings' }, match: ['settings', 'template'] };
 
@@ -95,6 +97,8 @@ function Screen({ route }: { route: Route }) {
     case 'collection':
     case 'record':
       return <CollectionsScreen route={route} />;
+    case 'map':
+      return <MapScreen focus={route.id} />;
     case 'search':
       return <SearchScreen q={route.q} />;
     case 'settings':

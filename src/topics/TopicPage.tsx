@@ -8,6 +8,7 @@ import { CONTENTS_ID, type ContentsItem, type TopicItem } from '../db/model';
 import { PageEditor, type EditorChange } from '../pages/Editor';
 import { MentionedIn, openRef } from '../pages/PageBody';
 import { PutOnBoard } from '../boards/PutOnBoard';
+import { OnTheMap } from '../map/OnTheMap';
 import { ShowsCard, useLinkedShows } from '../media/ShowsCard';
 import { indexTopics, placesOf, wouldLoop } from './places';
 import { createTopic, TopicChips, TopicPicker } from './TopicPicker';
@@ -187,6 +188,7 @@ function TopicView({ topic, topics, chapters }: { topic: TopicItem; topics: Topi
 
       <MentionedIn id={topic.id} hide={linked?.shows.map((s) => s.id)} />
       <PutOnBoard id={topic.id} kind="topic" />
+      <OnTheMap id={topic.id} />
 
       <div class="danger-row">
         {confirming ? (

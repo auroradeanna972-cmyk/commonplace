@@ -9,6 +9,7 @@ import { go, type Route } from '../router';
 import { PageScreen } from './Page';
 import { useState } from 'preact/hooks';
 import { SaveAsTemplate, TemplateChooser, useTemplates } from '../../templates/TemplateParts';
+import { OnTheMap } from '../../map/OnTheMap';
 import { templateStyle } from '../../templates/templates';
 
 /** Midday on a day, for its date in a template. */
@@ -100,6 +101,7 @@ function DayScreen({ day }: { day: string }) {
       )}
       {found?.page && <MentionedIn id={found.page.id} />}
       {found?.page && !blank && <SaveAsTemplate page={found.page} />}
+      {found?.page && !blank && <OnTheMap id={found.page.id} />}
 
       <section class="card">
         <div class="card-head">

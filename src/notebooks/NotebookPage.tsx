@@ -15,6 +15,7 @@ import { PageZoom } from './zoom';
 import { RecipeCard, removeRecipePhotos } from '../recipes/RecipeCard';
 import { emptyRecipe } from '../recipes/recipes';
 import { PutOnBoard } from '../boards/PutOnBoard';
+import { OnTheMap } from '../map/OnTheMap';
 import { ScrapWorkspace } from '../scrapbook/ScrapPage';
 import { AlbumMini, AlbumWorkspace } from '../albums/AlbumPage';
 import { albumText } from '../albums/album';
@@ -421,6 +422,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
           <MentionedIn id={page.id} />
           {page.recipe && <PutOnBoard id={page.id} kind="page" />}
           {!page.recipe && <SaveAsTemplate page={page} />}
+          <OnTheMap id={page.id} />
         </div>
       </div>
     </div>

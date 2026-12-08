@@ -8,6 +8,7 @@ import { dayKey, type BookItem, type CoverItem, type ReadingState } from '../db/
 import { PageEditor, type EditorChange } from '../pages/Editor';
 import { MentionedIn, openRef } from '../pages/PageBody';
 import { PutOnBoard } from '../boards/PutOnBoard';
+import { OnTheMap } from '../map/OnTheMap';
 import { ShowsCard, useLinkedShows } from '../media/ShowsCard';
 import { createTopic } from '../topics/TopicPicker';
 import { categoriesIn, changeState, cleanCategory, cleanIsbn, cleanRating, isbnOk, parseAuthors, STATES } from './library';
@@ -302,6 +303,7 @@ function BookView({ book, cover, known }: { book: BookItem; cover: CoverItem | n
 
       <MentionedIn id={book.id} hide={[...(onScreen?.shows.map((s) => s.id) ?? []), ...(recipes?.map((r) => r.id) ?? [])]} />
       <PutOnBoard id={book.id} kind="book" />
+      <OnTheMap id={book.id} />
 
       <div class="danger-row">
         {confirming ? (
