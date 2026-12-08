@@ -2,12 +2,12 @@
 
 import { useState } from 'preact/hooks';
 import { useLive, useStore } from '../app/context';
-import type { CollectionItem, PageItem, TemplateItem } from '../db/model';
+import type { CollectionItem, NotebookStyle, PageItem, TemplateItem } from '../db/model';
 import type { Store } from '../db/store';
 import { inkId } from '../ink/ink';
 import { newId } from '../lib/id';
 import { go } from '../app/router';
-import { askedBy, blankPageTemplate, builtIns, copyStrokes, pageFrom, templateFromCollection, templateFromPage, titleFrom, valuesFrom } from './templates';
+import { askedBy, templateStyle, blankPageTemplate, builtIns, copyStrokes, pageFrom, templateFromCollection, templateFromPage, titleFrom, valuesFrom } from './templates';
 import './templates.css';
 
 /** Your templates that make pages, or collection layouts, by name. */
@@ -133,8 +133,8 @@ export type PageFields = ReturnType<typeof pageFrom>;
  * Choosing a page template, then filling in what it asks for. `onMake` gets the template and the page's
  * fields; `withTitle` false for day pages (their title is the date).
  */
-export function TemplateChooser({ onMake, onClose, withTitle = true, note, when, scrap = false }: { onMake: (t: TemplateItem, fields: PageFields) => Promise<void>; onClose: () => void; withTitle?: boolean; note?: string; when?: Date; scrap?: boolean }) {
-  const templates = useTemplates('page')?.filter((t) => !!t.scrap === scrap);
+export function TemplateChooser({ onMake, onClose, withTitle = true, note, when, style = 'standard' }: { onMake: (t: TemplateItem, fields: PageFields) => Promise<void>; onClose: () => void; withTitle?: boolean; note?: string; when?: Date; style?: NotebookStyle }) {
+  const templates = useTemplates('page')?.filter((t) => templateStyle(t) === style);
   const [chosen, setChosen] = useState<TemplateItem | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [title, setTitle] = useState('');
@@ -226,6 +226,7 @@ export function TemplateChooser({ onMake, onClose, withTitle = true, note, when,
 export function templateLine(t: TemplateItem): string {
   const asked = askedBy(t);
   if (t.scrap) return [`Scrapbook page · ${t.scrap.pieces.length === 1 ? '1 piece' : `${t.scrap.pieces.length} pieces`}`, asked.length ? `asks for ${asked.join(', ')}` : ''].filter(Boolean).join(' · ');
+  if (t.album) return [`Photo album page · ${t.album.layout === 1 ? '1 photo' : `${t.album.layout} photos`}`, asked.length ? `asks for ${asked.join(', ')}` : ''].filter(Boolean).join(' · ');
   const words = (t.title.trim() || t.text.replace(/\s+/g, ' ').trim()).slice(0, 60);
   return [words, asked.length ? `asks for ${asked.join(', ')}` : ''].filter(Boolean).join(' · ') || 'Blank';
 }

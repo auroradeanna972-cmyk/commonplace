@@ -2,7 +2,7 @@
 // itself, laid out at real paper size and scaled to fit the screen.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { NotebookItem, PageItem, Scrap } from '../db/model';
+import type { Album, NotebookItem, PageItem, Scrap } from '../db/model';
 import { MentionedIn, PageBody } from '../pages/PageBody';
 import { useLive, useStore } from '../app/context';
 import { Icon } from '../app/icons';
@@ -16,12 +16,15 @@ import { RecipeCard, removeRecipePhotos } from '../recipes/RecipeCard';
 import { emptyRecipe } from '../recipes/recipes';
 import { PutOnBoard } from '../boards/PutOnBoard';
 import { ScrapWorkspace } from '../scrapbook/ScrapPage';
+import { AlbumMini, AlbumWorkspace } from '../albums/AlbumPage';
+import { albumText } from '../albums/album';
 import { inLayers } from '../scrapbook/scrap';
 import { scrapColours, scrapPapers } from '../theme/tokens';
 import { copyInk, SaveAsTemplate, TemplateChooser, useTemplates } from '../templates/TemplateParts';
+import { templateStyle } from '../templates/templates';
 import type { InkLayer, InkState } from '../ink/layer';
 import { inkId } from '../ink/ink';
-import { orderForMove, pageLabel, pagesIn, PAPERS, paperOf, SHEET, SIZES, sizeOf } from './notebooks';
+import { orderBetween, orderForMove, pageLabel, pagesIn, PAPERS, paperOf, SHEET, SIZES, sizeOf } from './notebooks';
 
 /** How much to shrink a sheet of `width` px to fit the space it's given. */
 export function useFit(width: number) {
@@ -61,7 +64,7 @@ function Thumb({ page, nb, n }: { page: PageItem; nb: NotebookItem | undefined; 
   const canvas = useRef<HTMLCanvasElement>(null);
   const size = sizeOf(page, nb);
   const strokes = ink && !ink.deleted ? ink.strokes : [];
-  const blank = !strokes.length && !page.title.trim() && !page.text.trim() && !page.scrap?.pieces.length;
+  const blank = !strokes.length && !page.title.trim() && !page.text.trim() && !page.scrap?.pieces.length && !page.album;
 
   useEffect(() => {
     const c = canvas.current;
@@ -81,6 +84,11 @@ function Thumb({ page, nb, n }: { page: PageItem; nb: NotebookItem | undefined; 
     const room = sheetW - left - (size === 'a5' ? 32 : 56);
     if (page.scrap) {
       drawScrapThumb(ctx, page.scrap, k, w, h);
+      drawThumb(ctx, strokes, k);
+      return;
+    }
+    if (page.album) {
+      // The photos are drawn under the canvas (AlbumMini); only the writing goes on it.
       drawThumb(ctx, strokes, k);
       return;
     }
@@ -104,10 +112,11 @@ function Thumb({ page, nb, n }: { page: PageItem; nb: NotebookItem | undefined; 
       if (y * k >= h) break;
     }
     drawThumb(ctx, strokes, k);
-  }, [ink, page.title, page.text, page.scrap, size, blank]);
+  }, [ink, page.title, page.text, page.scrap, page.album, size, blank]);
 
   return (
     <span class={`thumb paper paper-${paperOf(page, nb)} thumb-${size}`} aria-hidden="true">
+      {!blank && page.album && <AlbumMini album={page.album} size={size === 'a5' ? 'a5' : 'a4'} />}
       {blank ? n : <canvas ref={canvas} class="thumb-ink" />}
     </span>
   );
@@ -124,7 +133,8 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [fromTemplate, setFromTemplate] = useState(false);
   const templates = useTemplates('page');
-  const isScrap = !page.recipe && (data?.nb?.style === 'scrapbook' || !!page.scrap);
+  const isScrap = !page.recipe && !page.album && (data?.nb?.style === 'scrapbook' || !!page.scrap);
+  const isAlbum = !page.recipe && !page.scrap && (data?.nb?.style === 'album' || !!page.album);
   const [pen, setPen] = usePenChoice();
   const [ink, setInk] = useState<InkLayer | null>(null);
   const [inkState, setInkState] = useState<InkState>({ canUndo: false, canRedo: false, strokes: 0, selected: 0 });
@@ -171,6 +181,18 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
     setConfirm(null);
     setSettings(false);
   }, [page.id]);
+
+  /** New album pages straight after this one, for photos that didn't fit. */
+  const addAfter = async (albums: Album[]) => {
+    if (!nb) return;
+    let before = page.order ?? 0;
+    const after = pages[index + 1]?.order;
+    for (const album of albums) {
+      const order = orderBetween(before, after);
+      await addPage(store, nb, { order, album, text: albumText(album), size: page.size ?? null });
+      before = order;
+    }
+  };
 
   if (!data) return null;
 
@@ -301,7 +323,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
                 </button>
               </li>
             )}
-            {nb && nb.style !== 'recipe' && !!templates?.some((t) => !!t.scrap === (nb.style === 'scrapbook')) && (
+            {nb && nb.style !== 'recipe' && !!templates?.some((t) => templateStyle(t) === (nb.style ?? 'standard')) && (
               <li>
                 <button class="strip-add" aria-expanded={fromTemplate} onClick={() => setFromTemplate(!fromTemplate)}>
                   <Icon name="plus" size={20} />
@@ -315,7 +337,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
         <div class="nb-main">
           {fromTemplate && nb && (
             <TemplateChooser
-              scrap={nb.style === 'scrapbook'}
+              style={nb.style ?? 'standard'}
               onClose={() => setFromTemplate(false)}
               onMake={async (t, fields) => {
                 const made = await addPage(store, nb, fields);
@@ -335,7 +357,14 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
             </div>
           )}
           {page.recipe && <h2 class="recipe-notes-head">Notes and handwriting</h2>}
-          {isScrap ? (
+          {isAlbum ? (
+            <>
+              <div class="nb-tools">
+                <Choice label="Size" options={SIZES.filter((s) => s.key !== 'endless')} value={size === 'a5' ? 'a5' : 'a4'} onChange={(v) => void store.update<'page'>(page.id, { size: v })} />
+              </div>
+              <AlbumWorkspace key={page.id} target={page.id} stored={page.album} size={size} title={page.title} notebook={page.notebook ?? undefined} onSpill={addAfter} />
+            </>
+          ) : isScrap ? (
             <>
               <div class="nb-tools">
                 <Choice label="Size" options={SIZES.filter((s) => s.key !== 'endless')} value={size === 'a5' ? 'a5' : 'a4'} onChange={(v) => void store.update<'page'>(page.id, { size: v })} />

@@ -13,6 +13,7 @@ import { PAPERS, SHEET, SIZES } from '../notebooks/notebooks';
 import { PageBody } from '../pages/PageBody';
 import { removeTemplate } from './TemplateParts';
 import { ScrapWorkspace } from '../scrapbook/ScrapPage';
+import { AlbumWorkspace } from '../albums/AlbumPage';
 import { makesLabel } from './templates';
 import './templates.css';
 
@@ -62,6 +63,11 @@ function TemplateView({ t }: { t: TemplateItem }) {
 
       {t.makes === 'collection' ? (
         <LayoutTemplate t={t} />
+      ) : t.album ? (
+        <>
+          <p class="caption">A photo album page layout: how many photos, the paper, captions and the place, with no photos. Words in double braces fill in when you use it, like {'{{place}}'}.</p>
+          <AlbumWorkspace target={t.id} stored={t.album} size={t.size ?? 'a4'} title={t.title} allowPhotos={false} />
+        </>
       ) : t.scrap ? (
         <>
           <p class="caption">A scrapbook page layout. Its photo frames are empty, to fill on each new page. Words in double braces on it fill in when you use it, like {'{{date}}'} or {'{{place}}'}.</p>

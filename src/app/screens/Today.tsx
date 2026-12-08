@@ -9,6 +9,7 @@ import { go, type Route } from '../router';
 import { PageScreen } from './Page';
 import { useState } from 'preact/hooks';
 import { SaveAsTemplate, TemplateChooser, useTemplates } from '../../templates/TemplateParts';
+import { templateStyle } from '../../templates/templates';
 
 /** Midday on a day, for its date in a template. */
 function dayDate(day: string): Date {
@@ -41,7 +42,7 @@ function DayScreen({ day }: { day: string }) {
   // After a template fills the day page, the page body starts again from what was saved.
   const [applied, setApplied] = useState<{ n: number; page?: PageItem }>({ n: 0 });
   const [choosing, setChoosing] = useState<'day' | 'page' | null>(null);
-  const templates = useTemplates('page');
+  const templates = useTemplates('page')?.filter((t) => templateStyle(t) === 'standard'); // scrapbook and album templates make pages in those notebooks
   const blank = found && (!found.page || (!found.page.text.trim() && !found.page.topics.length));
 
   const newPage = async () => {

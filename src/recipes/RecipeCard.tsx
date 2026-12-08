@@ -26,10 +26,11 @@ import {
 import { NutritionCard } from './NutritionCard';
 import './recipes.css';
 import { picturesIn } from '../scrapbook/scrap';
+import { picturesInAlbum } from '../albums/album';
 
-/** Removes a page's own photos: a recipe's, or a scrapbook page's (when the page is deleted). */
+/** Removes a page's own photos: a recipe's, a scrapbook or photo album page's (when the page is deleted). */
 export async function removeRecipePhotos(store: Store, page: PageItem): Promise<void> {
-  for (const id of new Set([...(page.recipe?.photos ?? []), ...picturesIn(page.scrap)])) await store.remove(id);
+  for (const id of new Set([...(page.recipe?.photos ?? []), ...picturesIn(page.scrap), ...picturesInAlbum(page.album)])) await store.remove(id);
 }
 
 export function RecipeCard({ page }: { page: PageItem }) {

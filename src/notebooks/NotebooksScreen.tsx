@@ -9,6 +9,7 @@ import { useLive, useStore } from '../app/context';
 import { go, type Route } from '../app/router';
 import { inkId } from '../ink/ink';
 import { emptyScrap } from '../scrapbook/scrap';
+import { emptyAlbum } from '../albums/album';
 import { NotebookTabs } from '../boards/BoardsScreen';
 import { COVERS, orderAtEnd, pageCount, pagesIn, PAPERS, SIZES, STYLES } from './notebooks';
 
@@ -18,9 +19,11 @@ export function NotebooksScreen({ route }: { route: Extract<Route, { name: 'note
 }
 
 /** Add a page at the end of a notebook and return it. */
-export async function addPage(store: Store, notebook: NotebookItem, from?: Partial<Pick<PageItem, 'title' | 'doc' | 'text' | 'topics' | 'links' | 'paper' | 'size'>>): Promise<PageItem> {
+export async function addPage(store: Store, notebook: NotebookItem, from?: Partial<Pick<PageItem, 'title' | 'doc' | 'text' | 'topics' | 'links' | 'paper' | 'size' | 'order' | 'scrap' | 'album'>>): Promise<PageItem> {
   const pages = pagesIn(await store.all('page'), notebook.id);
-  return store.create('page', { title: '', day: null, doc: null, text: '', topics: [], links: [], notebook: notebook.id, order: orderAtEnd(pages), paper: null, size: null, ...(notebook.style === 'recipe' ? { recipe: emptyRecipe() } : notebook.style === 'scrapbook' ? { scrap: emptyScrap() } : {}), ...from });
+  // A new album page starts like the last one: its layout and paper.
+  const last = pages.filter((p) => p.album).at(-1)?.album;
+  return store.create('page', { title: '', day: null, doc: null, text: '', topics: [], links: [], notebook: notebook.id, order: orderAtEnd(pages), paper: null, size: null, ...(notebook.style === 'recipe' ? { recipe: emptyRecipe() } : notebook.style === 'scrapbook' ? { scrap: emptyScrap() } : notebook.style === 'album' ? { album: emptyAlbum(last?.layout ?? 4, last?.paper ?? 'cream') } : {}), ...from });
 }
 
 /** Delete a notebook and every page in it. */
@@ -222,6 +225,7 @@ export function NotebookForm({
       <Choice label="Kind" options={STYLES} value={v.style} onChange={(style) => setV({ ...v, style })} />
       {v.style === 'recipe' && <p class="caption">Each page is a recipe: ingredients that scale, the method, and the page below for notes and handwriting.</p>}
       {v.style === 'scrapbook' && <p class="caption">Each page is a sheet to arrange photos, stickers, washi tape and words on, with the pen over everything. Its paper is chosen on each page.</p>}
+      {v.style === 'album' && <p class="caption">Each page holds 1, 2, 4 or 6 photos with captions, and a date and place, with the pen over everything. Add several photos at once and they fill the pages for you.</p>}
       <Choice label="Paper" options={PAPERS} value={v.paper} onChange={(paper) => setV({ ...v, paper })} />
       <Choice label="Size" options={SIZES} value={v.size} onChange={(size) => setV({ ...v, size })} />
       {initial && <p class="caption">Paper and size are what new pages start with; pages you've changed keep their own.</p>}

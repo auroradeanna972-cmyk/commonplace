@@ -8,6 +8,7 @@ export const STYLES: { key: NotebookStyle; label: string }[] = [
   { key: 'standard', label: 'Notebook' },
   { key: 'recipe', label: 'Recipe book' },
   { key: 'scrapbook', label: 'Scrapbook' },
+  { key: 'album', label: 'Photo album' },
 ];
 
 export const PAPERS: { key: Paper; label: string }[] = [

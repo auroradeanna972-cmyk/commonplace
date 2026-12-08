@@ -6,7 +6,7 @@ export type Kind = 'food' | 'page' | 'topic' | 'contents' | 'notebook' | 'ink' |
 
 export type Paper = 'blank' | 'lined' | 'squared' | 'dotted';
 export type PageSize = 'a4' | 'a5' | 'endless';
-export type NotebookStyle = 'standard' | 'recipe' | 'scrapbook';
+export type NotebookStyle = 'standard' | 'recipe' | 'scrapbook' | 'album';
 export type CoverColour = 'violet' | 'apricot' | 'sage' | 'rose' | 'sky';
 
 export interface Base {
@@ -35,6 +35,7 @@ export interface PageItem extends Base {
   size?: PageSize | null; // null = the notebook's default
   recipe?: Recipe; // a page in a recipe book (left out on other pages)
   scrap?: Scrap; // a page in a scrapbook (left out on other pages)
+  album?: Album; // a page in a photo album (left out on other pages)
 }
 
 /** A scrapbook page's paper. */
@@ -66,6 +67,29 @@ export interface ScrapPiece {
   words?: string; // words
   style?: WordStyle; // words
   size?: number; // words: text size, page px
+}
+
+/** How many photos a photo album page shows. */
+export type AlbumLayout = 1 | 2 | 4 | 6;
+
+/** One spot on a photo album page: a picture item (null = empty), its caption, and whether it fills the spot or shows whole. */
+export interface AlbumPhoto {
+  id: string;
+  picture: string | null;
+  caption: string;
+  fit: 'fill' | 'whole';
+}
+
+/**
+ * A photo album page. Its photos fill the layout's spots in order; any past the layout are kept (not shown)
+ * until the layout grows again or they're moved to a new page. Date is 'YYYY-MM-DD' or ''.
+ */
+export interface Album {
+  layout: AlbumLayout;
+  paper: ScrapPaper;
+  date: string;
+  place: string;
+  photos: AlbumPhoto[];
 }
 
 export interface Scrap {
@@ -467,6 +491,7 @@ export interface TemplateItem extends Base {
   props: CollectionProp[];
   views: CollectionView[];
   scrap?: Scrap; // a scrapbook page template (photos left as empty frames)
+  album?: Album; // a photo album page template (photos taken out)
 }
 
 export type Item = FoodItem | PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem | BoardItem | NoteItem | PictureItem | CollectionItem | RecordItem | ChartItem | TemplateItem;
