@@ -2,6 +2,7 @@
 // Where the browser allows it (Edge on the Surface), the backup is written straight
 // into a folder you choose; otherwise it downloads.
 
+import { saveInApp } from '../app/native';
 import { dayKey, type Item } from '../db/model';
 import type { Store } from '../db/store';
 
@@ -82,6 +83,7 @@ async function contents(store: Store): Promise<string> {
 }
 
 export function download(name: string, text: string): void {
+  if (saveInApp(name, 'application/json', text)) return; // the Android app: its "Save as" screen
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;

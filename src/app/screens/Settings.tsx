@@ -5,6 +5,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { useLive } from '../context';
 import { shortDate } from '../../db/model';
 import { storageStatus, type StorageStatus } from '../storage';
+import { inAndroidApp } from '../native';
 import { BackupCard } from '../../backup/BackupCard';
 import { SyncCard } from '../../sync/SyncCard';
 import { TmdbCard } from '../../media/TmdbCard';
@@ -55,6 +56,12 @@ export function SettingsScreen() {
           <dt>Version</dt>
           <dd>{version()}</dd>
         </dl>
+        {inAndroidApp() && (
+          <p class="caption note">
+            This is the Android app, with its own copy of your notes, apart from the website’s in Chrome. Sign in to Sync below to keep them matched, or restore a backup to bring
+            notes in.
+          </p>
+        )}
         {status && !status.secure && (
           <p class="caption note">
             This address isn't secure (plain http), so the browser won't keep the app offline or protect its storage. That comes with the app's https home.

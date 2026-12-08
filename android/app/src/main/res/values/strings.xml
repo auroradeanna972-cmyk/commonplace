@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Commonplace</string>
+    <string name="shortcut_note">Quick note</string>
+    <string name="shortcut_photo">Photo for today</string>
+    <string name="shortcut_scan">Scan a book</string>
+</resources>

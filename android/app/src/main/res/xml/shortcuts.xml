@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon: straight to quick capture. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="note"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_note"
+        android:shortcutShortLabel="@string/shortcut_note">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.commonplace"
+            android:targetClass="app.commonplace.MainActivity">
+            <extra android:name="route" android:value="#/capture/note" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="photo"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_photo"
+        android:shortcutShortLabel="@string/shortcut_photo">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.commonplace"
+            android:targetClass="app.commonplace.MainActivity">
+            <extra android:name="route" android:value="#/capture/photo" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="scan"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_scan"
+        android:shortcutShortLabel="@string/shortcut_scan">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.commonplace"
+            android:targetClass="app.commonplace.MainActivity">
+            <extra android:name="route" android:value="#/scan/today" />
+        </intent>
+    </shortcut>
+</shortcuts>

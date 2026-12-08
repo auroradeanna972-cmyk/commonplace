@@ -8,13 +8,22 @@ import { go, href } from '../app/router';
 import { dayKey } from '../db/model';
 import { savePicture } from '../boards/pictures';
 import { addToDay, noteBlocks, pictureBlock } from './capture';
+import { onShared } from '../app/native';
 import './capture.css';
 
 export const OPEN_CAPTURE = 'commonplace:open-capture';
 
+/** What the sheet opens at: its menu, a note or a photo, maybe already filled in (from a share). */
+export interface CaptureStart {
+  at: 'menu' | 'note' | 'photo';
+  text?: string;
+  file?: File;
+  caption?: string;
+}
+
 /** Opens the quick capture sheet, at its menu or straight at a note or photo. */
-export function openCapture(at: 'menu' | 'note' | 'photo' = 'menu'): void {
-  window.dispatchEvent(new CustomEvent(OPEN_CAPTURE, { detail: at }));
+export function openCapture(at: CaptureStart['at'] | CaptureStart = 'menu'): void {
+  window.dispatchEvent(new CustomEvent(OPEN_CAPTURE, { detail: typeof at === 'string' ? { at } : at }));
 }
 
 type Step = { at: 'menu' } | { at: 'note' } | { at: 'photo'; file: File | null; preview: string | null };
@@ -34,13 +43,15 @@ export function CaptureSheet() {
 
   useEffect(() => {
     const open = (e: Event) => {
-      const at = (e as CustomEvent<'menu' | 'note' | 'photo'>).detail;
+      const start = (e as CustomEvent<CaptureStart>).detail;
       opener.current = document.activeElement as HTMLElement | null;
-      setText('');
-      setCaption('');
+      setText(start.text ?? '');
+      setCaption(start.caption ?? '');
       setProblem('');
       setDone(null);
-      setStep(at === 'photo' ? { at: 'photo', file: null, preview: null } : { at });
+      setSaving(false);
+      if (start.at === 'photo') setStep({ at: 'photo', file: start.file ?? null, preview: start.file ? URL.createObjectURL(start.file) : null });
+      else setStep({ at: start.at });
     };
     window.addEventListener(OPEN_CAPTURE, open);
     // The app icon's "Quick note" shortcut opens #/capture/note: today's page, with the note open.
@@ -52,7 +63,16 @@ export function CaptureSheet() {
     };
     fromAddress();
     window.addEventListener('hashchange', fromAddress);
+    // In the Android app: words or a photo shared to Commonplace from another app open the sheet filled in.
+    const offShared = onShared((s) => {
+      if (s.kind === 'text') return openCapture({ at: 'note', text: s.text });
+      void fetch(s.url)
+        .then((r) => (r.ok ? r.blob() : Promise.reject(new Error('gone'))))
+        .then((b) => openCapture({ at: 'photo', file: new File([b], s.name, { type: b.type || 'image/jpeg' }), caption: s.caption }))
+        .catch(() => undefined);
+    });
     return () => {
+      offShared();
       window.removeEventListener(OPEN_CAPTURE, open);
       window.removeEventListener('hashchange', fromAddress);
     };
