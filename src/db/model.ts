@@ -2,7 +2,7 @@
 // Every item has created / updated stamps and a deleted marker (kept so sync can
 // pass deletions on), plus `refs`: every id it points at, for "Mentioned in".
 
-export type Kind = 'food' | 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover' | 'quote' | 'show' | 'board' | 'note' | 'picture' | 'collection' | 'record' | 'chart';
+export type Kind = 'food' | 'page' | 'topic' | 'contents' | 'notebook' | 'ink' | 'book' | 'cover' | 'quote' | 'show' | 'board' | 'note' | 'picture' | 'collection' | 'record' | 'chart' | 'template';
 
 export type Paper = 'blank' | 'lined' | 'squared' | 'dotted';
 export type PageSize = 'a4' | 'a5' | 'endless';
@@ -408,7 +408,29 @@ export interface ChartItem extends Base {
   y: string | null; // the number added up or averaged; plotted up on a scatter
 }
 
-export type Item = FoodItem | PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem | BoardItem | NoteItem | PictureItem | CollectionItem | RecordItem | ChartItem;
+/**
+ * One of your own templates: a page (its title, text, topics, paper and size; its handwriting is an ink item
+ * 'ink:<template id>', like a page's) or a collection's layout (properties and views, no records).
+ * The page fields have a page's names, so the page editor saves straight into it. Words in {{double braces}}
+ * are filled in when it's used. It points at nothing, so it never shows in "Mentioned in".
+ */
+export interface TemplateItem extends Base {
+  kind: 'template';
+  name: string;
+  makes: 'page' | 'collection';
+  title: string;
+  doc: unknown | null;
+  text: string;
+  topics: string[];
+  links: string[];
+  paper: Paper | null; // null = the notebook's own
+  size: PageSize | null;
+  colour: CoverColour | null;
+  props: CollectionProp[];
+  views: CollectionView[];
+}
+
+export type Item = FoodItem | PageItem | TopicItem | ContentsItem | NotebookItem | InkItem | BookItem | CoverItem | QuoteItem | ShowItem | BoardItem | NoteItem | PictureItem | CollectionItem | RecordItem | ChartItem | TemplateItem;
 export type ItemOf<K extends Kind> = Extract<Item, { kind: K }>;
 
 /** Fields a caller provides when creating an item. */

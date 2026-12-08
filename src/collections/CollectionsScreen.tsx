@@ -9,6 +9,9 @@ import { countLine, newCollection, STARTERS, type Starter } from './collections'
 import { CollectionPage } from './CollectionPage';
 import { RecordPage } from './RecordPage';
 import './collections.css';
+import { useTemplates } from '../templates/TemplateParts';
+import { collectionFrom } from '../templates/templates';
+import type { TemplateItem } from '../db/model';
 
 export function CollectionsScreen({ route }: { route: Extract<Route, { name: 'collections' | 'collection' | 'record' }> }) {
   if (route.name === 'collection') return <CollectionPage key={route.id} id={route.id} />;
@@ -25,6 +28,12 @@ function CollectionList() {
     for (const r of await s.all('record')) counts.set(r.collection, (counts.get(r.collection) ?? 0) + 1);
     return { cols, counts };
   }, []);
+
+  const layouts = useTemplates('collection');
+  const fromLayout = async (t: TemplateItem) => {
+    const c = await store.create('collection', collectionFrom(t, t.name.replace(/ layout$/i, '')));
+    go({ name: 'collection', id: c.id });
+  };
 
   const make = async (starter: Starter | null) => {
     const c = await store.create('collection', newCollection(starter, newId));
@@ -63,6 +72,22 @@ function CollectionList() {
               </li>
             ))}
           </ul>
+          {!!layouts?.length && (
+            <>
+              <h3 class="starter-head">Your templates</h3>
+              <ul class="starter-list">
+                {layouts.map((t) => (
+                  <li key={t.id}>
+                    <button type="button" class="starter" onClick={() => fromLayout(t)}>
+                      <span class="coll-dot" style={{ background: `var(--cover-${t.colour ?? 'sage'})` }} aria-hidden="true" />
+                      <span class="starter-name">{t.name}</span>
+                      <span class="caption">{t.props.slice(1).map((p) => p.name).join(', ') || 'A name only'}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </section>
       )}
 

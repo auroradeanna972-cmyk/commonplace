@@ -28,7 +28,8 @@ export type Route =
   | { name: 'topic'; id: string }
   | { name: 'contents' }
   | { name: 'search'; q: string }
-  | { name: 'settings' };
+  | { name: 'settings' }
+  | { name: 'template'; id: string };
 
 export function parseRoute(hash: string): Route {
   const [path, query = ''] = hash.replace(/^#\/?/, '').split('?');
@@ -84,6 +85,8 @@ export function parseRoute(hash: string): Route {
       return { name: 'search', q: new URLSearchParams(query).get('q') ?? '' };
     case 'settings':
       return { name: 'settings' };
+    case 'template':
+      return arg ? { name: 'template', id: arg } : { name: 'settings' };
     default:
       return { name: 'today' };
   }
@@ -107,6 +110,7 @@ export function href(route: Route): string {
       return `#/note/${encodeURIComponent(route.id)}`;
     case 'book':
       return `#/book/${encodeURIComponent(route.id)}`;
+    case 'template':
     case 'collection':
     case 'record':
       return `#/${route.name}/${encodeURIComponent(route.id)}`;

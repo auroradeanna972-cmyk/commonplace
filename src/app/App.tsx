@@ -14,6 +14,7 @@ import { BoardsScreen } from '../boards/BoardsScreen';
 import { Jump, openJump } from '../topics/Jump';
 import { NoteDialog } from '../boards/NoteDialog';
 import { RecipesScreen } from '../recipes/RecipesScreen';
+import { TemplateScreen } from '../templates/TemplateScreen';
 import { CollectionsScreen } from '../collections/CollectionsScreen';
 
 interface NavItem {
@@ -38,7 +39,7 @@ const MAIN: NavItem[] = [TODAY, NOTEBOOKS, BOARDS, LIBRARY, TOPICS, MEDIA, COLLE
 const PHONE_NOTEBOOKS: NavItem = { ...NOTEBOOKS, match: [...NOTEBOOKS.match, ...BOARDS.match] };
 const PHONE_TOPICS: NavItem = { ...TOPICS, match: [...TOPICS.match, ...MEDIA.match, ...COLLECTIONS.match] };
 
-const SETTINGS: NavItem = { label: 'Settings', icon: 'settings', route: { name: 'settings' }, match: ['settings'] };
+const SETTINGS: NavItem = { label: 'Settings', icon: 'settings', route: { name: 'settings' }, match: ['settings', 'template'] };
 
 function NavLink({ item, current }: { item: NavItem; current: Route }) {
   const section = useSection();
@@ -98,6 +99,8 @@ function Screen({ route }: { route: Route }) {
       return <SearchScreen q={route.q} />;
     case 'settings':
       return <SettingsScreen />;
+    case 'template':
+      return <TemplateScreen id={route.id} />;
   }
 }
 

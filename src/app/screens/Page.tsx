@@ -6,6 +6,7 @@ import { useLive, useStore } from '../context';
 import { go } from '../router';
 import { NotebookPageScreen } from '../../notebooks/NotebookPage';
 import { PutOnBoard } from '../../boards/PutOnBoard';
+import { SaveAsTemplate } from '../../templates/TemplateParts';
 
 export function PageScreen({ id }: { id: string }) {
   const store = useStore();
@@ -38,6 +39,7 @@ export function PageScreen({ id }: { id: string }) {
       <PageBody key={id} page={page} autofocus={!page.text} />
       <MentionedIn id={id} />
       <PutOnBoard id={id} kind="page" />
+      <SaveAsTemplate page={page} />
       <div class="danger-row">
         {confirming ? (
           <>

@@ -15,12 +15,13 @@ import { PageZoom } from './zoom';
 import { RecipeCard, removeRecipePhotos } from '../recipes/RecipeCard';
 import { emptyRecipe } from '../recipes/recipes';
 import { PutOnBoard } from '../boards/PutOnBoard';
+import { copyInk, SaveAsTemplate, TemplateChooser, useTemplates } from '../templates/TemplateParts';
 import type { InkLayer, InkState } from '../ink/layer';
 import { inkId } from '../ink/ink';
 import { orderForMove, pageLabel, pagesIn, PAPERS, paperOf, SHEET, SIZES, sizeOf } from './notebooks';
 
 /** How much to shrink a sheet of `width` px to fit the space it's given. */
-function useFit(width: number) {
+export function useFit(width: number) {
   const [el, ref] = useState<HTMLDivElement | null>(null); // a callback ref: the area appears after loading
   const [zoom, setZoom] = useState(1);
   useEffect(() => {
@@ -96,6 +97,8 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
   const [settings, setSettings] = useState(false);
   const [confirm, setConfirm] = useState<'page' | 'notebook' | null>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [fromTemplate, setFromTemplate] = useState(false);
+  const templates = useTemplates('page');
   const [pen, setPen] = usePenChoice();
   const [ink, setInk] = useState<InkLayer | null>(null);
   const [inkState, setInkState] = useState<InkState>({ canUndo: false, canRedo: false, strokes: 0, selected: 0 });
@@ -272,10 +275,29 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
                 </button>
               </li>
             )}
+            {nb && nb.style !== 'recipe' && !!templates?.length && (
+              <li>
+                <button class="strip-add" aria-expanded={fromTemplate} onClick={() => setFromTemplate(!fromTemplate)}>
+                  <Icon name="plus" size={20} />
+                  <span>From a template</span>
+                </button>
+              </li>
+            )}
           </ol>
         </nav>
 
         <div class="nb-main">
+          {fromTemplate && nb && (
+            <TemplateChooser
+              onClose={() => setFromTemplate(false)}
+              onMake={async (t, fields) => {
+                const made = await addPage(store, nb, fields);
+                await copyInk(store, t.id, made.id);
+                setFromTemplate(false);
+                go({ name: 'page', id: made.id });
+              }}
+            />
+          )}
           {page.recipe && <RecipeCard key={page.id} page={page} />}
           {!page.recipe && nb?.style === 'recipe' && (
             <div class="card recipe-make">
@@ -331,6 +353,7 @@ export function NotebookPageScreen({ page }: { page: PageItem }) {
 
           <MentionedIn id={page.id} />
           {page.recipe && <PutOnBoard id={page.id} kind="page" />}
+          {!page.recipe && <SaveAsTemplate page={page} />}
         </div>
       </div>
     </div>

@@ -17,9 +17,9 @@ export function NotebooksScreen({ route }: { route: Extract<Route, { name: 'note
 }
 
 /** Add a page at the end of a notebook and return it. */
-export async function addPage(store: Store, notebook: NotebookItem): Promise<PageItem> {
+export async function addPage(store: Store, notebook: NotebookItem, from?: Partial<Pick<PageItem, 'title' | 'doc' | 'text' | 'topics' | 'links' | 'paper' | 'size'>>): Promise<PageItem> {
   const pages = pagesIn(await store.all('page'), notebook.id);
-  return store.create('page', { title: '', day: null, doc: null, text: '', topics: [], links: [], notebook: notebook.id, order: orderAtEnd(pages), paper: null, size: null, ...(notebook.style === 'recipe' ? { recipe: emptyRecipe() } : {}) });
+  return store.create('page', { title: '', day: null, doc: null, text: '', topics: [], links: [], notebook: notebook.id, order: orderAtEnd(pages), paper: null, size: null, ...(notebook.style === 'recipe' ? { recipe: emptyRecipe() } : {}), ...from });
 }
 
 /** Delete a notebook and every page in it. */

@@ -7,6 +7,14 @@ import { useLive, useStore } from '../context';
 import { Icon } from '../icons';
 import { go, type Route } from '../router';
 import { PageScreen } from './Page';
+import { useState } from 'preact/hooks';
+import { SaveAsTemplate, TemplateChooser, useTemplates } from '../../templates/TemplateParts';
+
+/** Midday on a day, for its date in a template. */
+function dayDate(day: string): Date {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d, 12);
+}
 
 function shiftDay(day: string, by: number): string {
   const [y, m, d] = day.split('-').map(Number);
@@ -29,6 +37,12 @@ function DayScreen({ day }: { day: string }) {
       days: pages.filter((p) => p.day && p.day !== day && p.text.trim()).sort((a, b) => (b.day! > a.day! ? 1 : -1)).slice(0, 7),
     };
   }, [day]);
+
+  // After a template fills the day page, the page body starts again from what was saved.
+  const [applied, setApplied] = useState<{ n: number; page?: PageItem }>({ n: 0 });
+  const [choosing, setChoosing] = useState<'day' | 'page' | null>(null);
+  const templates = useTemplates('page');
+  const blank = found && (!found.page || (!found.page.text.trim() && !found.page.topics.length));
 
   const newPage = async () => {
     const p = await store.create('page', { title: '', day: null, doc: null, text: '', topics: [], links: [] });
@@ -60,16 +74,56 @@ function DayScreen({ day }: { day: string }) {
         </div>
       </header>
 
-      {found && <PageBody key={day} page={found.page} day={day} autofocus={day === today} />}
+      {choosing === 'day' && (
+        <TemplateChooser
+          withTitle={false}
+          when={dayDate(day)}
+          note="Handwriting from a template comes only onto notebook pages."
+          onClose={() => setChoosing(null)}
+          onMake={async (_t, f) => {
+            const fields = { doc: f.doc, text: f.text, links: f.links, topics: f.topics };
+            const now = await store.dayPage(day);
+            const page = now ? await store.update<'page'>(now.id, fields) : await store.create('page', { title: '', day, ...fields });
+            setChoosing(null);
+            setApplied((a) => ({ n: a.n + 1, page }));
+          }}
+        />
+      )}
+      {found && <PageBody key={`${day}:${applied.n}`} page={applied.page?.day === day ? applied.page : found.page} day={day} autofocus={day === today && !choosing} />}
+      {blank && !!templates?.length && choosing !== 'day' && (
+        <div class="save-template">
+          <button type="button" class="btn" onClick={() => setChoosing('day')}>
+            Use a template
+          </button>
+        </div>
+      )}
       {found?.page && <MentionedIn id={found.page.id} />}
+      {found?.page && !blank && <SaveAsTemplate page={found.page} />}
 
       <section class="card">
         <div class="card-head">
           <h2>Pages</h2>
-          <button class="btn btn-add" onClick={() => void newPage()}>
-            + New page
-          </button>
+          <div class="button-row tight">
+            {!!templates?.length && (
+              <button class="btn" aria-expanded={choosing === 'page'} onClick={() => setChoosing(choosing === 'page' ? null : 'page')}>
+                From a template
+              </button>
+            )}
+            <button class="btn btn-add" onClick={() => void newPage()}>
+              + New page
+            </button>
+          </div>
         </div>
+        {choosing === 'page' && (
+          <TemplateChooser
+            note="Handwriting from a template comes only onto notebook pages."
+            onClose={() => setChoosing(null)}
+            onMake={async (_t, f) => {
+              const p = await store.create('page', { day: null, title: f.title, doc: f.doc, text: f.text, links: f.links, topics: f.topics });
+              go({ name: 'page', id: p.id });
+            }}
+          />
+        )}
         <PageList items={recent?.pages ?? []} empty="Pages you make, or link to with [[, show here." />
       </section>
 

@@ -10,6 +10,7 @@ import { byOrder, changeOption, COLLECTION_COLOURS, convertValue, countLine, isE
 import { Popover, removePhotos, saveValue, TextInput, ValueCell } from './cells';
 import { BoardLayout, CalendarLayout, GalleryLayout, ListLayout, ShelfLayout } from './Layouts';
 import { ViewBar, ViewTabs } from './ViewBar';
+import { SaveCollectionTemplate } from '../templates/TemplateParts';
 import { ChartsCard } from './ChartView';
 import { collectionSource } from './charts';
 import { applyView, dateProps, groupable, groupRecords, moveValue, newView, putView, startValues, viewsOf } from './views';
@@ -190,6 +191,8 @@ function CollectionScreen({ col, records, names, cols, pics }: { col: Collection
           <PropEditor key={prop.id} col={col} prop={prop} records={records} cols={cols} saveProps={saveProps} close={() => setEditing(null)} />
         </Popover>
       )}
+
+      <SaveCollectionTemplate collection={col} />
 
       <div class="danger-row">
         {confirming ? (
